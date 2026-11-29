@@ -122,6 +122,8 @@ export function AddCourseView({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [groupColor,setGroupColor]=useState(editingCourse?.colorMode===0 ? editingCourse.color : '')
   const [showGroupPicker,setShowGroupPicker]=useState(false)
+  // 改组色草稿: 确认后只进编辑页草稿并在页面预览, 保存课程时随同一事务落库; 不保存退出即丢弃。
+  const [pendingGroupColor,setPendingGroupColor]=useState<string|null>(null)
 
   // 用户点开课程胶囊 → 编辑页自动落到那颗胶囊所在时段卡 (ref #144, 安卓 LaunchedEffect :326)
   const blockRefs = useRef(new Map<number, HTMLDivElement>())
@@ -252,7 +254,7 @@ export function AddCourseView({
       const repository=await import('../data/repository') as typeof import('../data/repository') & {
         saveCourseDraft:(drafts:Course[],replacingGroupId:string|null,expectedCourses:Course[],expectedTable:Table,draftTimeJson:string,expectedTransfers:HolidayTransferEntry[],replacingCourseId?:number)=>Promise<boolean>
       }
-      if(!await repository.saveCourseDraft(resolved,isEditing ? editingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !editingCourse!.groupId ? editingCourse!.id : undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
+      if(!await repository.saveCourseDraft(resolved,isEditing ? editingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !editingCourse!.groupId ? editingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
       onSaved()
     } catch(error) {setSaveError(error instanceof Error ? error.message : '保存失败，请重试')}
     finally {savingRef.current=false;setSaving(false)}
@@ -268,18 +270,11 @@ export function AddCourseView({
   async function changeGroupColor(hex:string) {
     setShowGroupPicker(false)
     if(await ask(t('group_color_confirm_title','确认修改组色'),`${hex}\n${t('group_color_confirm_msg','组色会影响本课程所有跟随组色的节次。')}`)===null)return
-    if(savingRef.current)return
-    savingRef.current=true;setSaving(true);setSaveError('')
-    try {
-      if(editingCourse?.groupId && defaultTable) {
-        const repository=await import('../data/repository') as typeof import('../data/repository') & {setGroupSourceColor:(tableId:number,groupId:string,hex:string)=>Promise<void>}
-        await repository.setGroupSourceColor(defaultTable.id,editingCourse.groupId,hex)
-        const fresh=await getGroupCourses(defaultTable.id,editingCourse.groupId)
-        setGroupColor(groupSourceColorHex(fresh))
-      } else setGroupColor(hex)
-      setMeetingBlocks(blocks=>blocks.map(block=>block.colorMode===0 ? {...block,color:hex} : block))
-    } catch(error) {setSaveError(error instanceof Error ? error.message : '组色保存失败，请重试')}
-    finally {savingRef.current=false;setSaving(false)}
+    // 草稿语义: 确认后只更新编辑页草稿并在页面预览, 保存课程时才随同一事务落库;
+    // 不保存直接退出就丢弃 (与安卓 #487 一致)。新建模式同样生效。
+    setGroupColor(hex)
+    setPendingGroupColor(hex)
+    setMeetingBlocks(blocks=>blocks.map(block=>block.colorMode===0 ? {...block,color:hex} : block))
   }
 
   if (compact && quickAdd) {
