@@ -636,11 +636,12 @@ function courseRowKey(row: Course): string {
     row.endWeek, row.type, row.room, row.teacher, row.fixedDate ?? null])
 }
 
-/** Commit the exact approved draft, including edge slots, as one undoable transaction. */
+/** Commit the exact approved draft, including edge slots and any pending group color,
+ * as one undoable transaction. */
 export async function saveCourseDraft(
   drafts: Course[], replacingGroupId: string | null, expectedCourses: Course[],
   expectedTable: Table, draftTimeJson: string, expectedTransfers: HolidayTransferEntry[],
-  replacingCourseId?: number,
+  replacingCourseId?: number, pendingGroupColor?: string,
 ): Promise<boolean> {
   const result = await db.transaction('rw', db.courses, db.timetables, db.periodTables, async () => {
     const rawTable = await db.timetables.get(expectedTable.id)
@@ -681,6 +682,13 @@ export async function saveCourseDraft(
       }
       const patched = [...group.filter(row => !deleted.has(row.id)).map(row => updates.get(row.id) ?? row), ...additions]
       nextRows = [...stored.filter(row => row.groupId !== replacingGroupId), ...mergeMatchingRows(patched)]
+    }
+
+    // The group color draft lands only with the course save, inside this same transaction
+    // and the same undo action; not saving discards it.
+    if (pendingGroupColor && replacingGroupId) {
+      const targets = nextRows.filter(row => row.groupId === replacingGroupId && row.colorMode === 0 && row.color !== pendingGroupColor)
+      if (targets.length) nextRows = nextRows.map(row => targets.includes(row) ? { ...row, color: pendingGroupColor } : row)
     }
 
     if (rowsKey(stored) === rowsKey(nextRows) && table.timeJson === draftTimeJson) return { saved: true, changed: false }

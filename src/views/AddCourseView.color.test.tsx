@@ -34,9 +34,10 @@ describe('课程级组色与时段三态',()=>{
   const confirm=await pickRed()
   expect(mocks.setGroupSourceColor).not.toHaveBeenCalled()
   fireEvent.click(within(confirm).getByRole('button',{name:'确定'}))
-  await waitFor(()=>expect(mocks.setGroupSourceColor).toHaveBeenCalledWith(1,'g','#FFFF0000'))
   await waitFor(()=>expect(screen.getAllByText('#FFFF0000').length).toBeGreaterThan(0))
+  // 草稿语义: 确认后只进编辑页草稿与页面预览, 不落库
   expect(screen.getByRole('switch',{name:'自定义颜色'}).getAttribute('aria-checked')).toBe('false')
+  expect(mocks.setGroupSourceColor).not.toHaveBeenCalled()
  })
  it('cancels the group impact prompt without writing',async()=>{
   render(<AddCourseView editingCourse={course} onBack={()=>{}} onSaved={()=>{}}/>)

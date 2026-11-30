@@ -160,4 +160,33 @@ describe('完整课程草稿的仓库事务', () => {
     await undoManager.undo()
     expect(await db.periodTables.get(5)).toEqual(shared)
   })
+
+  it('applies a pending group color draft only when the course draft itself commits', async () => {
+    await db.courses.bulkPut([
+      { ...course, id: 2, day: 3 },
+      { ...course, id: 3, day: 5, colorMode: 1 },
+    ])
+    const before = await db.courses.toArray()
+    const drafts = [
+      { ...course, id: 0, note: '改了备注' },
+      { ...course, id: 0, day: 3 },
+      { ...course, id: 0, day: 5, colorMode: 1 as const },
+    ]
+    expect(await saveCourseDraft(drafts, 'math', before, table, table.timeJson, [], undefined, '#FF00AA33')).toBe(true)
+    const rows = await db.courses.toArray()
+    expect(rows.find(row => row.id === 1)!.color).toBe('#FF00AA33')
+    expect(rows.find(row => row.id === 2)!.color).toBe('#FF00AA33')
+    expect(rows.find(row => row.id === 3)!.color).toBe('')
+    expect(rows.find(row => row.id === 1)!.note).toBe('改了备注')
+    await undoManager.undo()
+    expect(await db.courses.toArray()).toEqual(before)
+  })
+
+  it('leaves group color untouched when no draft is staged and the same course draft commits', async () => {
+    const before = await db.courses.toArray()
+    expect(await saveCourseDraft([{ ...course, id: 0, note: '只改备注' }], 'math', before, table, table.timeJson, [])).toBe(true)
+    expect(await db.courses.get(1)).toMatchObject({ color: '', note: '只改备注' })
+    await undoManager.undo()
+    expect(await db.courses.toArray()).toEqual(before)
+  })
 })
