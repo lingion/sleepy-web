@@ -30,10 +30,13 @@ import { startReminderEngine, stopReminderEngine } from './domain/reminders/sche
 import { useReminderStore } from './state/reminderStore'
 const DailyAgendaPage = lazyPage(() => import('./views/DailyAgendaPage').then(module => ({ default: module.DailyAgendaPage })))
 import { agendaDateFromHash } from './domain/reminders/agenda'
+import { shareTokenFromHash } from './domain/share/shareHash'
+import type { SharedSchedulePreview } from './domain/share/shareLink'
+import { SharedScheduleBanner, SharedScheduleErrorView } from './components/SharedScheduleBanner'
 
 /** Fetch only visible panes and the current deep-link destination during boot. */
 export async function preloadInitialRoute(hash = window.location.hash): Promise<void> {
-  if (publicScheduleEnabled()) return
+  if (publicScheduleEnabled() || shareTokenFromHash(hash)) return
   if (agendaDateFromHash(hash)) { await DailyAgendaPage.preload(); return }
   const tab = tabFromHash(hash)
   const split = window.innerWidth >= 600 && window.innerWidth >= window.innerHeight && chainFromHash(hash).length === 0
@@ -70,7 +73,19 @@ export function App() {
   const navDock = usePrefsStore((s) => s.prefs.navDock)
   const uiStyle = usePrefsStore((s) => (s.prefs as { uiStyle?: 'classic' | 'liquid_glass' }).uiStyle ?? 'classic')
   const publicSchedule = publicScheduleEnabled()
-  const [tab, setTab] = useState<Tab>(() => publicSchedule ? 'schedule' : tabFromHash(window.location.hash))
+  const [shareToken, setShareToken] = useState<string | null>(() =>
+    publicSchedule ? null : shareTokenFromHash(window.location.hash)
+  )
+  const [sharedState, setSharedState] = useState<
+    | { status: 'idle' }
+    | { status: 'loading' }
+    | { status: 'ready'; preview: SharedSchedulePreview }
+    | { status: 'error'; message: string }
+  >(() => (shareToken ? { status: 'loading' } : { status: 'idle' }))
+  const [savingShared, setSavingShared] = useState(false)
+  const [sharedNotice, setSharedNotice] = useState<string | null>(null)
+  const isSharePreview = shareToken !== null
+  const [tab, setTab] = useState<Tab>(() => publicSchedule || isSharePreview ? 'schedule' : tabFromHash(window.location.hash))
   const [agendaDate, setAgendaDate] = useState(() => agendaDateFromHash(window.location.hash))
   const [dockExtra, setDockExtra] = useState(76)
   const [routeError, setRouteError] = useState<string | null>(null)
@@ -86,9 +101,71 @@ export function App() {
   const navigationStarted = useRef(false)
   // Lazy children must see the destination from the very first render, before
   // the history-restoration effect runs (including notification deep links).
-  const activeStack = publicSchedule ? [] : navigationRestored ? stack : chainFromHash(initialHash)
+  const activeStack = publicSchedule || isSharePreview ? [] : navigationRestored ? stack : chainFromHash(initialHash)
   const fullOverlay = activeStack.some((k) => !PANE_DIALOG_KEYS.has(k))
-  const tabletSplit = tablet && !publicSchedule && !fullOverlay
+  const tabletSplit = tablet && !publicSchedule && !isSharePreview && !fullOverlay
+
+  // 临时网页分享链接 (#share=<token>) 解码与 hashchange 监听
+  useEffect(() => {
+    if (publicSchedule) return
+    const onHashChange = () => {
+      const nextToken = shareTokenFromHash(window.location.hash)
+      setShareToken(nextToken)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [publicSchedule])
+
+  useEffect(() => {
+    if (!shareToken) {
+      setSharedState((prev) => (prev.status === 'idle' ? prev : { status: 'idle' }))
+      return
+    }
+    let active = true
+    setSharedState({ status: 'loading' })
+    void import('./domain/share/shareLink').then(m => m.decodeSharedSchedule(shareToken)).then(
+      (preview) => {
+        if (active) setSharedState({ status: 'ready', preview })
+      },
+      (error) => {
+        if (active) {
+          setSharedState({
+            status: 'error',
+            message: error instanceof Error ? error.message : String(error),
+          })
+        }
+      },
+    )
+    return () => { active = false }
+  }, [shareToken])
+
+  const exitSharePreview = () => {
+    setShareToken(null)
+    setSharedState({ status: 'idle' })
+    window.history.replaceState(null, '', '#/课表')
+    setTab('schedule')
+  }
+
+  const saveSharedToLocal = async () => {
+    if (sharedState.status !== 'ready' || savingShared) return
+    setSavingShared(true)
+    try {
+      const [{ applyPortableImport }, { setDefault }] = await Promise.all([
+        import('./domain/import/importApplication'),
+        import('./data/repository'),
+      ])
+      const newId = await applyPortableImport({ result: sharedState.preview.parseResult })
+      await setDefault(newId)
+      setSharedNotice(t('shared_preview_saved', '已保存到我的课表'))
+      window.setTimeout(() => setSharedNotice(null), 3500)
+      exitSharePreview()
+    } catch (error) {
+      setSharedNotice(error instanceof Error ? error.message : t('export_failed', '操作失败，请重试'))
+      window.setTimeout(() => setSharedNotice(null), 4000)
+    } finally {
+      setSavingShared(false)
+    }
+  }
 
   // tab hash 首次进入不新增历史;之后点击 tab 写入独立地址。
   // 直达/刷新落在二三级页 hash → 重建返回栈链 (replaceTab 会把子页 hash 抹平甩回 tab 根)。
@@ -100,17 +177,21 @@ export function App() {
     }
     if (!navigationStarted.current) {
       navigationStarted.current = true
-      const chain = chainFromHash(initialHash)
-      if (chain.length > 0) restoreChain(chain, initialHash)
-      else if (initialHash) replaceTab(tab)
-      else pushTab(tab)
+      if (!shareTokenFromHash(initialHash)) {
+        const chain = chainFromHash(initialHash)
+        if (chain.length > 0) restoreChain(chain, initialHash)
+        else if (initialHash) replaceTab(tab)
+        else pushTab(tab)
+      }
     }
     setNavigationRestored(true)
     return installBackHandler((popped, hash) => {
-      // 浏览器返回退出 EditTable → 未保存的新表就地丢弃
-      // (MainActivity:271-277 BackHandler 在 popOverlay 之前先 discardNewTable)。
+      const nextToken = shareTokenFromHash(hash)
+      if (nextToken !== null) {
+        setShareToken(nextToken)
+        return
+      }
       if (popped === 'editTable') void abandonPendingTable()
-      // 二级层由其所在视图处理;退回 tab 层时 hash 直接决定当前 tab。
       const next = tabFromHash(hash)
       startTransition(() => setTab(next))
       setAgendaDate(agendaDateFromHash(hash))
@@ -183,6 +264,52 @@ export function App() {
       ]
 
   if (agendaDate && activeStack.includes('dailyAgenda')) return <><GlassControls style={uiStyle} /><Suspense fallback={null}><DailyAgendaPage date={agendaDate} onBack={() => { useBackStack.getState().pop(); setAgendaDate(null) }} /></Suspense></>
+
+  // ── 临时网页分享预览 (#share=<token>) ──────────────────────────────
+  if (isSharePreview) {
+    if (sharedState.status === 'error') {
+      return (
+        <>
+          <GlassControls style={uiStyle} />
+          <SharedScheduleErrorView message={sharedState.message} onExit={exitSharePreview} />
+        </>
+      )
+    }
+    if (sharedState.status !== 'ready') {
+      return (
+        <main style={{ minHeight: '100%', display: 'grid', placeItems: 'center', background: 'var(--md-background)' }}>
+          <GlassControls style={uiStyle} />
+          <span className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+            {t('shared_preview_loading', '正在解码分享课表…')}
+          </span>
+        </main>
+      )
+    }
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative', background: 'var(--md-background)' }}>
+        <GlassControls style={uiStyle} />
+        <SharedScheduleBanner
+          tableName={sharedState.preview.table.name}
+          courseCount={sharedState.preview.courses.length}
+          saving={savingShared}
+          onSave={() => { void saveSharedToLocal() }}
+          onExit={exitSharePreview}
+        />
+        <PageSuspense>
+          <main style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <ScheduleView
+              navExtraBottom={0}
+              readOnly
+              overrideSchedule={{
+                table: sharedState.preview.table,
+                courses: sharedState.preview.courses,
+              }}
+            />
+          </main>
+        </PageSuspense>
+      </div>
+    )
+  }
 
   // ── 平板横屏 Master-Detail (SleepyNavHost.kt:494-657) ─────────────────
   // 左 50% = 课表永久固定; 右 50% = Today/Manage/Mine 跟 rail 切;
@@ -268,6 +395,20 @@ export function App() {
         ref={dockNavRef} items={items.map(([key, label]) => ({ key, label, icon: TAB_ICONS[key] }))}
         current={tab} dock={navDock} onSelect={(key) => selectTab(key as Tab)}
       />}
+      {sharedNotice && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed', bottom: 88, left: '50%', transform: 'translateX(-50%)',
+            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
+            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
+            borderRadius: 8, padding: '10px 16px',
+            fontSize: 14, lineHeight: '20px',
+          }}
+        >
+          {sharedNotice}
+        </div>
+      )}
     </div>
   )
 }
