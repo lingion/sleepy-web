@@ -20,6 +20,7 @@ import type { Course } from '../data/types'
 import { localizedDay } from '../components/schedule/CardsGridView'
 import { getHolidayTransfers, useHolidayStore } from '../state/holidayStore'
 import { coursesForDate,courseDateForDate,weekOfDate } from '../domain/courseOccurrence'
+import { resolveWeekDisplay, formatIsoDate } from '../domain/weekDisplayResolver'
 import { CourseDetailSheet } from '../components/CourseDetailSheet'
 import { AddCourseView } from './AddCourseView'
 import {validateTimeJson,periodValidationMessage} from '../domain/periodValidation'
@@ -52,10 +53,17 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   // transferRevision 仅作重读信号: 调休页写 localStorage 后递增
   const holidayTransfers = useMemo(() => getHolidayTransfers(defaultTableId), [defaultTableId, transferRevision])
   const [today,setToday]=useState(()=>new Date())
-  useEffect(()=>{const id=setInterval(()=>setToday(new Date()),60000);return ()=>clearInterval(id)},[])
-  const todayIso=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
-  const sourceDate=courseDateForDate(todayIso,holidayTransfers) ?? todayIso
-  const sourceDay=useMemo(()=>new Date(`${sourceDate}T12:00:00`),[sourceDate])
+  const [forceToday,setForceToday]=useState(false)
+  useEffect(()=>{
+    const refresh=()=>setToday(new Date())
+    const onVis=()=>{ if (document.visibilityState==='visible') refresh() }
+    const id=setInterval(refresh,60000)
+    window.addEventListener('focus',refresh)
+    document.addEventListener('visibilitychange',onVis)
+    return ()=>{clearInterval(id);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',onVis)}
+  },[])
+  const todayIso=formatIsoDate(today)
+  useEffect(()=>{ setForceToday(false) },[todayIso, prefs.nearestBusyDay, prefs.nearestBusyDayToday, prefs.nearestBusyDayTrigger])
   const occurrenceActions=useOccurrenceActions(defaultTable)
   const push=useBackStack((state)=>state.push),back=useBackStack((state)=>state.pop)
   useEffect(()=>installBackHandler((key)=>{if(key==='courseDetail')setDetailCourse(null);else if(key==='addCourse')setEditingCourse(null)}),[])
@@ -65,6 +73,25 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
       defaultTable ? await db.courses.where('tableId').equals(defaultTable.id).toArray() : ([] as Course[]),
     [defaultTable?.id]
   )
+
+  const displayContext = useMemo(
+    () => resolveWeekDisplay({
+      startDate: defaultTable?.startDate ?? '',
+      maxWeek: defaultTable?.maxWeek ?? 20,
+      now: today,
+      courses: allCourses ?? [],
+      timeJson: defaultTable?.timeJson ?? '',
+      enabled: prefs.nearestBusyDay && prefs.nearestBusyDayToday,
+      transfers: holidayTransfers,
+      trigger: prefs.nearestBusyDayTrigger,
+    }),
+    [defaultTable?.startDate, defaultTable?.maxWeek, defaultTable?.timeJson, today, allCourses, prefs.nearestBusyDay, prefs.nearestBusyDayToday, prefs.nearestBusyDayTrigger, holidayTransfers]
+  )
+  const showingNearest = displayContext.status === 'nearest_busy_day' && !forceToday
+  const effectiveIso = showingNearest ? displayContext.targetDate : todayIso
+  const effectiveDate = useMemo(() => new Date(`${effectiveIso}T12:00:00`), [effectiveIso])
+  const sourceDate=courseDateForDate(effectiveIso,holidayTransfers) ?? effectiveIso
+  const sourceDay=useMemo(()=>new Date(`${sourceDate}T12:00:00`),[sourceDate])
 
   const status = useMemo(
     () => semesterStatus(defaultTable?.startDate ?? '', defaultTable?.maxWeek ?? 20, sourceDay),
@@ -76,9 +103,9 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   )
 
   const todayCourses=useMemo(()=>{
-    const list=coursesForDate(todayIso,defaultTable?.startDate ?? '',defaultTable?.maxWeek ?? 20,allCourses ?? [],holidayTransfers)
+    const list=coursesForDate(effectiveIso,defaultTable?.startDate ?? '',defaultTable?.maxWeek ?? 20,allCourses ?? [],holidayTransfers)
     return list.map(course=>defaultTable?.timeJson ? normalizeNode(course,defaultTable.timeJson) : course).sort((a,b)=>a.startNode-b.startNode)
-  },[allCourses,defaultTable,holidayTransfers,todayIso])
+  },[allCourses,defaultTable,holidayTransfers,effectiveIso])
   const periodValidation=defaultTable ? validateTimeJson(defaultTable.timeJson) : null
 
   const laneRows = useMemo(
@@ -106,12 +133,49 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   return (
     <div style={{ padding: 16, paddingBottom, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <TodayHeader
-        date={today}
+        date={effectiveDate}
         week={actualWeek}
         count={todayCourses.length}
         semesterStatus={status}
         lang={i18n.language}
       />
+      {showingNearest && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '10px 14px',
+            borderRadius: 14,
+            background: 'var(--md-secondary-container)',
+            color: 'var(--md-on-secondary-container)',
+          }}
+        >
+          <span className="m3-label-large" style={{ fontWeight: 500 }}>
+            {t('nearest_busy_day_banner', {
+              date: `${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
+              defaultValue: `最近有课的一天 · ${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
+            })}
+          </span>
+          <button
+            type="button"
+            className="m3-label-large"
+            onClick={() => setForceToday(true)}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: 'var(--md-primary)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: '4px 6px',
+            }}
+          >
+            {t('today_back_to_today', '回到今天')}
+          </button>
+        </div>
+      )}
       {periodValidation && periodValidation.kind!=='valid' && <div role="alert" style={{padding:14,borderRadius:16,background:'var(--md-error-container)',color:'var(--md-on-error-container)',display:'flex',gap:10,alignItems:'center'}}><IconSchedule size={20}/><span className="m3-body-small">{t('period_conflict_detected_banner',{v1:periodValidationMessage(periodValidation,(key,options)=>t(key,options)),defaultValue:`节次时间存在冲突：${periodValidationMessage(periodValidation,(key,options)=>t(key,options))}`})}</span></div>}
       {todayCourses.length === 0 ? (
         <EmptyToday semesterStatus={status} />
@@ -191,8 +255,8 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
           allCourses={todayCourses}
           timeJson={defaultTable.timeJson}
           onDismiss={() => {back();setDetailCourse(null)}}
-          onAdjustOccurrence={(course)=>{setDetailCourse(null);void occurrenceActions.openEdit({...course,day:today.getDay()||7},weekOfDate(defaultTable.startDate,todayIso),true)}}
-          onDeleteOccurrence={(course)=>{void occurrenceActions.remove({...course,day:today.getDay()||7},weekOfDate(defaultTable.startDate,todayIso)).then((saved)=>{if(saved){back();setDetailCourse(null)}})}}
+          onAdjustOccurrence={(course)=>{setDetailCourse(null);void occurrenceActions.openEdit({...course,day:effectiveDate.getDay()||7},weekOfDate(defaultTable.startDate,effectiveIso),true)}}
+          onDeleteOccurrence={(course)=>{void occurrenceActions.remove({...course,day:effectiveDate.getDay()||7},weekOfDate(defaultTable.startDate,effectiveIso)).then((saved)=>{if(saved){back();setDetailCourse(null)}})}}
           onEdit={(c) => {
             useBackStack.getState().replace('addCourse','#/今日/编辑课程')
             setDetailCourse(null)

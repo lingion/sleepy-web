@@ -14,7 +14,7 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
   const card = (key: keyof Prefs, label: string, options: string[], values: unknown[]) => <FlatCard title={t(label)} options={options.map(label => t(label))} selectedKey={values.indexOf(prefs[key])} onSelect={i => void update({ [key]: values[i] })} />
   return <div style={{ display: 'grid', gap: 8, padding: 16, borderRadius: 16, background: 'var(--md-surface-container)' }}>
     {section === 'common' && <>
-      {card('startView', 'settings_appearance_default_view', ['settings_start_view_full', 'settings_start_view_cards'], ['full', 'cards'])}
+      {card('startView', 'settings_appearance_default_view', ['settings_start_view_full', 'settings_start_view_cards', 'settings_start_view_today'], ['full', 'cards', 'today'])}
       {toggle('showViewSwitcher', 'settings_show_view_switcher')}
       <SettingsCard title={t('settings_visible_days')} expanded={daysOpen} onToggle={() => setDaysOpen(!daysOpen)}>
         {(t('@day_names', { returnObjects: true }) as string[]).map((name, i) => <ToggleRow key={i} label={name} checked={prefs.visibleDays.includes(i + 1)} onChange={on => {
@@ -25,6 +25,15 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
       {toggle('showDate', 'settings_show_date')}
       {card('displayMode', 'settings_display_mode', ['settings_display_node', 'settings_display_time'], ['node', 'time'])}
       {toggle('nearestBusyDay', 'settings_nearest_busy_day', 'settings_nearest_busy_day_sub')}
+      {prefs.nearestBusyDay && <>
+        {card('nearestBusyDayTrigger', 'settings_nearest_busy_day_trigger', ['settings_nearest_busy_day_trigger_after_classes', 'settings_nearest_busy_day_trigger_empty_day'], ['after_classes', 'empty_day'])}
+        {toggle('nearestBusyDaySchedule', 'settings_nearest_busy_day_scope_schedule')}
+        {toggle('nearestBusyDayToday', 'settings_nearest_busy_day_scope_today')}
+        {toggle('nearestBusyDayWidgetToday', 'settings_nearest_busy_day_scope_widget_today')}
+        {toggle('nearestBusyDayWidgetTwoDay', 'settings_nearest_busy_day_scope_widget_twoday')}
+        {toggle('nearestBusyDayWidgetWeekGrid', 'settings_nearest_busy_day_scope_widget_weekgrid', 'settings_nearest_busy_day_scope_widget_weekgrid_sub')}
+        {toggle('nearestBusyDayWidgetWeekList', 'settings_nearest_busy_day_scope_widget_weeklist')}
+      </>}
     </>}
     {section === 'week' && <>
       {toggle('weekTwoColumn', 'settings_week_two_column')}

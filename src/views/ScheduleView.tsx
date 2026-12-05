@@ -25,6 +25,7 @@ import { usePrefsStore } from '../state/prefsStore'
 import { holidaySetsForYear, useHolidayStore, getHolidayTransfers } from '../state/holidayStore'
 import { holidayGreyDaysForWeek, type HolidayYearData } from '../domain/holiday/ranges'
 import { displayMaxWeek, projectWeekCourses } from '../domain/courseOccurrence'
+import { resolveWeekDisplay } from '../domain/weekDisplayResolver'
 import { installBackHandler, useBackStack, type BackKey } from '../state/backStack'
 import { abandonPendingTable, beginNewTable, usePendingTable } from '../state/pendingTable'
 import { useScheduleSessionStore } from '../state/scheduleSessionStore'
@@ -218,8 +219,44 @@ function ScheduleContent({
   const allCourses = overrideSchedule ? overrideSchedule.courses : schedule?.courses
 
   const occurrenceActions = useDeferredOccurrenceActions(defaultTable)
-  const maxWeek = displayMaxWeek(defaultTable,getHolidayTransfers(defaultTable?.id ?? null))
-  const currentWeek = week ?? computeCurrentWeek(defaultTable?.startDate ?? '', maxWeek)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const refresh = () => setNow(new Date())
+    const onVis = () => { if (document.visibilityState === 'visible') refresh() }
+    const id = setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+  const transferRevision = useHolidayStore((s) => s.transferRevision)
+  const defaultTableId = defaultTable?.id ?? null
+  // transferRevision 仅作重读信号: 调休页写 localStorage 后递增
+  const holidayTransfers = useMemo(() => getHolidayTransfers(defaultTableId), [defaultTableId, transferRevision])
+  const maxWeek = displayMaxWeek(defaultTable, holidayTransfers)
+  const displayContext = useMemo(
+    () => resolveWeekDisplay({
+      startDate: defaultTable?.startDate ?? '',
+      maxWeek,
+      now,
+      courses: allCourses ?? [],
+      timeJson: defaultTable?.timeJson ?? '',
+      enabled: !readOnly && prefs.nearestBusyDay && prefs.nearestBusyDaySchedule,
+      transfers: holidayTransfers,
+      trigger: prefs.nearestBusyDayTrigger,
+    }),
+    [defaultTable?.startDate, defaultTable?.timeJson, maxWeek, now, allCourses, readOnly, prefs.nearestBusyDay, prefs.nearestBusyDaySchedule, prefs.nearestBusyDayTrigger, holidayTransfers]
+  )
+  const defaultWeek = displayContext.status === 'nearest_busy_day'
+    ? displayContext.targetWeek
+    : computeCurrentWeek(defaultTable?.startDate ?? '', maxWeek)
+  const currentWeek = Math.max(1, Math.min(maxWeek, week ?? defaultWeek))
+  useEffect(() => {
+    if (week != null && week > maxWeek) setWeek(maxWeek)
+  }, [week, maxWeek, setWeek])
   const actualWeek = useMemo(
     () => actualWeekOf(defaultTable?.startDate ?? ''),
     [defaultTable?.startDate]
@@ -244,10 +281,6 @@ function ScheduleContent({
     return [...years]
   }, [defaultTable?.startDate, trackWeeks])
   const holidayData = useHolidayYearData(greyYears)
-  const transferRevision = useHolidayStore((s) => s.transferRevision)
-  const defaultTableId = defaultTable?.id ?? null
-  // transferRevision 仅作重读信号: 调休页写 localStorage 后递增
-  const holidayTransfers = useMemo(() => getHolidayTransfers(defaultTableId), [defaultTableId, transferRevision])
   // ref #139 (Android b92efaf6): 自定义补班日 = 调休映射的 targetDate, 与网络法定补班日同等豁免地位
   const customWorkdayDates = useMemo(
     () => new Set(holidayTransfers.map((t) => t.targetDate)),
@@ -362,7 +395,7 @@ function ScheduleContent({
     })
   }, [])
 
-  const display = viewMode ?? prefs.startView
+  const display = viewMode ?? (prefs.startView === 'full' ? 'full' : 'cards')
 
   // 示例课表提示: seed 时记 sampleTableId; 用户关掉提示条 (sampleBannerDismissed) 后不再显示
   // 必须留在下方三个 early return 之前 — hook 数量在早退分支里变化会触发 React #300

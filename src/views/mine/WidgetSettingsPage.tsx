@@ -7,7 +7,8 @@ import { usePrefsStore, resolveIsDark } from '../../state/prefsStore'
 import { SettingsScaffold, SectionHeader, ToggleRow, SettingsCard } from './shared'
 import { courseNeutralTokens } from '../../theme/themes'
 import { pickCourseColor, parseHex, rgbToHex, textColorOn } from '../../domain/courseColor'
-import { coursesForDate, dateOfWeekIso, projectWeekCourses, weekOfDate } from '../../domain/courseOccurrence'
+import { coursesForDate, dateOfWeekIso, projectWeekCourses } from '../../domain/courseOccurrence'
+import { resolveWeekDisplay, formatIsoDate } from '../../domain/weekDisplayResolver'
 import { getHolidayTransfers } from '../../state/holidayStore'
 import { currentWeek } from '../../domain/semester'
 import { courseTimeParts } from '../../domain/timeTable'
@@ -31,22 +32,37 @@ export function WidgetSettingsPage({ onBack, onOpenScheduleDisplay = () => {}, o
   const dark = resolveIsDark(prefs)
   const tokens = courseNeutralTokens(dark)
   const now = new Date()
-  const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const week = data ? Math.max(1, Math.min(data.table.maxWeek, currentWeek(data.table.startDate, now) + offset)) : 1
+  const iso = formatIsoDate(now)
   const transfers = data ? getHolidayTransfers(data.table.id) : []
+  const todayDisplay = data
+    ? resolveWeekDisplay({
+        startDate: data.table.startDate,
+        maxWeek: data.table.maxWeek,
+        now,
+        courses: data.courses,
+        timeJson: data.table.timeJson,
+        enabled: prefs.nearestBusyDay && prefs.nearestBusyDayWidgetToday,
+        transfers,
+        trigger: prefs.nearestBusyDayTrigger,
+      })
+    : null
+  const weekDisplay = data
+    ? resolveWeekDisplay({
+        startDate: data.table.startDate,
+        maxWeek: data.table.maxWeek,
+        now,
+        courses: data.courses,
+        timeJson: data.table.timeJson,
+        enabled: prefs.nearestBusyDay && (mode === 1 ? prefs.nearestBusyDayWidgetWeekList : prefs.nearestBusyDayWidgetWeekGrid),
+        transfers,
+        trigger: prefs.nearestBusyDayTrigger,
+      })
+    : null
+  const baseWeek = weekDisplay?.status === 'nearest_busy_day' ? weekDisplay.targetWeek : (data ? currentWeek(data.table.startDate, now) : 1)
+  const week = data ? Math.max(1, Math.min(data.table.maxWeek, baseWeek + offset)) : 1
   const projected = data ? projectWeekCourses(data.table, week, data.courses, transfers) : []
-  let todayDate = iso
-  let todayCourses = data ? coursesForDate(iso, data.table.startDate, data.table.maxWeek, data.courses, transfers) : []
-  if (data && prefs.nearestBusyDay && !todayCourses.length && data.table.startDate) {
-    for (let delta = 1; delta <= data.table.maxWeek * 7; delta++) {
-      const day = new Date(`${iso}T12:00:00`)
-      day.setDate(day.getDate() + delta)
-      const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
-      if (weekOfDate(data.table.startDate, date) > data.table.maxWeek) break
-      const rows = coursesForDate(date, data.table.startDate, data.table.maxWeek, data.courses, transfers)
-      if (rows.length) { todayDate = date; todayCourses = rows; break }
-    }
-  }
+  const todayDate = todayDisplay?.targetDate ?? iso
+  const todayCourses = data ? coursesForDate(todayDate, data.table.startDate, data.table.maxWeek, data.courses, transfers) : []
   const names = t('@day_names', { returnObjects: true }) as string[]
   const days = mode === 0 ? [new Date(`${todayDate}T12:00:00`).getDay() || 7] : prefs.visibleDays
   return <SettingsScaffold title={t('mine_widget', '桌面小组件')} onBack={onBack}>

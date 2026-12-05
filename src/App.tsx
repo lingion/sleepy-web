@@ -71,6 +71,8 @@ const PANE_DIALOG_KEYS: ReadonlySet<BackKey> = new Set<BackKey>([
 export function App() {
   const { t } = useTranslation()
   const navDock = usePrefsStore((s) => s.prefs.navDock)
+  const startView = usePrefsStore((s) => s.prefs.startView)
+  const prefsLoaded = usePrefsStore((s) => s.loaded)
   const uiStyle = usePrefsStore((s) => (s.prefs as { uiStyle?: 'classic' | 'liquid_glass' }).uiStyle ?? 'classic')
   const publicSchedule = publicScheduleEnabled()
   const [shareToken, setShareToken] = useState<string | null>(() =>
@@ -85,7 +87,12 @@ export function App() {
   const [savingShared, setSavingShared] = useState(false)
   const [sharedNotice, setSharedNotice] = useState<string | null>(null)
   const isSharePreview = shareToken !== null
-  const [tab, setTab] = useState<Tab>(() => publicSchedule || isSharePreview ? 'schedule' : tabFromHash(window.location.hash))
+  const [tab, setTab] = useState<Tab>(() => {
+    if (publicSchedule || isSharePreview) return 'schedule'
+    if (!window.location.hash && usePrefsStore.getState().loaded && usePrefsStore.getState().prefs.startView === 'today') return 'today'
+    return tabFromHash(window.location.hash)
+  })
+  const appliedStartTab = useRef(false)
   const [agendaDate, setAgendaDate] = useState(() => agendaDateFromHash(window.location.hash))
   const [dockExtra, setDockExtra] = useState(76)
   const [routeError, setRouteError] = useState<string | null>(null)
@@ -97,6 +104,14 @@ export function App() {
   const tablet = useTabletLayout()
   const stack = useBackStack((s) => s.stack)
   const [initialHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    if (appliedStartTab.current || !prefsLoaded) return
+    appliedStartTab.current = true
+    if (!publicSchedule && !isSharePreview && !initialHash && startView === 'today') {
+      replaceTab('today')
+      startTransition(() => setTab('today'))
+    }
+  }, [prefsLoaded, publicSchedule, isSharePreview, initialHash, startView, replaceTab])
   const [navigationRestored, setNavigationRestored] = useState(() => chainFromHash(initialHash).length === 0)
   const navigationStarted = useRef(false)
   // Lazy children must see the destination from the very first render, before
@@ -253,15 +268,22 @@ export function App() {
     return () => ro.disconnect()
   }, [navDock, fullOverlay])
 
-  // Tab 枚举顺序 = MainActivity.kt:173 Schedule/Today/Manage/Mine
+  // Tab 枚举顺序 = MainActivity.kt:173 Schedule/Today/Manage/Mine (startView=today 时 Today 置顶)
   const items: [Tab, string][] = publicSchedule
     ? [['schedule', t('tab_schedule', '课表')]]
-    : [
-        ['schedule', t('tab_schedule', '课表')],
-        ['today', t('tab_today', '今日')],
-        ['manage', t('tab_manage', '课表管理')],
-        ['mine', t('tab_mine', '我的')],
-      ]
+    : startView === 'today'
+      ? [
+          ['today', t('tab_today', '今日')],
+          ['schedule', t('tab_schedule', '课表')],
+          ['manage', t('tab_manage', '课表管理')],
+          ['mine', t('tab_mine', '我的')],
+        ]
+      : [
+          ['schedule', t('tab_schedule', '课表')],
+          ['today', t('tab_today', '今日')],
+          ['manage', t('tab_manage', '课表管理')],
+          ['mine', t('tab_mine', '我的')],
+        ]
 
   if (agendaDate && activeStack.includes('dailyAgenda')) return <><GlassControls style={uiStyle} /><Suspense fallback={null}><DailyAgendaPage date={agendaDate} onBack={() => { useBackStack.getState().pop(); setAgendaDate(null) }} /></Suspense></>
 
