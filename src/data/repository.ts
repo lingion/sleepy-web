@@ -685,8 +685,8 @@ export async function saveCourseDraft(
     }
 
     // The group color draft lands only with the course save, inside this same transaction
-    // and the same undo action; not saving discards it.
-    if (pendingGroupColor && replacingGroupId) {
+    // and the same undo action; not saving discards it. Empty string "" explicitly resets to auto.
+    if (pendingGroupColor !== undefined && replacingGroupId) {
       const targets = nextRows.filter(row => row.groupId === replacingGroupId && row.colorMode === 0 && row.color !== pendingGroupColor)
       if (targets.length) nextRows = nextRows.map(row => targets.includes(row) ? { ...row, color: pendingGroupColor } : row)
     }

@@ -290,7 +290,7 @@ export function AddCourseView({
       const transfers=getHolidayTransfers(table.id)
       const groupId=activeEditingCourse?.groupId ?? cryptoGroupId()
       const drafts=meetingBlocks.flatMap((block)=>block.days.slice().sort((a,b)=>a-b).map((day)=>{
-        const colorBlock=block.colorMode===0 ? {...block,color:groupColor || block.color} : block
+        const colorBlock=block.colorMode===0 ? {...block,color:pendingGroupColor!==null ? pendingGroupColor : (groupColor || block.color)} : block
         const course={...buildCourseEntity(table!.id,groupId,courseName.trim(),colorBlock,day,courseAlias.trim(),effectiveTimeJson),id:0} as Course
         if(block.fixedDate) {
           if(block.startWeek!==block.endWeek || block.days.length!==1) throw new Error('固定日期课程只能选择一天和一周')
@@ -371,6 +371,12 @@ export function AddCourseView({
       </div>
     </div>
   ) : null
+  async function resetGroupColor() {
+    if(await ask(t('group_color_confirm_title','确认修改组色'),`${t('color_group_auto','自动')}\n${t('group_color_confirm_msg','组色会影响本课程所有跟随组色的节次。')}`)===null)return
+    setGroupColor('')
+    setPendingGroupColor('')
+    setMeetingBlocks(blocks=>blocks.map(block=>block.colorMode===0 ? {...block,color:''} : block))
+  }
 
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
@@ -445,7 +451,14 @@ export function AddCourseView({
           <span className="m3-label-large" style={{color:'var(--md-on-surface-variant)'}}>{t('course_group_color','组色')}</span>
           <div style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:8}}>
             <GroupColorValue hex={groupColor}/>
-            <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" type="button" className="occurrence-secondary" disabled={saving} onClick={()=>setShowGroupPicker(true)}>{t('change_group_color','改组色')}</button>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              {groupColor.trim() !== '' && groupColor.toUpperCase() !== SENTINEL_COLOR && (
+                <button data-glass-role="plain" type="button" className="occurrence-secondary" disabled={saving} onClick={()=>void resetGroupColor()}>
+                  {t('reset_group_color','恢复默认')}
+                </button>
+              )}
+              <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" type="button" className="occurrence-secondary" disabled={saving} onClick={()=>setShowGroupPicker(true)}>{t('change_group_color','改组色')}</button>
+            </div>
           </div>
         </div>
       </div>
