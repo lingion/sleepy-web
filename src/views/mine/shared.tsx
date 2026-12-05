@@ -138,16 +138,13 @@ export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions
         className="subpage-topbar"
         data-scrolled={scrolled ? 'true' : 'false'}
         style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
           display: 'flex',
           alignItems: 'center',
           height: 64,
           flexShrink: 0,
           padding: '0 4px',
+          background: 'var(--md-background)',
           color: 'var(--md-on-background)',
-          transition: 'background-color 180ms ease, backdrop-filter 180ms ease',
         }}
       >
         <button
