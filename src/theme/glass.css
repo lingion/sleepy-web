@@ -105,3 +105,22 @@
 .glass-label-copy::before {content:attr(data-label);}
 .glass-content-warp {border-radius:inherit;}
 :root[data-ui-style="liquid_glass"] :is(.segment-lens,.navigation-lens,.switch-thumb,.single-glass-thumb) {background-clip:padding-box;}
+/* v1.0.69: 二级页顶栏静止透明，上滑后柔和半透明渐变 */
+:root[data-ui-style="liquid_glass"] .subpage-topbar[data-scrolled="false"] {
+  background: transparent;
+}
+:root[data-ui-style="liquid_glass"] .subpage-topbar[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--md-background) 65%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+:root[data-ui-style="liquid_glass"][data-mode="dark"] .subpage-topbar[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--md-background) 72%, transparent);
+}
+/* v1.0.69 PR #493: 贴底液态玻璃底栏顶部连续高光 */
+:root[data-ui-style="liquid_glass"] nav:not(.is-dock) {
+  border-top: 0.5px solid color-mix(in srgb, #ffffff 28%, transparent);
+}
+:root[data-ui-style="liquid_glass"][data-mode="dark"] nav:not(.is-dock) {
+  border-top: 0.5px solid color-mix(in srgb, #ffffff 14%, transparent);
+}

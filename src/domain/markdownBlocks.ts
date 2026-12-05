@@ -23,6 +23,11 @@ export type Inline =
 
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 const BULLET_RE = /^[-*+]\s+(.*)$/
+const RAW_HTML_TAG_RE = /<\/?[A-Za-z][^>]*>/g
+
+function stripRawHtmlTags(text: string): string {
+  return text.replace(RAW_HTML_TAG_RE, '')
+}
 
 export function parse(markdown: string): Block[] {
   const blocks: Block[] = []
@@ -45,7 +50,7 @@ export function parse(markdown: string): Block[] {
 
   for (const rawLine of markdown.split('\n')) {
     const line = rawLine.replace(/\s+$/, '')
-    const t = line.trim()
+    const t = stripRawHtmlTags(line.trim()).trim()
     const heading = HEADING_RE.exec(t)
     const bullet = BULLET_RE.exec(t)
     if (t === '') {
@@ -69,6 +74,7 @@ const INLINE_PATTERNS = [
   /\*\*(.+?)\*\*/,            // bold
   /`([^`]+)`/,                 // code
   /\[([^\]]+)\]\(([^)]+)\)/,   // link
+  /<\/?[A-Za-z][^>]*>/,        // raw HTML tag
 ]
 
 /** 行内解析: **粗体**、`代码`、[文字](链接) → 有序 span 列表 */
@@ -99,7 +105,7 @@ export function parseInline(text: string): Inline[] {
     }
     if (bestKind === 0) spans.push({ kind: 'bold', text: bestMatch[1] })
     else if (bestKind === 1) spans.push({ kind: 'code', text: bestMatch[1] })
-    else spans.push({ kind: 'link', text: bestMatch[1], url: bestMatch[2] })
+    else if (bestKind === 2) spans.push({ kind: 'link', text: bestMatch[1], url: bestMatch[2] })
     i = bestIdx + bestMatch[0].length
   }
   return spans.filter((s) => s.kind !== 'text' || s.text !== '')

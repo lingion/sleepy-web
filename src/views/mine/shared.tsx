@@ -125,9 +125,31 @@ export function DisplayModeOption({ label, subtitle, selected, onClick }: { labe
  */
 export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions,glassNavigation = true }: { title: string; onBack: () => void; children: ReactNode; bg?: string; gap?: number;actions?:ReactNode;glassNavigation?:boolean }) {
   const { t } = useTranslation()
+  const [scrolled, setScrolled] = useState(false)
   return (
-    <div style={{ height: '100%', overflow: 'auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', height: 64, flexShrink: 0, padding: '0 4px', color: 'var(--md-on-background)' }}>
+    <div
+      onScroll={(e) => {
+        const next = e.currentTarget.scrollTop > 4
+        if (next !== scrolled) setScrolled(next)
+      }}
+      style={{ height: '100%', overflow: 'auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+    >
+      <div
+        className="subpage-topbar"
+        data-scrolled={scrolled ? 'true' : 'false'}
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          display: 'flex',
+          alignItems: 'center',
+          height: 64,
+          flexShrink: 0,
+          padding: '0 4px',
+          color: 'var(--md-on-background)',
+          transition: 'background-color 180ms ease, backdrop-filter 180ms ease',
+        }}
+      >
         <button
           type="button"
           data-glass-role={glassNavigation ? 'regular' : undefined} data-glass-icon={glassNavigation ? 'true' : undefined}

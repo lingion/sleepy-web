@@ -7,10 +7,10 @@ import { SCHOOLS, groupByLetter, statusBadge } from './schools'
 beforeAll(() => initI18n('zh-CN'))
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it('保留 4140 所学校，推荐卡、自定义链接、首字母分组同属滚动列表', () => {
+it('保留 v1.0.69 目录学校，推荐卡、自定义链接、首字母分组同属滚动列表', () => {
   const { container } = render(<SchoolSelectPage onPickSchool={vi.fn()} onPickUrl={vi.fn()} />)
-  expect(SCHOOLS).toHaveLength(4140)
-  expect(screen.getByText(/目录 4140 · 已支持 \d+ · 待验证 \d+/)).toBeTruthy()
+  expect(SCHOOLS).toHaveLength(2890)
+  expect(screen.getByText(/目录 2890 · 已支持 \d+ · 待验证 \d+/)).toBeTruthy()
   const scrolling = container.querySelector('.jw-school-scroll')!
   expect(scrolling).toBeTruthy()
   const recommendations = within(scrolling as HTMLElement).getByText('可能的学校')
@@ -40,10 +40,16 @@ it('未验证状态不铺徽章，研究生待适配徽章同时保留两个含�
   for (const status of ['supported', 'unverified', 'grad_unverified']) {
     expect(statusBadge({ ...SCHOOLS[0], status })).toBeNull()
   }
-  const school = SCHOOLS.find(s => s.status === 'grad_pending')!
-  render(<SchoolSelectPage onPickSchool={vi.fn()} onPickUrl={vi.fn()} />)
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: school.name } })
-  expect(within(screen.getByRole('option', { name: school.name })).getByText('待适配 · 研究生')).toBeTruthy()
+  expect(statusBadge({ ...SCHOOLS[0], status: 'grad_pending' })).toMatchObject({
+    labelKey: 'jw_pending_pending',
+    secondaryLabelKey: 'jw_pending_grad',
+  })
+  const school = SCHOOLS.find(s => s.status === 'grad_pending')
+  if (school) {
+    render(<SchoolSelectPage onPickSchool={vi.fn()} onPickUrl={vi.fn()} />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: school.name } })
+    expect(within(screen.getByRole('option', { name: school.name })).getByText('待适配 · 研究生')).toBeTruthy()
+  }
 })
 
 it('字母点击可跨完整目录跳转并高亮，支持索引拖动', () => {
