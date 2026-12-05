@@ -189,4 +189,25 @@ describe('完整课程草稿的仓库事务', () => {
     await undoManager.undo()
     expect(await db.courses.toArray()).toEqual(before)
   })
+
+  it('resets all GROUP rows back to automatic color when pendingGroupColor is empty string', async () => {
+    await db.courses.bulkPut([
+      { ...course, id: 1, color: '#FF00AA33', colorMode: 0 },
+      { ...course, id: 2, day: 3, color: '#FF00AA33', colorMode: 0 },
+      { ...course, id: 3, day: 5, color: '#FF123456', colorMode: 2 },
+    ])
+    const before = await db.courses.toArray()
+    const drafts = [
+      { ...course, id: 0, color: '#FF00AA33', colorMode: 0 as const },
+      { ...course, id: 0, day: 3, color: '#FF00AA33', colorMode: 0 as const },
+      { ...course, id: 0, day: 5, color: '#FF123456', colorMode: 2 as const },
+    ]
+    expect(await saveCourseDraft(drafts, 'math', before, table, table.timeJson, [], undefined, '')).toBe(true)
+    const rows = await db.courses.toArray()
+    expect(rows.find(row => row.id === 1)!.color).toBe('')
+    expect(rows.find(row => row.id === 2)!.color).toBe('')
+    expect(rows.find(row => row.id === 3)!.color).toBe('#FF123456')
+    await undoManager.undo()
+    expect(await db.courses.toArray()).toEqual(before)
+  })
 })
