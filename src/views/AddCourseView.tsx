@@ -27,7 +27,7 @@ import {
   deleteCourseGroup,
   deleteCourse,
 } from '../data/repository'
-import { hydratedWith, type Course, type Table, type WeekType, type ColorMode } from '../data/types'
+import { hydratedWith, decodeSelectedWeeks, type Course, type Table, type WeekType, type ColorMode } from '../data/types'
 import type { HolidayTransferEntry } from '../domain/holiday/transfers'
 import { getHolidayTransfers } from '../state/holidayStore'
 import { dateOfWeekIso } from '../domain/courseOccurrence'
@@ -49,6 +49,7 @@ import {
   validateCourseDraft,
   parseHm,
   blockEffectiveRange,
+  findSameNameCourse,
   type MeetingBlockDraft,
   type ValidationIssue,
 } from '../domain/courseDraft'
@@ -77,17 +78,24 @@ export function AddCourseView({
   const { t, i18n } = useTranslation()
   const tableRows = useLiveQuery(async () => Promise.all((await db.timetables.orderBy('id').toArray()).map(async (table) => hydratedWith(table,table.periodTableId ? await db.periodTables.get(table.periodTableId) : null))), [])
   const tables = tableRows ?? []
-  const selectedTableId = editingCourse?.tableId ?? targetTableId ?? quickAdd?.tableId
+  const [activeEditingCourse, setActiveEditingCourse] = useState<Course | null>(editingCourse ?? null)
+  const selectedTableId = activeEditingCourse?.tableId ?? targetTableId ?? quickAdd?.tableId
   const defaultTable = selectedTableId != null
     ? tables.find(table => table.id === selectedTableId)
     : tables.find(table => table.isDefault === 1) ?? tables[0]
 
-  const isEditing = editingCourse != null
+  const isEditing = activeEditingCourse != null
   const [compact, setCompact] = useState(!!quickAdd)
   const [saving, setSaving] = useState(false)
   const savingRef=useRef(false)
   const [saveError,setSaveError]=useState('')
   const { ask,host:saveDialogs }=useOccurrenceDialogs()
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const carriedBlocksRef = useRef<MeetingBlockDraft[] | null>(null)
+  const existingTableCourses = useLiveQuery(
+    () => (defaultTable ? db.courses.where('tableId').equals(defaultTable.id).toArray() : Promise.resolve([] as Course[])),
+    [defaultTable?.id],
+  )
 
   // issue#23 逐卡: 待落库新建槽位/已有槽位时间编辑 — 落库前不污染 timeJson
   const [pendingEdgeInserts, setPendingEdgeInserts] = useState<
@@ -131,13 +139,13 @@ export function AddCourseView({
 
   // 编辑模式: 同 groupId 全部课按时段特征分组回填多卡 (issue#22)
   useEffect(() => {
-    if (!editingCourse || blocksSynced || !defaultTable) return
+    if (!activeEditingCourse || blocksSynced || !defaultTable) return
     let active=true
     void (async () => {
       // ref #144: 空 groupId 不是组 — 跳过组回填 (安卓 :268 eg.groupId.isNotBlank() 同构)
-      const group = editingCourse.groupId === '' ? [] : await getGroupCourses(defaultTable.id, editingCourse.groupId)
+      const group = activeEditingCourse.groupId === '' ? [activeEditingCourse] : await getGroupCourses(defaultTable.id, activeEditingCourse.groupId)
       if (group.length > 0) {
-        if(active)setGroupColor(groupSourceColorHex(group))
+        if(active && !pendingGroupColor) setGroupColor(groupSourceColorHex(group))
         const slots = groupSlotsForEdit(group)
         const edgeNodes = new Set(
           parseTimeSlotRows(effectiveTimeJson).filter((r) => r.edgeClass !== null).map((r) => r.node),
@@ -161,6 +169,10 @@ export function AddCourseView({
             startWeek: first.startWeek,
             endWeek: first.endWeek,
             weekType: first.type as WeekType,
+            selectedWeeks: (() => {
+              const s = decodeSelectedWeeks(first.selectedWeeks)
+              return s ? [...s].sort((a, b) => a - b) : undefined
+            })(),
             room: first.room,
             teacher: first.teacher,
             note: first.note,
@@ -170,28 +182,68 @@ export function AddCourseView({
           }
           return b
         })
+        const carried = carriedBlocksRef.current
+        carriedBlocksRef.current = null
+        if (carried && carried.length > 0) {
+          for (const cb of carried) {
+            blocks.push({ ...cb, id: bid++, sourceIds: [] })
+          }
+        }
         if(active) setMeetingBlocks(blocks)
       }
       if(active) setBlocksSynced(true)
     })()
     return ()=>{ active=false }
-  },[editingCourse,blocksSynced,defaultTable?.id])
+  },[activeEditingCourse,blocksSynced,defaultTable?.id])
 
   // ref #144 跳转 (安卓 :326 LaunchedEffect(editingCourse?.id, meetingBlocks.size)):
   // 阶段 = 最终回填态 (synced) 或初始自身卡 (空组直开)。同课程同形态只滚一次 —
   // 用户手动上翻后编辑卡属性 (size 变化) 不再劫持视口。PK 命中 sourceIds 才滚。
   useEffect(() => {
     if (!isEditing || !blocksSynced) return
-    const stage = editingCourse!.groupId === '' ? 'init' : 'group'
-    if (scrolledStage.current === `${editingCourse!.id}:${stage}`) return
-    const idx = findTargetBlockIndex(meetingBlocks, editingCourse ?? null)
+    const stage = activeEditingCourse!.groupId === '' ? 'init' : 'group'
+    if (scrolledStage.current === `${activeEditingCourse!.id}:${stage}`) return
+    const idx = findTargetBlockIndex(meetingBlocks, activeEditingCourse ?? null)
     if (idx < 0) return
-    scrolledStage.current = `${editingCourse!.id}:${stage}`
+    scrolledStage.current = `${activeEditingCourse!.id}:${stage}`
     blockRefs.current.get(meetingBlocks[idx].id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEditing, blocksSynced, meetingBlocks.length, editingCourse?.id])
+  }, [isEditing, blocksSynced, meetingBlocks.length, activeEditingCourse?.id])
 
-  const canSave = tableRows !== undefined && courseName.trim() !== '' && meetingBlocks.length > 0
+  const sameNameMatch = !isEditing ? findSameNameCourse(courseName, existingTableCourses ?? []) : null
+  const canSave = tableRows !== undefined && courseName.trim() !== '' && meetingBlocks.length > 0 && sameNameMatch == null
+
+  function isUntouchedBlankBlock(b: MeetingBlockDraft): boolean {
+    if (compact && quickAdd) return false
+    const blank = initialMeetingBlock(b.id, null)
+    return (
+      b.days.length === 1 &&
+      b.days[0] === blank.days[0] &&
+      b.startNode === blank.startNode &&
+      b.step === blank.step &&
+      b.isIrregularTime === blank.isIrregularTime &&
+      b.isIrregularNode === blank.isIrregularNode &&
+      b.startWeek === blank.startWeek &&
+      b.endWeek === blank.endWeek &&
+      b.weekType === blank.weekType &&
+      (!b.selectedWeeks || b.selectedWeeks.length === 0) &&
+      b.room === '' &&
+      b.teacher === '' &&
+      b.note === '' &&
+      b.colorMode === 0 &&
+      !b.fixedDate
+    )
+  }
+
+  function switchToEditExisting(target: Course) {
+    const nonBlank = meetingBlocks.filter((b) => !isUntouchedBlankBlock(b))
+    carriedBlocksRef.current = nonBlank
+    setActiveEditingCourse(target)
+    setCourseName(target.courseName)
+    setCourseAlias(target.alias)
+    setCompact(false)
+    setBlocksSynced(false)
+  }
 
   function updateBlock(id: number, patch: Partial<MeetingBlockDraft>) {
     setMeetingBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)))
@@ -236,7 +288,7 @@ export function AddCourseView({
       const expectedTable={...table}
       const snapshot=await getCourses(table.id)
       const transfers=getHolidayTransfers(table.id)
-      const groupId=editingCourse?.groupId ?? cryptoGroupId()
+      const groupId=activeEditingCourse?.groupId ?? cryptoGroupId()
       const drafts=meetingBlocks.flatMap((block)=>block.days.slice().sort((a,b)=>a-b).map((day)=>{
         const colorBlock=block.colorMode===0 ? {...block,color:groupColor || block.color} : block
         const course={...buildCourseEntity(table!.id,groupId,courseName.trim(),colorBlock,day,courseAlias.trim(),effectiveTimeJson),id:0} as Course
@@ -248,22 +300,22 @@ export function AddCourseView({
       }))
       const resolved=isEditing ? drafts : await resolveDraftDestinations(drafts,table,transfers,ask)
       if(!resolved) return
-      const existing=snapshot.filter((course)=>isEditing ? (editingCourse!.groupId ? course.groupId!==editingCourse!.groupId : course.id!==editingCourse!.id) : true)
+      const existing=snapshot.filter((course)=>isEditing ? (activeEditingCourse!.groupId ? course.groupId!==activeEditingCourse!.groupId : course.id!==activeEditingCourse!.id) : true)
       const details=occurrenceConflictDetails(resolved,existing,{...table,timeJson:effectiveTimeJson},transfers,[1,2,3,4,5,6,7].map((day)=>localizedDay(day,i18n.language)),t('conflict_detail_line'))
       if(details.length && await ask(t('conflict_detail_title'),details.join('\n'),[t('conflict_detail_save_anyway')],true)===null) return
       const repository=await import('../data/repository') as typeof import('../data/repository') & {
         saveCourseDraft:(drafts:Course[],replacingGroupId:string|null,expectedCourses:Course[],expectedTable:Table,draftTimeJson:string,expectedTransfers:HolidayTransferEntry[],replacingCourseId?:number)=>Promise<boolean>
       }
-      if(!await repository.saveCourseDraft(resolved,isEditing ? editingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !editingCourse!.groupId ? editingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
+      if(!await repository.saveCourseDraft(resolved,isEditing ? activeEditingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !activeEditingCourse!.groupId ? activeEditingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
       onSaved()
     } catch(error) {setSaveError(error instanceof Error ? error.message : '保存失败，请重试')}
     finally {savingRef.current=false;setSaving(false)}
   }
 
   async function handleDeleteGroup() {
-    if (!editingCourse || !defaultTable) return
-    if(editingCourse.groupId) await deleteCourseGroup(defaultTable.id, editingCourse.groupId)
-    else await deleteCourse(editingCourse.id)
+    if (!activeEditingCourse || !defaultTable) return
+    if(activeEditingCourse.groupId) await deleteCourseGroup(defaultTable.id, activeEditingCourse.groupId)
+    else await deleteCourse(activeEditingCourse.id)
     onSaved()
   }
 
@@ -277,13 +329,57 @@ export function AddCourseView({
     setMeetingBlocks(blocks=>blocks.map(block=>block.colorMode===0 ? {...block,color:hex} : block))
   }
 
+  const sameNamePrompt = sameNameMatch ? (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div role="status" aria-live="polite" className="m3-body-small" style={{ color: 'var(--md-error)', fontWeight: 500 }}>
+        {t('course_same_name_title', '已存在同名课程')}
+      </div>
+      <div className="m3-body-small" style={{ color: 'var(--md-error)' }}>
+        {t('course_same_name_question', '接下来怎么做？')}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button
+          type="button"
+          className="m3-label-large"
+          onClick={() => nameInputRef.current?.focus()}
+          style={{
+            padding: '6px 12px',
+            borderRadius: 999,
+            border: '1px solid var(--md-outline)',
+            background: 'transparent',
+            color: 'var(--md-on-surface)',
+            cursor: 'pointer',
+          }}
+        >
+          {t('course_same_name_rename', '改名')}
+        </button>
+        <button
+          type="button"
+          className="m3-label-large"
+          onClick={() => switchToEditExisting(sameNameMatch)}
+          style={{
+            padding: '6px 12px',
+            borderRadius: 999,
+            border: 'none',
+            background: 'var(--md-secondary-container)',
+            color: 'var(--md-on-secondary-container)',
+            cursor: 'pointer',
+          }}
+        >
+          {t('course_same_name_edit_existing', '在同名课程基础上修改')}
+        </button>
+      </div>
+    </div>
+  ) : null
+
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
     return <div style={{ padding:16,display:'flex',flexDirection:'column',gap:16 }}>
       <Header title="添加本次课程" onBack={()=>{if(!saving)onBack()}} />
       <fieldset disabled={saving} style={{ margin:0,border:0,minWidth:0,padding:16,borderRadius:28,background:'var(--md-surface-container)',display:'flex',flexDirection:'column',gap:12 }}>
         <div className="m3-body-medium">{quickAdd.date}，{localizedDay(quickAdd.day,i18n.language)}，第 {quickAdd.startNode}–{quickAdd.startNode+quickAdd.step-1} 节</div>
-        <Field label={t('course_name_required')} value={courseName} onChange={setCourseName} />
+        <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
+        {sameNamePrompt}
         <Field label={t('course_alias')} value={courseAlias} onChange={setCourseAlias} />
         <Field label={t('course_teacher')} value={block.teacher} onChange={(teacher) => updateBlock(block.id,{ teacher })} />
         <Field label={t('course_room')} value={block.room} onChange={(room) => updateBlock(block.id,{ room })} />
@@ -342,7 +438,8 @@ export function AddCourseView({
           <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('course_basic_info')}</div>
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('course_basic_info_sub')}</div>
         </div>
-        <Field label={t('course_name_required')} value={courseName} onChange={setCourseName} />
+        <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
+        {sameNamePrompt}
         <Field label={t('course_alias')} value={courseAlias} onChange={setCourseAlias} />
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           <span className="m3-label-large" style={{color:'var(--md-on-surface-variant)'}}>{t('course_group_color','组色')}</span>
@@ -399,7 +496,7 @@ export function AddCourseView({
           title={t('slot_n', { v1: index + 1 })}
           block={block}
           groupColor={groupColor}
-          defaultExpanded={!isEditing || !block.sourceIds?.length || (blocksSynced && findTargetBlockIndex(meetingBlocks, editingCourse ?? null) === index)}
+          defaultExpanded={!isEditing || !block.sourceIds?.length || (blocksSynced && findTargetBlockIndex(meetingBlocks, activeEditingCourse ?? null) === index)}
           maxWeek={Math.max(defaultTable?.maxWeek ?? 20, block.endWeek)}
           isEditing={isEditing}
           canRemove={meetingBlocks.length > 1}
@@ -510,7 +607,7 @@ export function AddCourseView({
       {showDeleteConfirm && (
         <AlertDialog title={t('confirm_delete')} onDismiss={() => setShowDeleteConfirm(false)}>
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {t('delete_course_confirm', { v1: editingCourse?.courseName ?? '' })}
+            {t('delete_course_confirm', { v1: activeEditingCourse?.courseName ?? '' })}
           </div>
           <div style={{marginTop:12}}><DialogActionButtons confirmText={t('delete')} destructive onConfirm={()=>{setShowDeleteConfirm(false);void handleDeleteGroup()}} dismissText={t('cancel')} onDismiss={()=>setShowDeleteConfirm(false)}/></div>
         </AlertDialog>
@@ -840,8 +937,75 @@ function MeetingBlockCard({
       <SegmentedSwitcher
         options={weekTypes.map(([, label]) => label)}
         selected={weekTypes.findIndex(([val]) => val === block.weekType)}
-        onSelect={(i) => onChange({ weekType: weekTypes[i][0] })}
+        onSelect={(i) => {
+          const nextType = weekTypes[i][0]
+          if (nextType === 3) {
+            const existing = block.selectedWeeks?.length
+              ? block.selectedWeeks
+              : Array.from({ length: Math.max(0, block.endWeek - block.startWeek + 1) }, (_, idx) => block.startWeek + idx).filter((w) =>
+                  block.weekType === 1 ? w % 2 === 1 : block.weekType === 2 ? w % 2 === 0 : true
+                )
+            onChange({ weekType: nextType, selectedWeeks: existing })
+          } else {
+            onChange({ weekType: nextType })
+          }
+        }}
       />
+
+      {block.weekType === 3 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {t('course_weeks_pick_individual', '按周次点选')}
+            </span>
+            <span className="m3-label-small" style={{ color: 'var(--md-primary)' }}>
+              {t('course_weeks_selected_count', { v1: (block.selectedWeeks ?? []).length, defaultValue: `已选 ${(block.selectedWeeks ?? []).length} 周` })}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {Array.from({ length: maxWeek }, (_, idx) => idx + 1).map((w) => {
+              const selectedSet = new Set(block.selectedWeeks ?? [])
+              const active = selectedSet.has(w)
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    const nextSet = new Set(selectedSet)
+                    if (nextSet.has(w)) {
+                      if (nextSet.size <= 1) return
+                      nextSet.delete(w)
+                    } else {
+                      nextSet.add(w)
+                    }
+                    const sorted = [...nextSet].sort((a, b) => a - b)
+                    onChange({
+                      selectedWeeks: sorted,
+                      startWeek: sorted[0],
+                      endWeek: sorted[sorted.length - 1],
+                    })
+                  }}
+                  style={{
+                    minWidth: 34,
+                    height: 30,
+                    padding: '0 8px',
+                    borderRadius: 999,
+                    border: active ? '1px solid var(--md-primary)' : '1px solid var(--md-outline-variant)',
+                    background: active ? 'var(--md-primary-container)' : 'transparent',
+                    color: active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface-variant)',
+                    fontSize: 12,
+                    fontWeight: active ? 600 : 400,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {w}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <Field label={t('course_teacher')} value={block.teacher} onChange={(v) => onChange({ teacher: v })} />
       <Field label={t('course_room')} value={block.room} onChange={(v) => onChange({ room: v })} />
@@ -1119,11 +1283,11 @@ const ghostStyle: React.CSSProperties = {
   fontSize: 13,
 }
 
-function Field({ label, value, onChange, multiline = false }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean }) {
+function Field({ label, value, onChange, multiline = false, inputRef }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; inputRef?: React.RefObject<HTMLInputElement> }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{label}</span>
-      {multiline ? <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} /> : <input value={value} onChange={(e) => onChange(e.target.value)} style={fieldStyle} />}
+      {multiline ? <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} /> : <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} style={fieldStyle} />}
     </label>
   )
 }

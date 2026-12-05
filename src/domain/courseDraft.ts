@@ -5,8 +5,26 @@
  * 纯函数, 不碰 React — 便于 vitest 直测 (Kotlin JVM 可测同构)。
  */
 
-import type { Course, WeekType, ColorMode } from '../data/types'
+import { decodeSelectedWeeks, encodeSelectedWeeks, type Course, type WeekType, type ColorMode } from '../data/types'
 import { parseTimeSlotRows, timeToNode, maxStandardNode, effectiveCourseTime } from './timeTable'
+
+/** 归一课程名用于同名判重（忽略大小写、首尾空格、连续空格；词间有无空格仍算不同） */
+export function importNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/** 在当前课表中查找同名课程（多门同名取 id 最小者）；空名或未找到返回 null。 */
+export function findSameNameCourse(name: string, courses: Course[]): Course | null {
+  const key = importNameKey(name)
+  if (!key) return null
+  let best: Course | null = null
+  for (const c of courses) {
+    if (importNameKey(c.courseName) === key) {
+      if (!best || c.id < best.id) best = c
+    }
+  }
+  return best
+}
 
 /** 一张课时卡 (MeetingBlockDraft) — 每个上课时段独立编辑 teacher/room/note/color */
 export interface MeetingBlockDraft {
@@ -29,6 +47,7 @@ export interface MeetingBlockDraft {
   startWeek: number
   endWeek: number
   weekType: WeekType
+  selectedWeeks?: number[]
   room: string
   teacher: string
   note: string
@@ -79,7 +98,7 @@ export function parseHm(value: string): number | null {
 export function groupSlotsForEdit(courses: Course[]): Course[][] {
   const groups = new Map<string, Course[]>()
   for (const c of courses) {
-    const key = `${c.day}|${c.ownTime}|${c.startNode}|${c.step}|${c.startTime}|${c.endTime}|${c.startWeek}|${c.endWeek}|${c.type}|${c.room}|${c.teacher}|${(c as Course & { fixedDate?: string | null }).fixedDate ?? ''}`
+    const key = `${c.day}|${c.ownTime}|${c.startNode}|${c.step}|${c.startTime}|${c.endTime}|${c.startWeek}|${c.endWeek}|${c.type}|${c.selectedWeeks ?? ''}|${c.room}|${c.teacher}|${(c as Course & { fixedDate?: string | null }).fixedDate ?? ''}`
     const list = groups.get(key) ?? []
     list.push(c)
     groups.set(key, list)
@@ -116,6 +135,10 @@ export function initialMeetingBlock(id = 1, course: Course | null = null): Meeti
       startWeek: course.startWeek,
       endWeek: course.endWeek,
       weekType: course.type,
+      selectedWeeks: (() => {
+        const s = decodeSelectedWeeks(course.selectedWeeks)
+        return s ? [...s].sort((a, b) => a - b) : undefined
+      })(),
       room: course.room,
       teacher: course.teacher,
       note: course.note,
@@ -191,9 +214,10 @@ export function buildCourseEntity(
     day,
     startNode: finalNode,
     step: finalStep,
-    startWeek: block.startWeek,
-    endWeek: block.endWeek,
+    startWeek: block.weekType === 3 && block.selectedWeeks?.length ? Math.min(...block.selectedWeeks) : block.startWeek,
+    endWeek: block.weekType === 3 && block.selectedWeeks?.length ? Math.max(...block.selectedWeeks) : block.endWeek,
     type: block.weekType,
+    selectedWeeks: block.weekType === 3 && block.selectedWeeks?.length ? encodeSelectedWeeks(block.selectedWeeks) : '',
     color: finalColor,
     colorMode: block.colorMode,
     isIrregularNode: block.isIrregularNode,
