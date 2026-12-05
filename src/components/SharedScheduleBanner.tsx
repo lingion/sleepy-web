@@ -20,18 +20,18 @@ export function SharedScheduleBanner({
       aria-label={t('shared_preview_banner_label', '临时分享课表预览')}
       style={{
         display: 'flex',
-        flexWrap: 'wrap',
+        flexWrap: 'nowrap',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '8px 12px',
-        padding: '10px 16px',
+        gap: 12,
+        padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))',
         background: 'var(--md-secondary-container)',
         color: 'var(--md-on-secondary-container)',
-        borderBottom: '1px solid var(--md-outline-variant)',
+        borderTop: '1px solid var(--md-outline-variant)',
         flexShrink: 0,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 180px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 0%', overflow: 'hidden' }}>
         <span
           className="m3-label-small"
           style={{
@@ -39,6 +39,7 @@ export function SharedScheduleBanner({
             borderRadius: 999,
             background: 'var(--md-primary)',
             color: 'var(--md-on-primary)',
+            whiteSpace: 'nowrap',
             flexShrink: 0,
           }}
         >
@@ -47,6 +48,7 @@ export function SharedScheduleBanner({
         <span
           className="m3-title-small"
           style={{
+            minWidth: 0,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -58,7 +60,7 @@ export function SharedScheduleBanner({
         </span>
         <span
           className="m3-label-small"
-          style={{ opacity: 0.8, flexShrink: 0 }}
+          style={{ opacity: 0.8, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           {t('shared_preview_course_count', { v1: courseCount, defaultValue: `${courseCount} 门课` })}
         </span>
@@ -71,10 +73,11 @@ export function SharedScheduleBanner({
           onClick={onSave}
           style={{
             minHeight: 34,
-            padding: '0 14px',
+            padding: '0 12px',
             borderRadius: 999,
             fontSize: 13,
             fontWeight: 600,
+            whiteSpace: 'nowrap',
           }}
         >
           {saving
@@ -95,6 +98,7 @@ export function SharedScheduleBanner({
             cursor: 'pointer',
             fontSize: 13,
             fontWeight: 500,
+            whiteSpace: 'nowrap',
           }}
         >
           {t('shared_preview_exit', '退出预览')}

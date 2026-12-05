@@ -310,13 +310,6 @@ export function App() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative', background: 'var(--md-background)' }}>
         <GlassControls style={uiStyle} />
-        <SharedScheduleBanner
-          tableName={sharedState.preview.table.name}
-          courseCount={sharedState.preview.courses.length}
-          saving={savingShared}
-          onSave={() => { void saveSharedToLocal() }}
-          onExit={exitSharePreview}
-        />
         <PageSuspense>
           <main style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             <ScheduleView
@@ -329,6 +322,13 @@ export function App() {
             />
           </main>
         </PageSuspense>
+        <SharedScheduleBanner
+          tableName={sharedState.preview.table.name}
+          courseCount={sharedState.preview.courses.length}
+          saving={savingShared}
+          onSave={() => { void saveSharedToLocal() }}
+          onExit={exitSharePreview}
+        />
       </div>
     )
   }
