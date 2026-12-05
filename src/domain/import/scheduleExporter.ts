@@ -37,6 +37,7 @@ export interface ExportCourse {
   startWeek: number
   endWeek: number
   type: number
+  selectedWeeks?: string
   color: string
   ownTime: boolean
   startTime: string
@@ -55,6 +56,7 @@ function courseJsonArr(courses: ExportCourse[]): string {
     startWeek: c.startWeek,
     endWeek: c.endWeek,
     type: c.type,
+    ...(c.selectedWeeks ? { selectedWeeks: c.selectedWeeks } : {}),
     color: c.color,
     ...(c.fixedDate ? {fixedDate:c.fixedDate} : {}),
     ...((c.ownTime || c.isIrregularTime) ? {startTime:c.startTime,endTime:c.endTime} : {}),
@@ -85,6 +87,7 @@ export function exportWakeUpJson(table: ExportTable, courses: ExportCourse[]): s
       startWeek: c.startWeek,
       endWeek: c.endWeek,
       type: c.type,
+      ...(c.selectedWeeks ? { selectedWeeks: c.selectedWeeks } : {}),
       color: c.color,
     ...(c.fixedDate ? {fixedDate:c.fixedDate} : {}),
     ...((c.ownTime || c.isIrregularTime) ? {startTime:c.startTime,endTime:c.endTime} : {}),

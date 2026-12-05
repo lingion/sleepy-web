@@ -147,7 +147,7 @@ export async function updateTableMetadataAndBind(
       ...current,
       name: table.name,
       startDate: table.startDate,
-      maxWeek: table.maxWeek,
+      maxWeek: Math.max(1, table.maxWeek),
       ...(writeTimeDomain
         ? { timeJson: table.timeJson, smartConfigJson: table.smartConfigJson, nodeCount: table.nodeCount }
         : {}),
@@ -171,7 +171,7 @@ export async function updateTableMetadataAndBind(
       ...next,
       name: table.name,
       startDate: table.startDate,
-      maxWeek: table.maxWeek,
+      maxWeek: Math.max(1, table.maxWeek),
     })
     if (periodContent) await db.periodTables.put({ ...periodContent, updatedAt: Date.now() })
   })
@@ -627,13 +627,13 @@ function canonical(value: unknown): string {
 }
 
 function rowsKey(rows: Course[]): string {
-  return canonical([...rows].sort((a, b) => a.id - b.id).map(row => ({ ...row, fixedDate: row.fixedDate ?? null })))
+  return canonical([...rows].sort((a, b) => a.id - b.id).map(row => ({ ...row, fixedDate: row.fixedDate ?? null, selectedWeeks: row.selectedWeeks ?? '' })))
 }
 
 /** Android RowKey: display metadata changes update in place; room/teacher are identity. */
 function courseRowKey(row: Course): string {
   return JSON.stringify([row.groupId, row.day, row.startNode, row.step, row.startWeek,
-    row.endWeek, row.type, row.room, row.teacher, row.fixedDate ?? null])
+    row.endWeek, row.type, row.selectedWeeks ?? '', row.room, row.teacher, row.fixedDate ?? null])
 }
 
 /** Commit the exact approved draft, including edge slots and any pending group color,

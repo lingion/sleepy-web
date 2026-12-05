@@ -1,6 +1,7 @@
 import {
   escape, crc32Utf8, colorToToken, weekSpecToToken, matchesNdPreset,
 } from './sleepyNativeFormat'
+import { explicitWeeks } from '../../data/types'
 import { parseNodes } from '../timeTable'
 
 /**
@@ -224,7 +225,7 @@ function buildCourseLine(c: ExportCourse, token: string): string {
   parts.push(`C${escape(c.courseName)}`)
   parts.push(String(c.day))
   parts.push(`${c.startNode}-${c.startNode + c.step - 1}`)
-  parts.push(weekSpecToToken(c.startWeek, c.endWeek, c.type))
+  parts.push(weekSpecToToken(c.startWeek, c.endWeek, c.type, explicitWeeks(c)))
   parts.push(escape(c.teacher))
   parts.push(escape(c.room))
   parts.push(colorToToken(c.color))

@@ -31,6 +31,7 @@ export interface CourseRow {
   credit: number
   level: number
   fixedDate?: string | null
+  selectedWeeks?: string
 }
 
 export interface TimeTableRow {
@@ -87,6 +88,7 @@ export function courseToRow(c: Course): CourseRow {
     isIrregularNode: c.isIrregularNode, isIrregularTime: c.isIrregularTime,
     startTime: c.startTime, endTime: c.endTime, credit: c.credit, level: c.level,
     fixedDate: c.fixedDate ?? null,
+    selectedWeeks: c.selectedWeeks ?? '',
   }
 }
 
@@ -99,6 +101,7 @@ export function rowToCourse(r: CourseRow): Course {
     isIrregularNode: r.isIrregularNode ?? false, isIrregularTime: r.isIrregularTime ?? false,
     startTime: r.startTime ?? '', endTime: r.endTime ?? '', credit: r.credit ?? 0, level: r.level ?? 0,
     fixedDate: r.fixedDate ?? null,
+    selectedWeeks: r.selectedWeeks ?? '',
   }
 }
 
@@ -115,7 +118,7 @@ export function tableToRow(t: Table): TimeTableRow {
 
 export function rowToTable(r: TimeTableRow): Table {
   return {
-    id: r.id, name: r.name, startDate: r.startDate, maxWeek: r.maxWeek ?? 20,
+    id: r.id, name: r.name, startDate: r.startDate, maxWeek: Math.max(1, r.maxWeek ?? 20),
     nodeCount: r.nodesPerDay ?? 12, timeJson: r.timeJson,
     color: r.color ?? DEFAULT_TABLE_COLOR, isDefault: r.isDefault ? 1 : 0,
     reminderEnabled: r.reminderEnabled === false ? 0 : 1, // 旧包缺字段 = 开 (Android DEFAULT 1 同语义)

@@ -52,6 +52,8 @@ export interface Course {
   level: number
   /** A directly scheduled date bypasses holiday transfer projection. */
   fixedDate?: string | null
+  /** type=3 的显式周集合, 逗号分隔升序周号 (e.g. "3,5,7"); 空串=未设置, 沿用 startWeek..endWeek */
+  selectedWeeks?: string
 }
 
 /** 时间节点 — timeJson 数组元素 */
@@ -225,7 +227,7 @@ export interface Prefs {
   conflictRailInset: number
   /** CONFLICT_FOLD_SIZE_RANGE 8-28 dp, 默认 16 */
   conflictFoldSize: number
-  startView: 'full' | 'cards'
+  startView: 'full' | 'cards' | 'today'
   showDate: boolean
   showViewSwitcher: boolean
   /** 可见天集合 1-7 */
@@ -277,6 +279,15 @@ export interface Prefs {
   undoDepth: number
   /** 今日无课时跳到最近有课日 — Android nearestBusyDay 同源 */
   nearestBusyDay: boolean
+  /** 触发时机: after_classes=今天上完课后 / empty_day=仅今天全天无课 */
+  nearestBusyDayTrigger: 'after_classes' | 'empty_day'
+  /** 分端生效范围 (受总开关 nearestBusyDay 门控) */
+  nearestBusyDaySchedule: boolean
+  nearestBusyDayToday: boolean
+  nearestBusyDayWidgetToday: boolean
+  nearestBusyDayWidgetTwoDay: boolean
+  nearestBusyDayWidgetWeekGrid: boolean
+  nearestBusyDayWidgetWeekList: boolean
   /** 实验室: 全学期无晚课自动收起晚间节次 — 默认 false (AppPrefs KEY_GRID_AUTO_HIDE_EMPTY_EVENING) */
   gridAutoHideEmptyEvening: boolean
   /** 实验室: 晚间起始时间 "HH:mm" — 默认 18:00 (AppPrefs KEY_GRID_EVENING_START) */
@@ -356,6 +367,13 @@ export const DEFAULT_PREFS: Prefs = {
   gridRowScale: 1,
   undoDepth: 5,
   nearestBusyDay: false,
+  nearestBusyDayTrigger: 'after_classes',
+  nearestBusyDaySchedule: true,
+  nearestBusyDayToday: true,
+  nearestBusyDayWidgetToday: true,
+  nearestBusyDayWidgetTwoDay: true,
+  nearestBusyDayWidgetWeekGrid: true,
+  nearestBusyDayWidgetWeekList: true,
   gridAutoHideEmptyEvening: false,
   gridEveningStart: '18:00',
   periodHeaderLayout: 'legacy',
@@ -375,9 +393,44 @@ export const DEFAULT_PREFS: Prefs = {
   updateNoticeDismissedVersion: '',
 }
 
+/** 把周集合编码为存储串: 去重、升序、逗号分隔; 空集合 → 空串。 */
+export function encodeSelectedWeeks(weeks: Iterable<number>): string {
+  const unique = new Set<number>()
+  for (const w of weeks) {
+    if (Number.isInteger(w) && w > 0) unique.add(w)
+  }
+  return [...unique].sort((a, b) => a - b).join(',')
+}
+
+/** 解码存储串为周集合; 空或无有效项 → null。 */
+export function decodeSelectedWeeks(raw?: string): Set<number> | null {
+  if (!raw || raw.trim() === '') return null
+  const set = new Set<number>()
+  for (const part of raw.split(',')) {
+    const n = Number.parseInt(part.trim(), 10)
+    if (Number.isInteger(n) && n > 0) set.add(n)
+  }
+  return set.size === 0 ? null : set
+}
+
+/** 显式周集合; 未设置或全部落在区间外 → null。 */
+export function explicitWeeks(c: Pick<Course, 'selectedWeeks' | 'startWeek' | 'endWeek'>): Set<number> | null {
+  const decoded = decodeSelectedWeeks(c.selectedWeeks)
+  if (!decoded) return null
+  const filtered = new Set<number>()
+  for (const w of decoded) {
+    if (w >= c.startWeek && w <= c.endWeek) filtered.add(w)
+  }
+  return filtered.size === 0 ? null : filtered
+}
+
 /** inWeek(week) — CourseEntity.kt L125-134 1:1 */
 export function inWeek(c: Course, week: number): boolean {
   if (week < c.startWeek || week > c.endWeek) return false
+  if (c.type === 3) {
+    const explicit = explicitWeeks(c)
+    if (explicit) return explicit.has(week)
+  }
   switch (c.type) {
     case 0: return true
     case 1: return week % 2 === 1

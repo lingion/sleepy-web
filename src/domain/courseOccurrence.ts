@@ -1,4 +1,4 @@
-import { inWeek, type Course, type Table } from '../data/types'
+import { decodeSelectedWeeks, encodeSelectedWeeks, inWeek, type Course, type Table } from '../data/types'
 import type { HolidayTransferEntry } from './holiday/transfers'
 
 export interface CourseOccurrence { course: Course; sourceDate: string; displayDate: string }
@@ -60,9 +60,15 @@ export function withoutOccurrence(course: Course, sourceDate: string, startDate:
   const week = weekOfDate(startDate, sourceDate)
   if (course.day !== weekday(sourceDate) || !inWeek(course, week)) throw new Error('该日期没有这次课程')
   const ranges = [[course.startWeek, week - 1], [week + 1, course.endWeek]]
+  const hasExplicit = course.type === 3 && !!decodeSelectedWeeks(course.selectedWeeks)
   const remaining = ranges.flatMap(([a, b]) => {
     const actual = Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => i + a).filter((w) => inWeek(course, w))
-    return actual.length ? [{ ...course, startWeek: actual[0], endWeek: actual[actual.length - 1] }] : []
+    return actual.length ? [{
+      ...course,
+      startWeek: actual[0],
+      endWeek: actual[actual.length - 1],
+      ...(hasExplicit ? { selectedWeeks: encodeSelectedWeeks(actual) } : {}),
+    }] : []
   })
   return remaining.map((row, index) => ({ ...row, id: index === 0 ? course.id : 0 }))
 }
@@ -72,7 +78,7 @@ function actualWeeks(course: Course): number[] {
 export function mergeMatchingRows(rows: Course[]): Course[] {
   const buckets = new Map<string, Course[]>()
   for (const row of rows) {
-    const key = JSON.stringify(Object.fromEntries(Object.entries(row).filter(([key]) => !['id', 'startWeek', 'endWeek', 'type'].includes(key)).sort(([a], [b]) => a.localeCompare(b))))
+    const key = JSON.stringify(Object.fromEntries(Object.entries(row).filter(([key]) => !['id', 'startWeek', 'endWeek', 'type', 'selectedWeeks'].includes(key)).sort(([a], [b]) => a.localeCompare(b))))
     buckets.set(key, [...(buckets.get(key) ?? []), row])
   }
   return [...buckets.values()].flatMap((bucket) => {
@@ -87,7 +93,13 @@ export function mergeMatchingRows(rows: Course[]): Course[] {
         const union = [...new Set([...aw, ...bw])].sort((x, y) => x - y)
         const retained = [a, b].sort((x, y) => (x.id > 0 ? x.id : Infinity) - (y.id > 0 ? y.id : Infinity))[0]
         for (const type of [...new Set([retained.type, 0, 1, 2])]) {
-          const merged = { ...retained, startWeek: Math.min(a.startWeek,b.startWeek), endWeek: Math.max(a.endWeek,b.endWeek), type } as Course
+          const merged = {
+            ...retained,
+            startWeek: Math.min(a.startWeek, b.startWeek),
+            endWeek: Math.max(a.endWeek, b.endWeek),
+            type,
+            ...(type === 3 ? { selectedWeeks: encodeSelectedWeeks(union) } : retained.selectedWeeks ? { selectedWeeks: '' } : {}),
+          } as Course
           if (JSON.stringify(actualWeeks(merged)) !== JSON.stringify(union)) continue
           result[i] = merged; result.splice(j, 1); changed = true; break search
         }
