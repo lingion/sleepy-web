@@ -125,11 +125,24 @@ function useHolidayYearData(years: number[]): Map<number, HolidayYearData> {
   }, [key, entries, overrides])
 }
 
-export function ScheduleView(props: { navExtraBottom?: number; readOnly?: boolean }) {
+export function ScheduleView(props: {
+  navExtraBottom?: number
+  readOnly?: boolean
+  overrideSchedule?: { table: Table; courses: Course[] } | null
+}) {
   return <PageSuspense><ScheduleContent {...props} /></PageSuspense>
 }
 
-function ScheduleContent({ navExtraBottom = 0, readOnly = false }: { navExtraBottom?: number; readOnly?: boolean }) {
+function ScheduleContent({
+  navExtraBottom = 0,
+  readOnly: readOnlyProp = false,
+  overrideSchedule = null,
+}: {
+  navExtraBottom?: number
+  readOnly?: boolean
+  overrideSchedule?: { table: Table; courses: Course[] } | null
+}) {
+  const readOnly = readOnlyProp || overrideSchedule !== null
   const { t } = useTranslation()
   const prefs = usePrefsStore(useShallow((s) => s.prefs))
   const updatePrefs = usePrefsStore((s) => s.update)
@@ -138,8 +151,12 @@ function ScheduleContent({ navExtraBottom = 0, readOnly = false }: { navExtraBot
   // 启动初值落 startView/真实周; 手动切换只写会话态不回写 prefs (Android 同)。
   const viewMode = useScheduleSessionStore((s) => s.viewMode)
   const setViewMode = useScheduleSessionStore((s) => s.setViewMode)
-  const week = useScheduleSessionStore((s) => s.week)
-  const setWeek = useScheduleSessionStore((s) => s.setWeek)
+  const sessionWeek = useScheduleSessionStore((s) => s.week)
+  const setSessionWeek = useScheduleSessionStore((s) => s.setWeek)
+  const [overrideWeek, setOverrideWeek] = useState<number | null>(null)
+  useEffect(() => { setOverrideWeek(null) }, [overrideSchedule?.table.name, overrideSchedule?.table.startDate])
+  const week = overrideSchedule ? overrideWeek : sessionWeek
+  const setWeek = overrideSchedule ? setOverrideWeek : setSessionWeek
   const resetForTableSwitch = useScheduleSessionStore((s) => s.resetForTableSwitch)
   const [pageWidth, setPageWidth] = useState(0)
   const [detailCourse, setDetailCourse] = useState<Course | null>(null)
@@ -196,9 +213,9 @@ function ScheduleContent({ navExtraBottom = 0, readOnly = false }: { navExtraBot
     return { initial, query: createScheduleDataQuery(initial) }
   })
   const schedule = useLiveQuery(scheduleSource.query, [], scheduleSource.initial)
-  const tableList = schedule?.tables
-  const defaultTable = schedule?.defaultTable
-  const allCourses = schedule?.courses
+  const tableList = overrideSchedule ? [overrideSchedule.table] : schedule?.tables
+  const defaultTable = overrideSchedule ? overrideSchedule.table : schedule?.defaultTable
+  const allCourses = overrideSchedule ? overrideSchedule.courses : schedule?.courses
 
   const occurrenceActions = useDeferredOccurrenceActions(defaultTable)
   const maxWeek = displayMaxWeek(defaultTable,getHolidayTransfers(defaultTable?.id ?? null))

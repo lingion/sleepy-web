@@ -79,6 +79,19 @@ export function exportSleepyV1ShareText(
   return `【来自Sleepy】\n课程分享：\n\n<<<SLEEPY-BEGIN>>>\n${body}\n<<<SLEEPY-END>>>`
 }
 
+/** 原始 sleepy-v1 正文 (无 marker、无 chk、不携带私有来源元数据) — 供网页分享链接压缩加密使用 */
+export function exportSleepyV1RawBody(
+  tableName: string,
+  startDate: string,
+  maxWeek: number,
+  nodesPerDay: number,
+  timeJson: string,
+  courses: ExportCourse[],
+  periodTable?: PeriodTableExport | null,
+): string {
+  return buildBody(tableName, startDate, maxWeek, nodesPerDay, timeJson, courses, periodTable, '')
+}
+
 /**
  * v1.0.56 T11: 作息表单独导出 — sleepy-v1 纯 P 区块文本 (marker 包裹, 无 T/C 行)。
  * 解析端: 0 C 行 + P 区块 → courses 空 + periodTable 非空 → 导入走 T9 纯作息路径

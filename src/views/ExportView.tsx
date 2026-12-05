@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  IconStar, IconCode, IconShare, IconCalendarMonth, IconArrowBack,
+  IconStar, IconCode, IconShare, IconLink, IconCalendarMonth, IconArrowBack,
   IconCheck, IconExpandMore,
 } from '../components/icons'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -25,7 +25,8 @@ import { db } from '../data/db'
 import { getCourses, getDefaultTable } from '../data/repository'
 import { exportWakeUpJson, exportIcs } from '../domain/import/scheduleExporter'
 import { exportDatedIcs, type IcsRange } from '../domain/import/icsRangeExporter'
-import { exportSleepyV1File, exportSleepyV1ShareText, exportPeriodTableShareText, exportPeriodTableJson } from '../domain/import/sleepyNativeExporter'
+import { exportSleepyV1File, exportSleepyV1RawBody, exportSleepyV1ShareText, exportPeriodTableShareText, exportPeriodTableJson } from '../domain/import/sleepyNativeExporter'
+import { encodeShareLink } from '../domain/share/shareLink'
 import type { Table, Course, PeriodTable } from '../data/types'
 import type { ExportCourse } from '../domain/import/scheduleExporter'
 import { usePrefsStore } from '../state/prefsStore'
@@ -77,6 +78,17 @@ export function ExportView({ onBack }: { onBack: () => void }) {
     try {
       await copyText(text)
       show(t('copy_done', '已复制'))
+    } catch {
+      show(t('export_failed', '导出失败，请重试'))
+    }
+  }
+
+  async function handleWebShareLink() {
+    if (!table) return
+    try {
+      const link = await buildWebShareLink(table, courses)
+      await copyText(link)
+      show(t('export_web_link_copied', '已复制网页预览链接'))
     } catch {
       show(t('export_failed', '导出失败，请重试'))
     }
@@ -218,6 +230,13 @@ export function ExportView({ onBack }: { onBack: () => void }) {
         ) : (
           <>
             <ExportItem
+              icon={<IconLink size={24} />}
+              title={t('export_web_link_title', '分享网页预览链接')}
+              subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+              onClick={() => { void handleWebShareLink() }}
+            />
+            <Hairline />
+            <ExportItem
               icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
               onClick={() => { void handleJson() }}
             />
@@ -310,6 +329,11 @@ export function ShareScheduleSheetView({
   const { t } = useTranslation()
   const { notice, show } = useAutoNotice()
 
+  async function handleWebShareLink() {
+    const link = await buildWebShareLink(table, courses)
+    await copyText(link)
+    show(t('export_web_link_copied', '已复制网页预览链接'))
+  }
   async function handleJson() {
     const fileName = `sleepy_${table.name}_${await stamp()}.json`
     await downloadFile(fileName, exportWakeUpJson(toExportTable(await effectiveExportTable(table)), toExportCourses(courses)), 'application/json')
@@ -352,6 +376,13 @@ export function ShareScheduleSheetView({
         >
           {t('share_sheet_title', '分享课表')}
         </div>
+        <ExportItem
+          icon={<IconLink size={24} />}
+          title={t('export_web_link_title', '分享网页预览链接')}
+          subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+          onClick={guard(handleWebShareLink)}
+        />
+        <Hairline />
         <ExportItem
           icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
           onClick={guard(handleJson)}
@@ -509,6 +540,16 @@ async function nativePayload(table: Table, courses: Course[], file = false): Pro
   const serialize = file ? exportSleepyV1File : exportSleepyV1ShareText
   return serialize(effective.name,effective.startDate,effective.maxWeek,effective.nodeCount,effective.timeJson,
     toExportCourses(courses),period ?? null,(table as Table & {importSourceJson?:string}).importSourceJson ?? '')
+}
+
+async function buildWebShareLink(table: Table, courses: Course[]): Promise<string> {
+  const effective = await effectiveExportTable(table)
+  const period = table.periodTableId != null ? await db.periodTables.get(table.periodTableId) : undefined
+  const body = exportSleepyV1RawBody(
+    effective.name, effective.startDate, effective.maxWeek, effective.nodeCount,
+    effective.timeJson, toExportCourses(courses), period ?? null,
+  )
+  return encodeShareLink(body)
 }
 
 function toExportTable(tb: Table): import('../domain/import/scheduleExporter').ExportTable {
