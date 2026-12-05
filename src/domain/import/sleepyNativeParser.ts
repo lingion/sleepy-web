@@ -1,4 +1,5 @@
 import { nameUUIDFromBytes } from './uuid'
+import { encodeSelectedWeeks } from '../../data/types'
 import {
   AUTO_COLOR, detectVersion, unescape, parseClock, parseDate, parseDay,
   parseNodeSpan, parseWeekSpec, crc32, colorFromToken, ND_PRESET, fmtClock,
@@ -30,6 +31,7 @@ export interface ParsedCourse {
   startWeek: number
   endWeek: number
   type: number
+  selectedWeeks?: string
   color: string
   ownTime: boolean
   startTime: string
@@ -647,6 +649,7 @@ function parseCourseLine(
     startWeek: wStart,
     endWeek: wEnd,
     type: weekParsed.type,
+    selectedWeeks: weekParsed.selected ? encodeSelectedWeeks(weekParsed.selected) : '',
     color,
     ownTime,
     startTime,

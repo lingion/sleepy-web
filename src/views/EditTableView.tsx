@@ -186,7 +186,7 @@ export function EditTableView({
   /** 返回 true = 已提交(或异步提交中); false = 校验失败; 'confirm' = 弹出换绑确认框;
    *  'conflict' = 弹出作息三选项 Sheet (EditTableScreen.kt:397-422 三选项闸门) */
   function handleSave(newRows: TimeSlotRow[], skipBindConfirm = false): Promise<boolean> | 'confirm' | 'conflict' | false {
-    const maxWeek = /^\d+$/.test(tableMaxWeek) ? parseInt(tableMaxWeek, 10) : 20
+    const maxWeek = Math.max(1, /^\d+$/.test(tableMaxWeek) ? parseInt(tableMaxWeek, 10) : 20)
     // ref sleepy#289: 节次校验与 Android validatePeriodRows 同构
     const validation = validatePeriodRows(newRows)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tableStart)) {

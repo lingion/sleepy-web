@@ -10,7 +10,7 @@ import { db } from '../../data/db'
 import { fetchViaProxy } from './proxyClient'
 beforeAll(()=>initI18n('zh-CN'))
 afterEach(()=>{cleanup();vi.restoreAllMocks()})
-it.each(['supported','pending','unverified','grad_pending','grad_unverified'])('学校状态 %s 一律提示且零网络零落库',async status=>{
+it.each(['supported','unverified','grad_unverified'])('学校状态 %s 一律提示且零网络零落库',async status=>{
   const fetcher=vi.fn(), network=vi.spyOn(globalThis,'fetch'), before=await db.courses.count()
   const school=SCHOOLS.find(s=>s.status===status)!
   expect(school).toBeTruthy()

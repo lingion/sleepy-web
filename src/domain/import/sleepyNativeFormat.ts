@@ -205,12 +205,35 @@ export function parseNodeSpan(s: string): [number, number] | null {
   return null
 }
 
-export interface WeekSpec { start: number; end: number; type: number }
+export interface WeekSpec { start: number; end: number; type: number; selected?: Set<number> }
+
+/** 逗号分隔的单周/区间 → 升序去重周号(钳制到 1..300); 无有效周 → null。 */
+function explicitWeekList(body: String | string): number[] | null {
+  const weeks = new Set<number>()
+  for (const part of String(body).split(/[,，、]/)) {
+    const ends = part.split('-').map((x) => {
+      const n = Number.parseInt(x, 10)
+      return Number.isNaN(n) ? null : n
+    })
+    if (ends.some((x) => x === null)) return null
+    const lo = Math.min(ends[0]!, ends[ends.length - 1]!)
+    const hi = Math.max(ends[0]!, ends[ends.length - 1]!)
+    for (let w = Math.max(lo, 1); w <= Math.min(hi, 300); w++) weeks.add(w)
+  }
+  return weeks.size === 0 ? null : [...weeks].sort((a, b) => a - b)
+}
 
 /** 周次五形态 + 容忍后缀 → WeekSpec; 形状非法 → null。反写区间 (E<S) 交调用方钳制。 */
 export function parseWeekSpec(s: string): WeekSpec | null {
   const t = s.trim()
   if (t === '') return null
+  // 显式周集合 (type 3): "3,5,7-9定" 逗号分隔单周/区间, 末尾必须「定」
+  const explicitMatch = /^([0-9]+(?:-[0-9]+)?(?:[,，、][0-9]+(?:-[0-9]+)?)+)定$/.exec(t)
+  if (explicitMatch) {
+    const weeks = explicitWeekList(explicitMatch[1])
+    if (!weeks) return null
+    return { start: weeks[0], end: weeks[weeks.length - 1], type: 3, selected: new Set(weeks) }
+  }
   const m = /^(\d+)(?:([-~–—〜至])(\d+))?(单|双|定|散|奇|偶|o|odd|e|even)?$/.exec(t)
   if (!m) return null
   const start = parseInt(m[1], 10)
@@ -232,8 +255,21 @@ export function parseWeekSpec(s: string): WeekSpec | null {
 }
 
 /** (S,E,type) → 规范形 token。type 0 恒带横线(8-8); type 3 恒带后缀(单值写 S定)。 */
-export function weekSpecToToken(startWeek: number, endWeek: number, type: number): string {
+export function weekSpecToToken(startWeek: number, endWeek: number, type: number, selected?: Set<number> | null): string {
   const range = `${startWeek}-${endWeek}`
+  if (type === 3 && selected && selected.size > 0) {
+    const sorted = [...selected].sort((a, b) => a - b)
+    if (sorted.length === 1) return `${sorted[0]}定`
+    const parts: string[] = []
+    let i = 0
+    while (i < sorted.length) {
+      let j = i
+      while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++
+      parts.push(i === j ? `${sorted[i]}` : `${sorted[i]}-${sorted[j]}`)
+      i = j + 1
+    }
+    return (parts.length === 1 ? sorted.join(',') : parts.join(',')) + '定'
+  }
   switch (type) {
     case 1: return range + '单'
     case 2: return range + '双'

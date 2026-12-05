@@ -178,6 +178,7 @@ interface WakeupCourseJson {
   startWeek?: number
   endWeek?: number
   type?: number
+  selectedWeeks?: string
   color?: string
 }
 
@@ -197,6 +198,7 @@ function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string,
     startWeek: o.startWeek ?? 1,
     endWeek: o.endWeek ?? 16,
     type: o.type ?? 0,
+    ...(typeof o.selectedWeeks === 'string' && o.selectedWeeks ? { selectedWeeks: o.selectedWeeks } : {}),
     color: o.color ?? dfltColor,
     ownTime: !!(o.startTime && o.endTime),
     startTime: o.startTime ?? '',

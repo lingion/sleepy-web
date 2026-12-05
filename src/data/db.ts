@@ -67,6 +67,17 @@ export class SleepyDatabase extends Dexie {
         t.importSourceJson ??= ''
       })
     })
+    // v1.0.69: selectedWeeks backfill + zero-week timetable recovery
+    this.version(6).stores({}).upgrade(async tx => {
+      await tx.table('courses').toCollection().modify((c: Course) => { c.selectedWeeks ??= '' })
+      const allCourses = await tx.table('courses').toArray() as Course[]
+      await tx.table('timetables').toCollection().modify((t: TimetableEntity) => {
+        if (t.maxWeek < 1) {
+          const maxEnd = allCourses.filter(c => c.tableId === t.id).reduce((acc, c) => Math.max(acc, c.endWeek || 1), 1)
+          t.maxWeek = Math.max(1, maxEnd)
+        }
+      })
+    })
   }
 }
 
@@ -111,6 +122,14 @@ export async function loadPrefs(): Promise<Prefs> {
       periodHeaderHideTime: parsed.periodHeaderHideTime === true,
       gridRowScale: Math.min(1.8, Math.max(0.7, Number(parsed.gridRowScale) || DEFAULT_PREFS.gridRowScale)),
       nearestBusyDay: parsed.nearestBusyDay === true,
+      nearestBusyDayTrigger: parsed.nearestBusyDayTrigger === 'empty_day' ? 'empty_day' : 'after_classes',
+      nearestBusyDaySchedule: parsed.nearestBusyDaySchedule !== false,
+      nearestBusyDayToday: parsed.nearestBusyDayToday !== false,
+      nearestBusyDayWidgetToday: parsed.nearestBusyDayWidgetToday !== false,
+      nearestBusyDayWidgetTwoDay: parsed.nearestBusyDayWidgetTwoDay !== false,
+      nearestBusyDayWidgetWeekGrid: parsed.nearestBusyDayWidgetWeekGrid !== false,
+      nearestBusyDayWidgetWeekList: parsed.nearestBusyDayWidgetWeekList !== false,
+      startView: parsed.startView === 'full' || parsed.startView === 'today' ? parsed.startView : 'cards',
     }
   } catch {
     return { ...DEFAULT_PREFS }
