@@ -9,6 +9,7 @@ import {
   shareTokenFromHash,
 } from './shareLink'
 import { exportSleepyV1RawBody } from '../import/sleepyNativeExporter'
+import { inWeek } from '../../data/types'
 
 const GOLDEN_BODY = [
   '#sleepy-v1',
@@ -114,5 +115,49 @@ describe('shareLink codec (sleepy-share-v1)', () => {
     expect(decoded).toBe(GOLDEN_BODY)
     // Length check: raw DEFLATE + 1-byte ver + 12-byte IV + 16-byte GCM tag should be compact
     expect(token.length).toBeLessThan(300)
+  })
+
+  it('preserves explicit selectedWeeks (e.g. 1-16 excluding weeks 2 and 7) across share link roundtrip', async () => {
+    const body = exportSleepyV1RawBody(
+      '计算机科学2026春',
+      '2026-02-23',
+      16,
+      12,
+      '[{"node":1,"startTime":"08:00","endTime":"08:45"}]',
+      [
+        {
+          groupId: 'g1',
+          courseName: '操作系统',
+          alias: '',
+          teacher: '王老师',
+          room: '计科楼101',
+          note: '',
+          day: 1,
+          startNode: 1,
+          step: 2,
+          startWeek: 1,
+          endWeek: 16,
+          type: 3,
+          selectedWeeks: '1,3,4,5,6,8,9,10,11,12,13,14,15,16',
+          color: '#FF6750A4',
+          ownTime: false,
+          startTime: '',
+          endTime: '',
+        },
+      ],
+    )
+    expect(body).toContain('|1,3-6,8-16定|')
+    const token = await encodeShareToken(body)
+    const preview = await decodeSharedSchedule(token)
+    expect(preview.courses).toHaveLength(1)
+    const c = preview.courses[0]
+    expect(c.type).toBe(3)
+    expect(c.selectedWeeks).toBe('1,3,4,5,6,8,9,10,11,12,13,14,15,16')
+    expect(inWeek(c, 1)).toBe(true)
+    expect(inWeek(c, 2)).toBe(false)
+    expect(inWeek(c, 3)).toBe(true)
+    expect(inWeek(c, 7)).toBe(false)
+    expect(inWeek(c, 8)).toBe(true)
+    expect(inWeek(c, 16)).toBe(true)
   })
 })

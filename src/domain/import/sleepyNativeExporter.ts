@@ -25,6 +25,7 @@ export interface ExportCourse {
   startWeek: number
   endWeek: number
   type: number
+  selectedWeeks?: string
   color: string
   ownTime: boolean
   startTime: string

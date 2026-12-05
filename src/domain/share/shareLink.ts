@@ -226,6 +226,7 @@ export async function decodeSharedSchedule(token: string): Promise<SharedSchedul
     startWeek: course.startWeek,
     endWeek: course.endWeek,
     type: course.type as Course['type'],
+    selectedWeeks: course.selectedWeeks ?? '',
     color: course.color,
     colorMode: 0,
     ownTime: course.ownTime,

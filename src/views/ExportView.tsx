@@ -583,6 +583,7 @@ function toExportCourses(cs: Course[]): ExportCourse[] {
     startWeek: c.startWeek,
     endWeek: c.endWeek,
     type: c.type,
+    ...(c.selectedWeeks ? { selectedWeeks: c.selectedWeeks } : {}),
     color: c.color,
     ownTime: c.ownTime,
     startTime: c.startTime,
