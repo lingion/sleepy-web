@@ -1,0 +1,37 @@
+# Sleepy Web (轻课表 Web 版)
+
+> Sleepy Web is the browser version of the Sleepy Android timetable app (github.com/lingion/sleepy), built with React 18 + Vite + TypeScript and Dexie/IndexedDB. It shares the Sleepy timetable format, core algorithms and visual semantics with Android, and can also be self-hosted as a read-only family timetable site. License: GPL-3.0.
+
+Baseline: main branch at commit ccf99af (2026-12-05), package.json version 1.0.69. This repository publishes no GitHub Releases; the official instance is https://sleepy.is-my.app/preview . Content checked: 2026-12-13. Only capabilities implemented and verified in Web are listed as supported.
+
+## Features
+
+- Views: grid (weekday x period, conflict stacking, week switching, period header styles, adaptive row height, evening auto-collapse, pinch and Ctrl/Cmd+wheel zoom with persisted row height), week view (7-day summary, two-column balanced layout, hide empty days), Today view (optional nearest-busy-day fallback).
+- Multiple timetables with start date, max weeks and period schedule; manual add/edit of courses (weeks, odd/even weeks, periods, teacher, room, notes, alias, color); conflict layouts stack / fold / rail; holidays and make-up days; per-table reminder switch; dark mode, theme presets, custom themes, multiple languages.
+- Import (always preview before writing, never silently overwrite): sleepy-v1 (.sleepy, courses and period schedules), WakeUp share text, WakeUp JSON, ICS, CSV with header, HTML tables, plain text.
+- Academic-affairs (jw) parsers ported from Android; the registry is src/domain/jw/parserRegistry.ts. Browser fetching is limited by CORS, login flows and captchas; an optional worker/ CORS relay exists and must never store credentials.
+- Course share text uses sleepy-v1 format.
+- Temporary encrypted web preview share links (sleepy-share-v1): raw DEFLATE + AES-128-GCM + Base64URL carried in the URL fragment (#share=<token>). The preview lives in memory only and writes nothing to the visitor's database until they choose "save to my timetables". Links can be generated from the export/share dialog. The key is public, so this only avoids plaintext in the link; it is not access control.
+- Course group color: one tap restores the default automatic color (applied with the course save; discarded if you leave without saving).
+- Self-hosted read-only mode: put an Android-exported file at public/schedule.sleepy, optional access key gate (VITE_PUBLIC_ACCESS_KEY_HASH, SHA-256 via npm run public:key-hash), build with npm run build:public, deploy to Vercel or Cloudflare Workers (site/wrangler.toml.example, .github/workflows/deploy-worker.yml). The key gate is front-end only; the static .sleepy file can still be fetched directly, so use private storage plus edge auth if the file must be protected.
+
+## Not supported (Android-only)
+
+Home screen widgets, AlarmManager exact reminders, BootReceiver, foreground services, Android 16 Live Update, Xiaomi super island, OEM authorization and OPPO fluid cloud, Android calendar provider (Web exports ICS instead), WebView-based jw login and URL bar, tablet master-detail layout, school city grouping, script-injection jw paths such as HFUT. Not yet ported: Android's banner/fluid-cloud tab layout for pre-class reminders, and Android v1.1.0 per-widget appearance.
+
+## Privacy
+
+Data stays in the current browser's IndexedDB and is not uploaded by default; data is isolated per domain, browser and private window. jw import contacts school sites only when you use it. WebDAV backup sends data only to the server you configure. Never put jw accounts, passwords, cookies or tokens in issues, logs or builds.
+
+## Develop
+
+Node.js 20+. npm install, npm run dev, npm run build, npm test, npm run test:e2e.
+
+## Links
+
+- [README](https://github.com/lingion/sleepy-web/blob/main/README.md)
+- [FAQ](https://github.com/lingion/sleepy-web/blob/main/FAQ.md)
+- [Online preview](https://sleepy.is-my.app/preview)
+- [Website](https://sleepy.is-my.app)
+- [Android project](https://github.com/lingion/sleepy)
+- [Issues](https://github.com/lingion/sleepy-web/issues)
