@@ -88,15 +88,15 @@
 </header>
 
 <main>
-  <p class="meta body-medium">生效日期：2026 年 11 月 14 日<br>
-  适用范围：Sleepy课程表 Android 应用（包名 <code>com.lingion.sleepy</code>）及其在线网页版</p>
+  <p class="meta body-medium">生效日期：2026 年 12 月 16 日<br>
+  适用范围：Sleepy课程表 Android 应用、HarmonyOS 应用（包名均为 <code>com.lingion.sleepy</code>）及其在线网页版</p>
 
   <section class="card" aria-labelledby="s1">
     <h2 class="title-medium" id="s1">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
       一、总则
     </h2>
-    <p class="body-large">Sleepy 不要求注册账号，也不运营集中式课表云端备份服务。Android 版课表数据默认保存在设备本地；你可以自行配置 WebDAV 服务器，并在每次操作时手动上传、查看或恢复备份。应用会将请求直接发送到你填写的 WebDAV 地址，不经过 Sleepy 的中转或备份服务，因此 Sleepy 不会收到该备份副本。应用未集成第三方统计、广告或崩溃上报 SDK。</p>
+    <p class="body-large">Sleepy 不要求注册账号，也不运营集中式课表云端备份服务。Android 版课表数据默认保存在设备本地；你可以自行配置 WebDAV 服务器，并在每次操作时手动上传、查看或恢复备份。应用会将请求直接发送到你填写的 WebDAV 地址，不经过 Sleepy 的中转或备份服务，因此 Sleepy 不会收到该备份副本。应用未集成第三方统计、广告或崩溃上报 SDK。HarmonyOS 版集成了华为 AppGallery Connect 基础 SDK（@hw-agconnect/hmcore，提供方：华为软件技术有限公司），仅在你同意本政策后初始化，用于读取应用配置以接入华为平台服务；该 SDK 可能按华为隐私声明处理设备与应用基础信息，详见 <a href="https://developer.huawei.com/consumer/cn/doc/AppGallery-connect-Guides/agc-sdk-privacy-statement-0000001054931232">华为 AppGallery Connect SDK 隐私声明</a>。</p>
   </section>
 
   <section class="card" aria-labelledby="s2">
@@ -107,7 +107,7 @@
     <ul class="body-large">
       <li>没有注册、登录或 Sleepy 账号体系；应用不要求提供姓名、手机号或邮箱，但你填写的课表内容可能包含个人信息；</li>
       <li>不收集通讯录、短信、通话记录、照片库内容；</li>
-      <li>不植入统计、广告或崩溃上报 SDK，也没有自动后台课表上报服务；</li>
+      <li>不植入统计、广告或崩溃上报 SDK，也没有自动后台课表上报服务（HarmonyOS 版仅集成上文所述的华为 AppGallery Connect 基础 SDK）；</li>
       <li>课表内容默认保存在设备本地。仅当你主动配置 WebDAV 并点按上传时，所选备份才会发送到你指定的服务器。</li>
     </ul>
   </section>
