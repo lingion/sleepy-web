@@ -88,7 +88,7 @@
 </header>
 
 <main>
-  <p class="meta body-medium">生效日期：2026 年 12 月 16 日<br>
+  <p class="meta body-medium">生效日期：2026 年 12 月 24 日<br>
   适用范围：Sleepy课程表 Android 应用、HarmonyOS 应用（包名均为 <code>com.lingion.sleepy</code>）及其在线网页版</p>
 
   <section class="card" aria-labelledby="s1">
@@ -157,7 +157,7 @@
       <li>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19,9h-4V3H9v6H5l7,7L19,9z M5,18v2h14v-2H5z"/></svg>
         <div><div class="perm body-large">安装应用（仅新版本引导）</div>
-        <div class="perm-detail body-medium">检查到新版本后，引导你下载并安装更新包</div>
+        <div class="perm-detail body-medium">检查到新版本后，引导你下载并安装更新包。仅 Android 版使用。HarmonyOS 版的新版本由华为应用市场提供，应用不下载安装包。</div>
         <div class="perm-note body-small">下载行为需要你明确点击确认</div></div>
       </li>
     </ul>
@@ -186,7 +186,7 @@
       <li>你主动使用的教务导入：访问对应学校的教务系统域名；</li>
       <li>WakeUp 分享口令导入：仅当你粘贴并提交分享口令时，应用访问 WakeUp 的 <code>api.wakeup.fun</code> 获取该分享内容；</li>
       <li>节假日/调休数据：向公开 CDN <code>unpkg.com</code> 请求节假日日期数据；请求不会附带课表或教务登录口令；</li>
-      <li>版本更新检查：读取 GitHub 仓库的公开发布信息，网络不可用时也可能访问项目配置的镜像；请求不会附带课表或教务登录口令；</li>
+      <li>版本更新检查：Android 版读取 GitHub 仓库的公开发布信息，网络不可用时也可能访问项目配置的镜像。HarmonyOS 版通过系统接口向华为应用市场查询本应用是否有新版本，不访问 GitHub；查询由华为应用市场按其隐私声明处理。两者都不会附带课表或教务登录口令；</li>
       <li>WebDAV 备份：只有在你自行配置服务器并手动测试连接、上传、查看或恢复时才会访问该地址。用户名和密码用于该服务器认证，认证与文件传输通过 HTTPS 进行；备份文件本身未加密。连接测试可能在该账户下创建你填写的备份目录，不会开启自动同步。服务器运营者可能依据其规则处理连接信息并访问备份内容；</li>
       <li>「加入 QQ 群」等社区入口：拉起外部应用或打开官方群页面，由腾讯平台按其政策处理，与本应用无关。</li>
     </ul>
@@ -197,7 +197,7 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg>
       六、数据存储与删除
     </h2>
-    <p class="body-large">课表、作息、偏好、主题、小组件配置和导入草稿默认存储在设备本地。Android 版的 WebDAV 地址和用户名保存在本机应用私有设置中，密码使用 Android Keystore 加密保存；这些连接设置和密码不会写入 <code>.sleepybackup</code> 或 Android 系统备份。配置 WebDAV 后，服务器会另外保存你手动上传的完整 <code>.sleepybackup</code> 文件，其中可能包含课程名称、教师、教室、备注、课表设置、导入草稿及应用偏好。该文件通过 HTTPS 传输，但文件本身未加密；能访问服务器目录的人员可能读取其中内容。服务器的保留期限和静态加密由你选择的服务及其运营者决定。Sleepy 不提供远端删除操作；卸载应用、清除应用数据或移除本机 WebDAV 配置都不会删除服务器上的备份，你需要通过 WebDAV 服务自行管理或删除它们。删除本地数据只会删除设备上的副本。</p>
+    <p class="body-large">课表、作息、偏好、主题、小组件配置和导入草稿默认存储在设备本地。Android 版的 WebDAV 地址和用户名保存在本机应用私有设置中，密码使用 Android Keystore 加密保存；这些连接设置和密码不会写入 <code>.sleepybackup</code> 或 Android 系统备份。HarmonyOS 版的 WebDAV 地址和用户名同样保存在本机应用私有设置中，密码使用系统通用密钥库（HUKS）加密保存。配置 WebDAV 后，服务器会另外保存你手动上传的完整 <code>.sleepybackup</code> 文件，其中可能包含课程名称、教师、教室、备注、课表设置、导入草稿及应用偏好。该文件通过 HTTPS 传输，但文件本身未加密；能访问服务器目录的人员可能读取其中内容。服务器的保留期限和静态加密由你选择的服务及其运营者决定。Sleepy 不提供远端删除操作；卸载应用、清除应用数据或移除本机 WebDAV 配置都不会删除服务器上的备份，你需要通过 WebDAV 服务自行管理或删除它们。删除本地数据只会删除设备上的副本。</p>
   </section>
 
   <section class="card" aria-labelledby="s7">
