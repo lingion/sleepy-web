@@ -34,6 +34,7 @@ import type { ExportCourse } from '../domain/import/scheduleExporter'
 import { usePrefsStore } from '../state/prefsStore'
 import { getHolidayTransfers } from '../state/holidayStore'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 export function ExportView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation()
@@ -319,6 +320,7 @@ export function ShareScheduleSheetView({
 }) {
   const { t } = useTranslation()
   const { notice, show } = useAutoNotice()
+  const dialogRef = useDialogFocus(onDismiss)
 
   async function handleWebShareLink() {
     const link = await buildWebShareLink(table, courses)
@@ -355,6 +357,7 @@ export function ShareScheduleSheetView({
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('share_sheet_title', '分享课表')}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0',
@@ -417,6 +420,7 @@ function IcsOptionsSheet({
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
+  const dialogRef = useDialogFocus(onDismiss)
   const ranges: [IcsRange, string][] = [
     ['NEXT_WEEK', t('calendar_range_week')],
     ['NEXT_MONTH', t('calendar_range_month')],
@@ -455,6 +459,7 @@ function IcsOptionsSheet({
       }}
     >
       <div data-glass-plain
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('ics_export_options_title')}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',
@@ -633,6 +638,7 @@ function Picker({
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
+  const dialogRef = useDialogFocus(onDismiss)
   return (
     <div className="m3-sheet-scrim"
       onClick={onDismiss}
@@ -642,6 +648,7 @@ function Picker({
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('export_pick_table', '选择要导出的课表')}
         onClick={(e) => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
       >

@@ -1,9 +1,10 @@
 /**
- * 弹窗焦点管理: 打开时焦点移入、Tab 圈定在弹窗内、Escape 关闭、关闭后归还焦点。
+ * 弹窗焦点管理: 打开时焦点移入、Tab 圈定在弹窗内、Escape 与浏览器返回关闭、关闭后归还焦点。
  * 返回的 ref 挂在带 role="dialog" 且 tabIndex={-1} 的节点上;调用方组件须随弹窗一起挂载和卸载。
  */
 
 import { useEffect, useRef, useState } from 'react'
+import { registerOverlay } from '../state/backStack'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -35,7 +36,9 @@ export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onDismiss
       }
     }
     document.addEventListener('keydown', onKeyDown)
+    const unregister = registerOverlay(() => dismiss.current())
     return () => {
+      unregister()
       document.removeEventListener('keydown', onKeyDown)
       opener?.focus()
     }

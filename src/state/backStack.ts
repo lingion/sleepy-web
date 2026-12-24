@@ -273,6 +273,7 @@ export const useBackStack = create<BackStackState>((set, get) => ({
   reset: () => {
     // 记账一并清零 — 否则一次没等到 popstate 的 pop 会永久吞掉后续一次真返回
     selfBackPending = 0
+    overlays = []
     set({ stack: [] })
   },
 }))
@@ -289,22 +290,44 @@ let popstateInstalled = false
 // 异步的, 到达时若再弹一次 = 一次返回跨两级 (v7.10.8「每层只弹自己」被破坏)。
 let selfBackPending = 0
 
+// 打开中的弹窗 (后登记者在上)。弹窗不单独占历史条目, 只记下打开时所在的条目,
+// 浏览器返回时补回该条目并关掉最上层弹窗, 页面与未保存输入留在原处。
+type Overlay = { dismiss: () => void; state: unknown; url: string }
+let overlays: Overlay[] = []
+
+function listenPopState() {
+  if (popstateInstalled) return
+  window.addEventListener('popstate', onPopState)
+  popstateInstalled = true
+}
+
+function unlistenPopStateIfIdle() {
+  if (popListeners.size > 0 || overlays.length > 0) return
+  window.removeEventListener('popstate', onPopState)
+  popstateInstalled = false
+}
+
+/** 登记一个打开中的弹窗, 返回注销函数。 */
+export function registerOverlay(dismiss: () => void): () => void {
+  const overlay: Overlay = { dismiss, state: history.state, url: location.pathname + location.search + location.hash }
+  overlays.push(overlay)
+  listenPopState()
+  return () => {
+    overlays = overlays.filter((o) => o !== overlay)
+    unlistenPopStateIfIdle()
+  }
+}
+
 /**
  * 注册活动视图回退监听器。模块只装一个 popstate handler,避免 App/Mine 等多个
  * 订阅者各自弹一次栈;同一 popped key 广播给所有订阅者。
  */
 export function installBackHandler(onPop?: PopListener): () => void {
   if (onPop) popListeners.add(onPop)
-  if (!popstateInstalled) {
-    window.addEventListener('popstate', onPopState)
-    popstateInstalled = true
-  }
+  listenPopState()
   return () => {
     if (onPop) popListeners.delete(onPop)
-    if (popListeners.size === 0) {
-      window.removeEventListener('popstate', onPopState)
-      popstateInstalled = false
-    }
+    unlistenPopStateIfIdle()
   }
 }
 
@@ -314,6 +337,16 @@ function onPopState() {
   if (selfBackPending > 0) {
     selfBackPending -= 1
     for (const listener of popListeners) listener(undefined, hash)
+    return
+  }
+  const overlay = overlays[overlays.length - 1]
+  if (overlay) {
+    try {
+      history.pushState(overlay.state, '', overlay.url)
+    } catch {
+      /* 非浏览器环境 */
+    }
+    overlay.dismiss()
     return
   }
   const { stack } = useBackStack.getState()
