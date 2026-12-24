@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 import { db } from './db'
 import {
@@ -38,6 +38,7 @@ import {
   deleteImportDraft,
 } from './repository'
 import { useUndoStore } from './undoStore'
+import { useHolidayStore, getHolidayTransfers } from '../state/holidayStore'
 import type { Course } from './types'
 
 function mkCourse(partial: Partial<Course>): Omit<Course, 'id'> {
@@ -621,3 +622,49 @@ describe('executePolicyAndSave DETACH_COPY 课程节次', () => {
     expect([course.startNode, course.step]).toEqual([2, 1])
   })
 })
+
+describe('duplicateTable 副本完整性', () => {
+  const base = { startDate: '2026-09-01', maxWeek: 20, nodeCount: 12, timeJson: '[]', smartConfigJson: '', isDefault: 0 as const, createdAt: 1 }
+
+  async function source(): Promise<number> {
+    const id = await insertTable({ ...base, name: '源表' })
+    await insertCoursesKeepingGroups([
+      { ...mkCourse({ tableId: id, groupId: '', courseName: '甲' }) },
+      { ...mkCourse({ tableId: id, groupId: '', courseName: '乙', day: 2 }) },
+    ] as Course[])
+    return id
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+
+  it('空 groupId 保持为空, 调休映射一并复制', async () => {
+    const id = await source()
+    useHolidayStore.getState().updateTransfer(id, '2026-10-01', '2026-10-10', 'seg')
+    const copy = await duplicateTable(id)
+    expect((await getCourses(copy)).map((c) => c.groupId)).toEqual(['', ''])
+    expect(getHolidayTransfers(copy)).toEqual(getHolidayTransfers(id))
+  })
+
+  it('没有 crypto.randomUUID 的环境也能复制', async () => {
+    const id = await insertTable({ ...base, name: '源表' })
+    await insertCourse(mkCourse({ tableId: id, groupId: 'g1' }))
+    vi.stubGlobal('crypto', {})
+    const copy = await duplicateTable(id)
+    const rows = await getCourses(copy)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].groupId).not.toBe('g1')
+    expect(rows[0].groupId).not.toBe('')
+  })
+
+  it('插课失败时不留下空副本', async () => {
+    const id = await source()
+    vi.spyOn(db.courses, 'bulkPut').mockRejectedValueOnce(new Error('quota'))
+    await expect(duplicateTable(id)).rejects.toThrow()
+    expect(await tableCount()).toBe(1)
+  })
+})
+

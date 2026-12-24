@@ -99,6 +99,12 @@ function setHolidayTransfers(tableId: number, transfers: HolidayTransferEntry[])
   }
 }
 
+/** 整表写回映射 (撤回删表 / 复制课表), 并通知订阅方重读 */
+export function restoreHolidayTransfers(tableId: number, transfers: HolidayTransferEntry[]): void {
+  setHolidayTransfers(tableId, transfers)
+  useHolidayStore.setState((s) => ({ transferRevision: s.transferRevision + 1 }))
+}
+
 /** AppPrefs.clearHolidayTransfers: 删表时清掉该表映射 */
 export function clearHolidayTransfers(tableId: number): void {
   try {

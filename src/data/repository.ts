@@ -12,7 +12,7 @@ import i18next from 'i18next'
 import { pruneConflictDefaultTop } from '../domain/conflictLayout'
 import { loadPrefs, savePrefs } from './db'
 import { suggestUniqueName } from '../views/mine/periodTableNames'
-import { clearHolidayTransfers, getHolidayTransfers } from '../state/holidayStore'
+import { clearHolidayTransfers, getHolidayTransfers, restoreHolidayTransfers } from '../state/holidayStore'
 import { resolveReminderTableScope } from '../domain/reminders/tableScope'
 import { withoutOccurrence, mergeMatchingRows, type CourseOccurrence } from '../domain/courseOccurrence'
 import type { HolidayTransferEntry } from '../domain/holiday/transfers'
@@ -828,16 +828,24 @@ export async function duplicateTable(id: number, requestedName?: string): Promis
   let newId = -1
   beginBatch()
   try {
-    newId = await insertTable({ ...source, id: undefined, name, isDefault: 0, createdAt: Date.now() })
-    if (courses.length > 0) {
-      const groupMap = new Map<string, string>()
-      const mapped = courses.map((c) => {
-        if (!groupMap.has(c.groupId)) groupMap.set(c.groupId, crypto.randomUUID())
-        const { id: _drop, ...rest } = c
-        return { ...rest, groupId: groupMap.get(c.groupId)!, tableId: newId }
-      })
-      await insertCoursesKeepingGroups(mapped as Course[])
-    }
+    // 建表与插课同一事务: 插课失败不留空副本; periodTables 在内是撤回快照要读它
+    newId = await db.transaction('rw', db.timetables, db.courses, db.periodTables, async () => {
+      const tableId = await insertTable({ ...source, id: undefined, name, isDefault: 0, createdAt: Date.now() })
+      if (courses.length > 0) {
+        const groupMap = new Map<string, string>()
+        const mapped = courses.map((c) => {
+          // 空 groupId 不是组 (ref #144), 保持为空, 不能把无关课程并成一组
+          if (c.groupId !== '' && !groupMap.has(c.groupId)) groupMap.set(c.groupId, randomUuid())
+          const { id: _drop, ...rest } = c
+          return { ...rest, groupId: groupMap.get(c.groupId) ?? '', tableId }
+        })
+        await insertCoursesKeepingGroups(mapped as Course[])
+      }
+      return tableId
+    })
+    // 调休映射按表存放, 副本需另写一份
+    const transfers = getHolidayTransfers(id)
+    if (transfers.length > 0) restoreHolidayTransfers(newId, transfers)
   } finally {
     await endBatch()
   }
