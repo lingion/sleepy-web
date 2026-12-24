@@ -138,7 +138,7 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <SettingsScaffold title={t('holiday_page_title')} onBack={onBack}>
+    <SettingsScaffold title={t('settings_holidays')} onBack={onBack}>
       <div style={{ ...cardStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 8px' }}>
         <IconBtn label={t('holiday_year_prev')} disabled={year <= MIN_YEAR} onClick={() => setYear((y) => y - 1)}>
           <IconChevronLeft />

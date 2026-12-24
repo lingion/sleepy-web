@@ -330,7 +330,6 @@
   "settings_holiday_holiday": "Gray out public holidays",
   "settings_holiday_holiday_sub": "Courses on public holidays (e.g. National Day, Spring Festival) appear gray",
   "settings_holiday_entry_sub": "Configure dimming rules and view holiday and make-up day data",
-  "holiday_page_title": "Holiday & Make-up Schedule",
   "holiday_data_source": "Data source",
   "holiday_source_label": "unpkg.com/holiday-calendar · CN",
   "holiday_data_failed": "Failed to fetch holiday data. Check your network and retry",

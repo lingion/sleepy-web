@@ -284,7 +284,6 @@
   "settings_holiday_holiday": "法定节假日课程灰显",
   "settings_holiday_holiday_sub": "法定节假日（如国庆、春节）当天的课程显示为灰色",
   "settings_holiday_entry_sub": "设置灰显规则，查看节假日和补班日数据",
-  "holiday_page_title": "节假日调休设置",
   "holiday_data_source": "数据源",
   "holiday_source_label": "unpkg.com/holiday-calendar · CN",
   "holiday_data_failed": "节假日和补班日数据获取失败，请检查网络后重试",
