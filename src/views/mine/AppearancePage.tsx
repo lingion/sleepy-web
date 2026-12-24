@@ -115,7 +115,7 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       <SectionHeader title={t('settings_appearance_navigation', '导航')} />
       <FlatCard title={t('settings_nav_style')} options={[t('settings_nav_style_docked'), t('settings_nav_style_floating')]} selectedKey={prefs.navDock ? 1 : 0} onSelect={(i) => void update({ navDock: i === 1 })} />
       <SectionHeader title={t('appearance_section_dock_theme', '界面风格')} />
-      <SegmentedSwitcher options={[t('dock_theme_classic', '经典'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
+      <SegmentedSwitcher options={[t('dock_theme_classic', 'Material Design'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
       {styleError && <div role="alert">
         <p>{t('read_failed', { v1: styleError })}</p>
         <button type="button" className="m3-button-tonal" onClick={() => selectStyle('liquid_glass')}>{t('update_retry')}</button>
