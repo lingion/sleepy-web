@@ -1382,7 +1382,7 @@ function SwitchRow({
         <span className="m3-body-medium">{label}</span>
         <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{sub}</span>
       </div>
-      <Switch checked={checked} onChange={onChange} />
+      <Switch checked={checked} onChange={onChange} label={label} />
     </div>
   )
 }
