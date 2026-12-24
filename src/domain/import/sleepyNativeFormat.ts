@@ -234,7 +234,7 @@ export function parseWeekSpec(s: string): WeekSpec | null {
     if (!weeks) return null
     return { start: weeks[0], end: weeks[weeks.length - 1], type: 3, selected: new Set(weeks) }
   }
-  const m = /^(\d+)(?:([-~–—〜至])(\d+))?(单|双|定|散|奇|偶|o|odd|e|even)?$/.exec(t)
+  const m = /^(\d+)(?:([-~–—〜至])(\d+))?(单|單|双|雙|定|散|奇|偶|o|odd|e|even)?$/.exec(t)
   if (!m) return null
   const start = parseInt(m[1], 10)
   if (Number.isNaN(start)) return null
@@ -245,8 +245,8 @@ export function parseWeekSpec(s: string): WeekSpec | null {
     type = m[3] === undefined ? 3 : 0
   } else {
     switch (m[4]) {
-      case '单': case '奇': case 'o': case 'odd': type = 1; break
-      case '双': case '偶': case 'e': case 'even': type = 2; break
+      case '单': case '單': case '奇': case 'o': case 'odd': type = 1; break
+      case '双': case '雙': case '偶': case 'e': case 'even': type = 2; break
       case '定': case '散': type = 3; break
       default: return null
     }
