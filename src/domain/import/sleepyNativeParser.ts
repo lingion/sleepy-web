@@ -210,7 +210,7 @@ export function parseSleepyV1(
     } else if (prefix === 'C') {
       seenCourseLines = true
       seenExactLines.add(line)
-      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens, (originalLines[i] ?? line).trim())
+      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens, (originalLines[i] ?? line).trim(), warnings)
     } else {
       // 未知行类型(v2 信号)或无前缀垃圾 → dropped(诚实上报)
       dropped.push(shorten(line))
@@ -503,6 +503,7 @@ function parseCourseLine(
   dropped: string[],
   tokens: string[],
   originalLine: string,
+  warnings: string[],
 ): void {
   void tableName
   let cols = splitRespectingEscape(line.substring(1))
@@ -542,7 +543,7 @@ function parseCourseLine(
     return
   } else if (dayParsed < 1 || dayParsed > 7) {
     day = Math.min(7, Math.max(1, dayParsed))
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   } else {
     day = dayParsed
   }
@@ -565,11 +566,11 @@ function parseCourseLine(
     const t = nodeStart
     nodeStart = nodeEnd
     nodeEnd = t
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (nodeStart < 1) {
     nodeStart = 1
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   const step = nodeEnd - nodeStart + 1
 
@@ -592,15 +593,15 @@ function parseCourseLine(
     const t = wStart
     wStart = wEnd
     wEnd = t
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (wStart < 1) {
     wStart = 1
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (wEnd > 300) {
     wEnd = 300
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
 
   // teacher(5) room(6) — 自由文本无非法态
@@ -614,7 +615,7 @@ function parseCourseLine(
     color = defaultColor === '' ? AUTO_COLOR : defaultColor
   } else {
     const n = toIntOrNull(colorRaw)
-    if (n !== null && n > 9) markClamped(line, dropped)
+    if (n !== null && n > 9) markClamped(line, warnings)
     color = colorFromToken(colorRaw)
   }
 
@@ -636,10 +637,10 @@ function parseCourseLine(
         startTime = fmtClock(st)
         endTime = fmtClock(et)
       } else {
-        markClamped(line, dropped) // 时间列非法: 课程仍按节点落位
+        markClamped(line, warnings) // 时间列非法: 课程仍按节点落位
       }
     } else {
-      markClamped(line, dropped)
+      markClamped(line, warnings)
     }
   }
 
@@ -674,8 +675,10 @@ function parseCourseLine(
   tokens.push(token)
 }
 
-function markClamped(line: string, dropped: string[]): void {
-  dropped.push(shorten(line))
+/** 课程已导入、只是数值被调整: 记提示而不是丢弃清单, 同一行只记一次 */
+function markClamped(line: string, warnings: string[]): void {
+  const message = `「${shorten(line)}」有超出范围的值，已调整后导入`
+  if (!warnings.includes(message)) warnings.push(message)
 }
 
 /** §3.4: 非空 token 按分区; 空 token 按归一化课名; 确定性 UUID */

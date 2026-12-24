@@ -135,7 +135,8 @@ describe('sleepyNativeParser', () => {
     expect(r.courses[0].day).toBe(1)
     expect(r.courses[1].day).toBe(7)
     expect(r.courses[2].day).toBe(7)
-    expect(r.droppedLines.length).toBeGreaterThan(0)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(3)
   })
 
   it('illegal shape line dropped', () => {
@@ -156,7 +157,8 @@ describe('sleepyNativeParser', () => {
     expect(r.courses[0].step).toBe(2)
     expect(r.courses[0].startWeek).toBe(1)
     expect(r.courses[0].endWeek).toBe(16)
-    expect(r.droppedLines.length).toBeGreaterThan(0)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(1)
   })
 
   it('illegal time span: time dropped course kept', () => {
