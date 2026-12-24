@@ -303,8 +303,8 @@ export function EditTableView({
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
 
-      {/* 基础信息 */}
-      <div className="m3-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* 基础信息 — 圆角与下方作息表卡一致 (Android EditTableScreen 为 extraLarge 28) */}
+      <div className="m3-card" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('edit_table_basic_info')}</div>
         <Field label={t('edit_table_name')} value={name} onChange={setName} />
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

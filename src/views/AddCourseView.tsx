@@ -431,12 +431,11 @@ export function AddCourseView({
         </div>
       )}
 
-      {/* 基础信息 — 28dp 圆角 + surfaceContainer (§10 区块卡片档位) */}
+      {/* 基础信息 — 与时段卡同用 large 圆角 (Android AddCourseScreen CardSection) */}
       <div
-        className="m3-card"
+        className="m3-card m3-card-shape-large"
         style={{
           padding: 16,
-          borderRadius: 28,
           background: 'var(--md-surface-container)',
           display: 'flex', flexDirection: 'column', gap: 12,
         }}
@@ -466,10 +465,9 @@ export function AddCourseView({
 
       {/* 周次范围 — 28dp 圆角 + surfaceContainer */}
       <div
-        className="m3-card"
+        className="m3-card m3-card-shape-large"
         style={{
           padding: 16,
-          borderRadius: 28,
           background: 'var(--md-surface-container)',
           display: 'flex', flexDirection: 'column', gap: 12,
         }}
