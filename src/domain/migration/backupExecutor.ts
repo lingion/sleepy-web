@@ -13,6 +13,7 @@ import {
   moduleEntryName,
   resolveModuleDeps,
 } from './backupFormat'
+import { undoManager } from '../../data/undoStore'
 import { writeZip, readZipEntries } from './zipCodec'
 import {
   type DatabaseSnapshot,
@@ -120,6 +121,8 @@ export async function importBackup(bytes: Uint8Array, mode: ImportMode): Promise
       const snapshot = decodeDatabase(payload)
       if (mode === 'OVERWRITE') await applyDatabaseOverwrite(snapshot)
       else await applyDatabaseMerge(snapshot)
+      // 撤销栈里是导入前的整库快照, 留着会把导入结果整库覆盖掉
+      undoManager.clear()
       counts.periodTables = snapshot.periodTables.length
       counts.timeTables = snapshot.timeTables.length
       counts.courses = snapshot.courses.length

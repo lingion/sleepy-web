@@ -9,6 +9,7 @@ import { exportBackup, importBackup, backupFileName } from './backupExecutor'
 import { writeZip, readZipEntries, listZipNames } from './zipCodec'
 import { MigrationPackageException } from './backupFormat'
 import { db } from '../../data/db'
+import { useUndoStore } from '../../data/undoStore'
 import {
   insertTable, insertCourse, insertPeriodTable, getCourses, getTable,
   bindPeriodTable,
@@ -273,6 +274,16 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     const tables = await db.timetables.toArray()
     const imported = tables.find((t) => t.name === '主表' && t.id !== localId)!
     expect(imported.reminderEnabled).toBe(0)
+  })
+
+  it('导入数据库后清空撤销栈', async () => {
+    await seed()
+    const { bytes } = await exportBackup(['database'])
+    useUndoStore.setState({ undoStack: [{} as never], redoStack: [{} as never] })
+
+    await importBackup(bytes, 'MERGE')
+    expect(useUndoStore.getState().undoStack).toHaveLength(0)
+    expect(useUndoStore.getState().redoStack).toHaveLength(0)
   })
 
   it('Android v1.0.61 旧包无 reminderEnabled 字段 → 导入默认开 (升级零行为变化)', async () => {
