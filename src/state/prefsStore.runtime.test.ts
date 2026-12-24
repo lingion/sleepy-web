@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFS, type Prefs } from '../data/types'
 
-const control = vi.hoisted(() => ({ prepare: vi.fn(), save: vi.fn(), read: vi.fn(), theme: vi.fn() }))
+const control = vi.hoisted(() => ({ prepare: vi.fn(), save: vi.fn(), read: vi.fn(), theme: vi.fn(), row: {} as Record<string, unknown> }))
 vi.mock('../components/glass/runtime', () => ({ prepareGlassRuntime: control.prepare }))
-vi.mock('../data/db', () => ({ loadPrefs: control.read, savePrefs: control.save }))
+vi.mock('../data/db', () => ({
+  loadPrefs: control.read,
+  // 模拟按行合并: save 收到的是合并后的整行
+  patchPrefs: async (patch: Record<string, unknown>) => {
+    control.row = { ...control.row, ...patch }
+    return control.save(control.row)
+  },
+}))
 vi.mock('../data/undoStore', () => ({ undoManager: { applyMaxDepth() {} } }))
 vi.mock('../i18n', () => ({ changeLang() {} }))
 vi.mock('../theme/themes', () => ({ applyTheme: control.theme }))
@@ -19,6 +26,7 @@ function deferred() {
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
+  control.row = { ...DEFAULT_PREFS, themeMode: 'light' }
   control.prepare.mockResolvedValue(undefined)
   control.read.mockResolvedValue({ ...DEFAULT_PREFS, themeMode: 'light' })
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }))

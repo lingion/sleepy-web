@@ -4,7 +4,7 @@
  */
 
 import { create } from 'zustand'
-import { loadPrefs, savePrefs } from '../data/db'
+import { loadPrefs, patchPrefs } from '../data/db'
 import { DEFAULT_PREFS } from '../data/types'
 import type { Prefs } from '../data/types'
 import { undoManager } from '../data/undoStore'
@@ -67,7 +67,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     const prefs = clampPrefs({ ...get().prefs, ...remaining })
     set({ prefs })
     syncSideEffects(prefs)
-    await savePrefs(prefs)
+    await patchPrefs(Object.fromEntries(Object.keys(remaining).map(key => [key, prefs[key as keyof Prefs]])))
     await refreshCourseHues(prefs, resolveIsDark(prefs)).catch(() => 0)
     set({ prefs: { ...get().prefs } })
   },
