@@ -263,6 +263,8 @@ function ScheduleContent({
     [defaultTable?.startDate]
   )
   const isOnActual = currentWeek === actualWeek
+  // 默认显示周 (学期结束后被截到末周, 周末可能是下一周) 上没有可跳回的目标, 同样打开跳周菜单
+  const opensWeekJump = isOnActual || currentWeek === Math.max(1, Math.min(maxWeek, defaultWeek))
   const weekLabel = t('schedule_week_prefix', { v1: currentWeek, defaultValue: `第 ${currentWeek} 周` })
 
   // 课程按当前周过滤 + normalizeNode (ScheduleScreen.kt:236-241 HorizontalPager 同构) —
@@ -486,13 +488,13 @@ function ScheduleContent({
               {/* 周次胶囊 — 在当前实际周点击弹跳周菜单, 否则一键跳回 (ScheduleScreen.kt:470-517) */}
               <div style={{ position: 'relative' }}>
                 <span
-                  onClick={() => (isOnActual ? open('weekJump', () => setJumpOpen(true)) : setWeek(null))}
+                  onClick={() => (opensWeekJump ? open('weekJump', () => setJumpOpen(true)) : setWeek(null))}
                   className="m3-label-large week-label"
                   ref={weekAnchor}
                   data-glass-role={weekGrouped ? undefined : "regular"}
                   data-glass-plain={weekGrouped ? true : undefined}
                   tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); isOnActual ? open('weekJump', () => setJumpOpen(true)) : setWeek(null) } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opensWeekJump ? open('weekJump', () => setJumpOpen(true)) : setWeek(null) } }}
                   role="button"
                   aria-label={weekLabel}
                   style={{
