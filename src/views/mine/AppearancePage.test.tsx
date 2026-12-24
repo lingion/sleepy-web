@@ -172,7 +172,7 @@ describe('外观深浅 + 节次表头', () => {
     render(<AppearancePage onBack={() => {}} onOpenScheduleDisplay={onOpen} />)
     const hits = screen.getAllByText('课表显示')
     expect(hits).toHaveLength(1)
-    fireEvent.click(hits[0].closest('[role="button"]') as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: '课表显示' }))
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 })
