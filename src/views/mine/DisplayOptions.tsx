@@ -54,7 +54,7 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
     {section === 'holiday' && <>
       {toggle('holidayGreyHoliday', 'settings_holiday_holiday')}
       {toggle('holidayGreyWeekend', 'settings_holiday_weekend')}
-      {toggle('holidayIgnoreWorkday', 'settings_appearance_workday_visible')}
+      {toggle('holidayIgnoreWorkday', 'settings_holiday_workday', 'settings_holiday_workday_sub')}
       {card('holidayStyle', 'settings_holiday_style', ['settings_holiday_style_grey', 'settings_holiday_style_strikethrough'], ['grey', 'strikethrough'])}
     </>}
   </div>

@@ -20,4 +20,10 @@ describe('显示选项文案', () => {
     expect(screen.getAllByText('周视图两栏显示')).toHaveLength(1)
     expect(screen.getByText('分栏方式')).toBeTruthy()
   })
+
+  it('补班日开关与节假日页同名同说明', () => {
+    render(<DisplayOptions section="holiday" />)
+    expect(screen.getByText('忽略补班日')).toBeTruthy()
+    expect(screen.queryByText('补班日不灰显')).toBeNull()
+  })
 })
