@@ -82,6 +82,7 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   const showingNearest = displayContext.status === 'nearest_busy_day' && !forceToday
   const effectiveIso = showingNearest ? displayContext.targetDate : todayIso
   const effectiveDate = useMemo(() => new Date(`${effectiveIso}T12:00:00`), [effectiveIso])
+  const bannerDate = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }).format(effectiveDate)
   const sourceDate=courseDateForDate(effectiveIso,holidayTransfers) ?? effectiveIso
   const sourceDay=useMemo(()=>new Date(`${sourceDate}T12:00:00`),[sourceDate])
 
@@ -147,8 +148,8 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
         >
           <span className="m3-label-large" style={{ fontWeight: 500 }}>
             {t('nearest_busy_day_banner', {
-              date: `${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
-              defaultValue: `最近有课的一天 · ${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
+              date: bannerDate,
+              defaultValue: `最近有课的一天 · ${bannerDate}`,
             })}
           </span>
           <button
