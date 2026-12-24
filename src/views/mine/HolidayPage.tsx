@@ -195,7 +195,7 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
         />
         <HDiv />
         <ToggleRow
-          label={t('settings_holiday_workday')}
+          label={t('settings_appearance_workday_visible')}
           subtitle={t('settings_holiday_workday_sub')}
           checked={prefs.holidayIgnoreWorkday}
           onChange={(v) => void update({ holidayIgnoreWorkday: v })}

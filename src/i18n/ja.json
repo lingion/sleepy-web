@@ -557,7 +557,6 @@
   "settings_holiday_style": "表示スタイル",
   "settings_holiday_style_grey": "灰色",
   "settings_holiday_style_strikethrough": "灰色＋取り消し線",
-  "settings_holiday_workday": "振替出勤日を無視",
   "settings_holiday_workday_sub": "週末のグレー表示が有効なとき、振替出勤日はグレー表示しません",
   "holiday_edit_title": "カスタム日付を編集",
   "holiday_add_title": "カスタム日付を追加",

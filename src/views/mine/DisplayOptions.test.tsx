@@ -23,7 +23,7 @@ describe('显示选项文案', () => {
 
   it('补班日开关与节假日页同名同说明', () => {
     render(<DisplayOptions section="holiday" />)
-    expect(screen.getByText('忽略补班日')).toBeTruthy()
-    expect(screen.queryByText('补班日不灰显')).toBeNull()
+    expect(screen.getByText('补班日不灰显')).toBeTruthy()
+    expect(screen.queryByText('忽略补班日')).toBeNull()
   })
 })

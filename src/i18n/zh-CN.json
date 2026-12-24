@@ -330,7 +330,6 @@
   "settings_holiday_style": "灰显样式",
   "settings_holiday_style_grey": "灰色",
   "settings_holiday_style_strikethrough": "灰色加删除线",
-  "settings_holiday_workday": "忽略补班日",
   "settings_holiday_workday_sub": "开启周末灰显时，补班的周六、周日不灰显",
   "holiday_edit_title": "编辑自定义日期",
   "holiday_add_title": "添加自定义日期",

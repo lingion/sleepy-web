@@ -66,6 +66,7 @@ describe('HolidayPage 1:1', () => {
     const positions = order.map((s) => text.indexOf(s))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+    expect(screen.getByText('补班日不灰显')).toBeTruthy()
     expect(screen.queryByText('该年份暂无节假日和补班日数据')).toBeNull()
   })
 

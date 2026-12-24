@@ -557,7 +557,6 @@
   "settings_holiday_style": "Estilo de atenuación",
   "settings_holiday_style_grey": "Gris",
   "settings_holiday_style_strikethrough": "Gris con tachado",
-  "settings_holiday_workday": "Ignorar días de recuperación",
   "settings_holiday_workday_sub": "Los sábados y domingos de recuperación no se atenúan cuando el atenuado de fin de semana está activado",
   "holiday_edit_title": "Editar fechas personalizadas",
   "holiday_add_title": "Añadir fechas personalizadas",

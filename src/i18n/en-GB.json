@@ -562,7 +562,6 @@
   "settings_holiday_style": "Dimming style",
   "settings_holiday_style_grey": "Gray",
   "settings_holiday_style_strikethrough": "Gray with strikethrough",
-  "settings_holiday_workday": "Ignore make-up workdays",
   "settings_holiday_workday_sub": "Make-up Saturdays and Sundays stay normal when weekend dimming is on",
   "holiday_edit_title": "Edit custom dates",
   "holiday_add_title": "Add custom dates",
