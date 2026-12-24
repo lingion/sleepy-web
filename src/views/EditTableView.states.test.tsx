@@ -65,3 +65,30 @@ describe('保存失败与保存中', () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 })
+
+describe('未保存草稿的返回确认', () => {
+  async function renderSeeded() {
+    await seed()
+    const onBack = vi.fn()
+    render(<EditTableView tableId={1} onBack={onBack} onSaved={() => {}} onDeleted={() => {}} />)
+    await screen.findByDisplayValue('学期课表')
+    return onBack
+  }
+
+  it('没有改动直接返回', async () => {
+    const onBack = await renderSeeded()
+    fireEvent.click(screen.getByRole('button', { name: '返回' }))
+    expect(onBack).toHaveBeenCalled()
+  })
+
+  it('改过名称后顶栏返回与浏览器返回都先确认', async () => {
+    const onBack = await renderSeeded()
+    fireEvent.change(screen.getByDisplayValue('学期课表'), { target: { value: '新名字' } })
+    fireEvent.click(screen.getByRole('button', { name: '返回' }))
+    fireEvent.click(await screen.findByRole('button', { name: '继续编辑' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.popState(window)
+    fireEvent.click(await screen.findByRole('button', { name: '放弃修改' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+})

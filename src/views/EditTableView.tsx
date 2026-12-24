@@ -45,6 +45,7 @@ import { normalizeStartDateToMonday } from './importExportUtils'
 import { TimeSlotSection } from './mine/TimeSlotSection'
 import { resolveAutoPeriodConfig } from '../domain/periodEditor'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { useDiscardGuard } from '../components/useDiscardGuard'
 
 /** 总周数上限, 与原生格式导入的钳制范围一致 */
 const MAX_WEEK_LIMIT = 60
@@ -107,6 +108,8 @@ export function EditTableView({
   const [smartConfig, setSmartConfig] = useState<SmartPeriodConfig | null>(null)
   const [editorSource, setEditorSource] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // 节次草稿载入时的内容, 用于判断是否改过
+  const scheduleBaseline = useRef('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
@@ -162,8 +165,10 @@ export function EditTableView({
   if (table && allPeriodTablesLive !== undefined && (rowsDraft === null || editorSource !== sourceKey)) {
     const rows = parseTimeSlotRows(initPeriod?.timeJson ?? table.timeJson)
     const stored = decodeSmartConfig(initPeriod?.smartConfigJson ?? table.smartConfigJson)
+    const loaded = resolveAutoPeriodConfig(rows, stored) ?? inferSmartConfig(rows)
+    scheduleBaseline.current = buildTimeJsonFromRows(rows) + encodeSmartConfig(loaded)
     setRowsDraft(rows)
-    setSmartConfig(resolveAutoPeriodConfig(rows, stored) ?? inferSmartConfig(rows))
+    setSmartConfig(loaded)
     setEditorSource(sourceKey)
   }
   // pendingBind 初始化一次性 — table.periodTableId (remember(table.id, table.periodTableId) 等价)
@@ -171,6 +176,17 @@ export function EditTableView({
     setPendingBind(table.periodTableId ?? null)
     setPendingBindInit(true)
   }
+
+  const dirty = !!table && name !== null && startDate !== null && maxWeekText !== null && rowsDraft !== null && smartConfig !== null && (
+    name !== table.name
+    || startDate !== table.startDate
+    || maxWeekText !== String(table.maxWeek)
+    || reminderChoice !== null
+    || pendingBind !== (table.periodTableId ?? null)
+    || buildTimeJsonFromRows(rowsDraft) + encodeSmartConfig(smartConfig) !== scheduleBaseline.current
+  )
+  // 保存中不拦返回: 写库已经发出, 放弃确认不再有意义
+  const { requestLeave, discardDialog } = useDiscardGuard(dirty && !saving, handleBack)
 
   if (!table || name === null || startDate === null || maxWeekText === null || rowsDraft === null || smartConfig === null) {
     return (
@@ -346,7 +362,8 @@ export function EditTableView({
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
+      <SubPageHeader onBack={requestLeave} title={t('edit_table_title')} />
+      {discardDialog}
 
       {/* 基础信息 — 圆角与下方作息表卡一致 (Android EditTableScreen 为 extraLarge 28) */}
       <div className="m3-card" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>

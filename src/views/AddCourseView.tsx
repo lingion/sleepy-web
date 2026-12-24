@@ -41,6 +41,7 @@ import { DialogActionButtons } from '../components/DialogActionButtons'
 import { groupSourceColorHex,parseHex,rgbToHex,SENTINEL_COLOR } from '../domain/courseColor'
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { useDiscardGuard } from '../components/useDiscardGuard'
 import {
   groupSlotsForEdit,
   findTargetBlockIndex,
@@ -210,6 +211,13 @@ export function AddCourseView({
     blockRefs.current.get(meetingBlocks[idx].id)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, blocksSynced, meetingBlocks.length, activeEditingCourse?.id])
+
+  // 草稿与初始内容的差异; 编辑已有课程时以组内时段回填完成后的内容为基线
+  const draftSnapshot = JSON.stringify([courseName, courseAlias, startWeek, endWeek, meetingBlocks, pendingGroupColor, pendingEdgeInserts, pendingEdgeEdits])
+  const draftBaseline = useRef<string | null>(null)
+  if (draftBaseline.current === null && blocksSynced) draftBaseline.current = draftSnapshot
+  const dirty = draftBaseline.current !== null && draftBaseline.current !== draftSnapshot
+  const { requestLeave, discardDialog } = useDiscardGuard(dirty && !saving, onBack)
 
   const sameNameMatch = !isEditing ? findSameNameCourse(courseName, existingTableCourses ?? []) : null
   const canSave = tableRows !== undefined && courseName.trim() !== '' && meetingBlocks.length > 0 && sameNameMatch == null
@@ -382,7 +390,8 @@ export function AddCourseView({
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
     return <div style={{ padding:16,display:'flex',flexDirection:'column',gap:16 }}>
-      <SubPageHeader title={t('occurrence_quick_title')} onBack={()=>{if(!saving)onBack()}} />
+      <SubPageHeader title={t('occurrence_quick_title')} onBack={()=>{if(!saving)requestLeave()}} />
+      {discardDialog}
       <fieldset disabled={saving} style={{ margin:0,border:0,minWidth:0,padding:16,borderRadius:28,background:'var(--md-surface-container)',display:'flex',flexDirection:'column',gap:12 }}>
         <div className="m3-body-medium">{[quickAdd.date, localizedDay(quickAdd.day,i18n.language), t('occurrence_periods',{v1:quickAdd.startNode,v2:quickAdd.startNode+quickAdd.step-1})].join(t('course_summary_separator'))}</div>
         <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
@@ -405,7 +414,8 @@ export function AddCourseView({
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <SubPageHeader onBack={()=>{if(!saving)onBack()}} title={isEditing ? t('edit_course') : t('create_course')} />
+      <SubPageHeader onBack={()=>{if(!saving)requestLeave()}} title={isEditing ? t('edit_course') : t('create_course')} />
+      {discardDialog}
 
       {validationIssues.length > 0 && (
         <div
