@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { db } from '../data/db'
+import type { Course } from '../data/types'
 import { initI18n } from '../i18n'
 import { EditTableView } from './EditTableView'
 
@@ -21,13 +22,13 @@ beforeEach(async () => {
 })
 afterEach(async () => { cleanup(); await db.delete(); await db.open() })
 
-async function rebindAndEdit(onSaved: () => void) {
+async function rebindAndEdit(onSaved: () => void, from = '19:00', to = '18:50') {
   render(<EditTableView tableId={1} onBack={() => {}} onSaved={onSaved} onDeleted={() => {}} />)
   fireEvent.click(await screen.findByRole('button', { name: /^作息表.*节/ }))
   fireEvent.click(screen.getByRole('button', { name: '作息表' }))
   fireEvent.click(screen.getByRole('button', { name: /晚间作息/ }))
   fireEvent.click(screen.getByRole('button', { name: '手动模式' }))
-  fireEvent.change(await screen.findByDisplayValue('19:00'), { target: { value: '18:50' } })
+  fireEvent.change(await screen.findByDisplayValue(from), { target: { value: to } })
   fireEvent.click(screen.getByRole('button', { name: /保存/ }))
   const confirm = await screen.findByRole('dialog')
   fireEvent.click(within(confirm).getByRole('button', { name: '确认保存' }))
@@ -51,5 +52,27 @@ describe('换绑同时改节次', () => {
     expect((await db.timetables.get(1))?.periodTableId).toBe(3)
     expect((await db.periodTables.get(3))?.timeJson).toContain('18:50')
     expect((await db.timetables.get(2))?.timeJson).toContain('18:50')
+  })
+
+  it('选新建作息表后课程节次仍按换绑目标作息计算', async () => {
+    const rows = (...starts: number[]) => JSON.stringify(starts.map((h, i) => ({
+      node: i + 1, start: `${String(h).padStart(2, '0')}:00`, end: `${String(h).padStart(2, '0')}:45`,
+    })))
+    await db.periodTables.update(2, { nodesPerDay: 3, timeJson: rows(8, 9, 10) })
+    await db.periodTables.update(3, { nodesPerDay: 3, timeJson: rows(10, 11, 12) })
+    await db.timetables.update(1, { nodeCount: 3, timeJson: rows(8, 9, 10) })
+    await db.timetables.update(2, { nodeCount: 3, timeJson: rows(10, 11, 12) })
+    await db.courses.put({
+      id: 1, groupId: 'g', tableId: 1, courseName: '高数', teacher: '', room: '', note: '', alias: '', day: 1,
+      startNode: 3, step: 1, startWeek: 1, endWeek: 16, type: 0, color: '', ownTime: false, startTime: '', endTime: '',
+    } as Course)
+    const onSaved = vi.fn()
+    await rebindAndEdit(onSaved, '10:00', '09:50')
+    fireEvent.click(await screen.findByRole('button', { name: /新建独立作息表/ }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    const course = await db.courses.get(1)
+    expect([course?.startNode, course?.step]).toEqual([3, 1])
+    expect((await db.timetables.get(1))?.timeJson).toContain('09:50')
+    expect((await db.periodTables.get(3))?.timeJson).toBe(rows(10, 11, 12))
   })
 })

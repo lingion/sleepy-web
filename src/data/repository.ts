@@ -294,9 +294,13 @@ export async function executePolicyAndSave(
         break
       }
       case 'CREATE_NEW': {
+        // 课程节次以当前绑定的作息为准; 编辑页刚换绑时只换了指针, 内置列仍是换绑前的内容
+        const shared = current.periodTableId != null ? await db.periodTables.get(current.periodTableId) : undefined
         const newId = await insertPeriodTableWithUniqueName(current.name, newTimeJson, nodesPerDay, smartConfigJson)
         await bindPeriodTable(tableId, newId)
-        await updateTableRemappingCourses({ ...editedTable, periodTableId: newId })
+        await updateTableRemappingCourses(
+          { ...editedTable, periodTableId: newId }, undefined, shared?.timeJson ?? current.timeJson,
+        )
         break
       }
       case 'SYNC': {
