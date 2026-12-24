@@ -336,3 +336,23 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     expect(tables[0].reminderEnabled).toBe(1)
   })
 })
+
+describe('作息组合表与教务来源保真', () => {
+  it.each(['OVERWRITE', 'MERGE'] as const)('%s 导入后再导出仍带 comboScheduleJson 与 jwSchoolSourceJson', async mode => {
+    const tableId = await seed()
+    const combo = '{"combos":[{"from":"05-01"}]}'
+    const jw = '{"school":"demo"}'
+    const period = (await db.periodTables.toArray())[0]
+    await db.periodTables.put({ ...period, comboScheduleJson: combo })
+    await db.timetables.update(tableId, { jwSchoolSourceJson: jw })
+    const { bytes } = await exportBackup(['database'])
+    await db.delete()
+    await db.open()
+
+    await importBackup(bytes, mode)
+
+    const again = JSON.parse(readZipEntries((await exportBackup(['database'])).bytes)['modules/database.json'])
+    expect(again.periodTables[0].comboScheduleJson).toBe(combo)
+    expect(again.timeTables[0].jwSchoolSourceJson).toBe(jw)
+  })
+})

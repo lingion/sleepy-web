@@ -60,6 +60,7 @@ export interface PeriodTableRow {
   nodesPerDay: number
   timeJson: string
   smartConfigJson: string
+  comboScheduleJson?: string
   createdAt: number
   updatedAt: number
 }
@@ -135,6 +136,7 @@ export function periodToRow(p: PeriodTable): PeriodTableRow {
   return {
     id: p.id, name: p.name, nodesPerDay: p.nodesPerDay, timeJson: p.timeJson,
     smartConfigJson: p.smartConfigJson ?? '', createdAt: p.createdAt, updatedAt: p.updatedAt,
+    ...(p.comboScheduleJson ? { comboScheduleJson: p.comboScheduleJson } : {}),
   }
 }
 
@@ -142,6 +144,7 @@ export function rowToPeriod(r: PeriodTableRow): PeriodTable {
   return {
     id: r.id, name: r.name, nodesPerDay: r.nodesPerDay ?? 12, timeJson: r.timeJson,
     smartConfigJson: r.smartConfigJson ?? '', createdAt: r.createdAt, updatedAt: r.updatedAt,
+    ...(r.comboScheduleJson ? { comboScheduleJson: r.comboScheduleJson } : {}),
   }
 }
 

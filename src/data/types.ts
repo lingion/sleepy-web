@@ -179,6 +179,8 @@ export interface PeriodTable {
   timeJson: string
   /** 智慧节次配置 JSON。空串表示手动模式 */
   smartConfigJson: string
+  /** 按日期组合的作息, 安卓端同名列; 网页端只透传, 不建索引 */
+  comboScheduleJson?: string
   createdAt: number
   updatedAt: number
 }
