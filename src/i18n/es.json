@@ -745,6 +745,8 @@
   "schedule_conflict_banner_format": "Pendiente: {{v1}} · se aplicará al próximo guardado",
   "schedule_conflict_banner_modify": "Cambiar",
   "calendar_import_title": "Añadir al calendario del sistema",
+  "export_calendar_file_subtitle": "Descarga un archivo de calendario por fechas e impórtalo en tu calendario",
+  "export_ics_empty": "No hay clases en el periodo elegido, no se exportó ningún archivo",
   "calendar_import_subtitle": "Elige calendario y fechas, revisa antes de añadir",
   "reminder_experimental_tag": "Experimental",
   "reminder_preview_date": "{{v1}} ({{v2}})",

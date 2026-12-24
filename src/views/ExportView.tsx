@@ -126,6 +126,10 @@ export function ExportView({ onBack }: { onBack: () => void }) {
           firstAlarmMinutes: calendarPrefs.calendarFirstAlarmMinutes,
         })
       : exportIcs(toExportTable(table), toExportCourses(courses), calendarPrefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : [])
+    if (!ics.includes('BEGIN:VEVENT')) {
+      show(t('export_ics_empty'))
+      return
+    }
     try {
       await downloadFile(fileName, ics, 'text/calendar')
       show(t('export_saved_to', { v1: fileName, defaultValue: `已保存到 Download/Sleepy/${fileName}` }))
@@ -252,7 +256,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             <Hairline />
             <ExportItem
               icon={<IconCalendarMonth size={24} />} title={t('export_ics_title')} subtitle={t('export_ics_subtitle')}
-              onClick={() => { void handleIcsOpen({ date: true }) }}
+              onClick={() => { void handleIcsOpen({ date: false }) }}
             />
             <Hairline />
             {/* 甲案 C4 §4: 「添加到系统日历」(ExportScreen.kt:339-361, 卡内 ICS 与原生之间)。
@@ -260,7 +264,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             <ExportItem
               icon={<IconCalendarMonth size={24} />}
               title={t('calendar_import_title')}
-              subtitle={t('calendar_import_subtitle')}
+              subtitle={t('export_calendar_file_subtitle')}
               onClick={() => { void handleIcsOpen({ date: true }) }}
             />
             <Hairline />
@@ -337,7 +341,12 @@ export function ShareScheduleSheetView({
   }
   async function handleIcs() {
     const fileName = `sleepy_${table.name}_${await stamp()}.ics`
-    await downloadFile(fileName, exportIcs(toExportTable(await effectiveExportTable(table)), toExportCourses(courses), usePrefsStore.getState().prefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : []), 'text/calendar')
+    const ics = exportIcs(toExportTable(await effectiveExportTable(table)), toExportCourses(courses), usePrefsStore.getState().prefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : [])
+    if (!ics.includes('BEGIN:VEVENT')) {
+      show(t('export_ics_empty'))
+      return
+    }
+    await downloadFile(fileName, ics, 'text/calendar')
   }
   async function handleNativeShare() {
     // 分享形态: marker 包裹 + 无 chk (IM 场景最小体积), 接收方粘贴导入

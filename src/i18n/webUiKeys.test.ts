@@ -7,6 +7,8 @@ const keys = [
   'color_saturation',
   'color_sv',
   'color_value',
+  'export_calendar_file_subtitle',
+  'export_ics_empty',
   'export_web_link_copied',
   'export_web_link_subtitle',
   'export_web_link_title',

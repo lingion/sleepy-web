@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { db } from '../data/db'
 import { initI18n } from '../i18n'
 import { ExportView, ShareScheduleSheetView } from './ExportView'
@@ -42,3 +42,35 @@ it('failed clipboard writes show a failure instead of copied success',async()=>{
   await waitFor(()=>expect(screen.getByText('导出失败，请重试。')).toBeTruthy())
   expect(screen.queryByText('已复制')).toBeNull()
 })
+
+function captureDownloads(){
+  const blobs:Blob[]=[];const names:string[]=[]
+  Object.defineProperty(URL,'createObjectURL',{configurable:true,value:vi.fn((b:Blob)=>{blobs.push(b);return 'blob:x'})})
+  Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:vi.fn()})
+  vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(function(this:HTMLAnchorElement){names.push(this.download)})
+  const read=(b:Blob)=>new Promise<string>((resolve)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.readAsText(b)})
+  return {blobs,names,read}
+}
+async function openExport(){
+  render(<ExportView onBack={()=>{}} />)
+  await waitFor(()=>expect(screen.getByText(/1 门课程|1 门|1 个/)).toBeTruthy())
+}
+
+it('ICS 条目默认周循环, 学期已结束也能导出事件',async()=>{
+  await seed();await db.timetables.update(1,{startDate:'2020-09-07'});await db.courses.update(1,{fixedDate:'2020-09-15'} as Partial<Course>)
+  const downloads=captureDownloads();await openExport()
+  fireEvent.click(screen.getByText('ICS 日历'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'ICS 日历'}))
+  await waitFor(()=>expect(downloads.blobs).toHaveLength(1))
+  expect(await downloads.read(downloads.blobs[0])).toContain('BEGIN:VEVENT')
+})
+
+it('所选范围内没有课程时提示且不下载',async()=>{
+  await seed();await db.timetables.update(1,{startDate:'2020-09-07'});await db.courses.update(1,{fixedDate:'2020-09-15'} as Partial<Course>)
+  const downloads=captureDownloads();await openExport()
+  fireEvent.click(screen.getByText('添加到系统日历'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'ICS 日历'}))
+  await waitFor(()=>expect(screen.getByText('所选范围内没有课程，未导出文件')).toBeTruthy())
+  expect(downloads.blobs).toHaveLength(0)
+})
+

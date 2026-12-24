@@ -745,6 +745,8 @@
   "schedule_conflict_banner_format": "待執行：{{v1}} · 再次儲存後生效",
   "schedule_conflict_banner_modify": "修改",
   "calendar_import_title": "新增至系統日曆",
+  "export_calendar_file_subtitle": "按日期範圍下載日曆檔案，再匯入系統日曆",
+  "export_ics_empty": "所選範圍內沒有課程，未匯出檔案",
   "calendar_import_subtitle": "選擇日曆與課程範圍，預覽後新增",
   "reminder_experimental_tag": "實驗",
   "reminder_preview_date": "{{v1}}（{{v2}}）",

@@ -766,6 +766,8 @@
   "schedule_conflict_banner_format": "Pending: {{v1}} · takes effect on next save",
   "schedule_conflict_banner_modify": "Change",
   "calendar_import_title": "Add to system calendar",
+  "export_calendar_file_subtitle": "Download a calendar file for a date range, then import it into your calendar",
+  "export_ics_empty": "No classes in the selected range, nothing was exported",
   "calendar_import_subtitle": "Choose a calendar and range, review before adding",
   "reminder_experimental_tag": "Experimental",
   "reminder_preview_date": "{{v1}} ({{v2}})",

@@ -745,6 +745,8 @@
   "schedule_conflict_banner_format": "実行待ち：{{v1}} · 次回保存時に反映",
   "schedule_conflict_banner_modify": "変更",
   "calendar_import_title": "システムカレンダーに追加",
+  "export_calendar_file_subtitle": "期間を指定してカレンダーファイルをダウンロードし、カレンダーに読み込みます",
+  "export_ics_empty": "選択した範囲に授業がないため、書き出しませんでした",
   "calendar_import_subtitle": "カレンダーと範囲を選び、確認してから追加",
   "reminder_experimental_tag": "実験",
   "reminder_preview_date": "{{v1}}（{{v2}}）",

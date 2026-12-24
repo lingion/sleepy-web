@@ -743,6 +743,8 @@
   "schedule_conflict_banner_format": "待执行：{{v1}} · 再次保存后生效",
   "schedule_conflict_banner_modify": "修改",
   "calendar_import_title": "添加到系统日历",
+  "export_calendar_file_subtitle": "按日期范围下载日历文件，再导入系统日历",
+  "export_ics_empty": "所选范围内没有课程，未导出文件",
   "calendar_import_subtitle": "选择日历与课程范围，预览后添加",
   "reminder_experimental_tag": "实验",
   "reminder_preview_date": "{{v1}}（{{v2}}）",
