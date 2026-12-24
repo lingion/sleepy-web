@@ -930,3 +930,20 @@ describe('没有课程事件的 ICS', () => {
     }
   })
 })
+
+describe('JSON 导入的数值字段校验', () => {
+  const json = (course: string) =>
+    `{"name":"表","startDate":"2026-03-02","courses":[{"name":"高数",${course}}]}`
+
+  it('越界值钳制并给出提示', () => {
+    const r = ok(json('"day":9,"startNode":0,"step":-1,"startWeek":16,"endWeek":1,"type":7'))
+    expect(r.courses[0]).toMatchObject({ day: 7, startNode: 1, step: 1, startWeek: 1, endWeek: 16, type: 3 })
+    expect(r.warnings.some((w) => w.includes('高数'))).toBe(true)
+  })
+
+  it('数字串转成数值, 不算调整', () => {
+    const r = ok(json('"day":"2","startNode":"3","step":"2","startWeek":"1","endWeek":"8","type":"1"'))
+    expect(r.courses[0]).toMatchObject({ day: 2, startNode: 3, step: 2, startWeek: 1, endWeek: 8, type: 1 })
+    expect(r.warnings).toHaveLength(0)
+  })
+})

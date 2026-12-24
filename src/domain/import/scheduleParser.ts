@@ -182,7 +182,34 @@ interface WakeupCourseJson {
   color?: string
 }
 
-function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string, noteDflt: string): ParsedCourse {
+/**
+ * 外部 JSON 的数值字段: 数字或数字串都收, 按 sleepy-v1 同样的范围钳制;
+ * 改动过原值的课程名记进 warnings (课程仍然导入)。
+ */
+function courseNumbers(o: WakeupCourseJson, warnings: string[]) {
+  let adjusted = false
+  const read = (value: unknown, fallback: number, min: number, max: number): number => {
+    if (value === undefined || value === null) return fallback
+    const raw = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+    const n = Number.isFinite(raw) ? Math.min(max, Math.max(min, Math.trunc(raw))) : fallback
+    if (n !== raw) adjusted = true
+    return n
+  }
+  const day = read(o.day, 1, 1, 7)
+  const startNode = read(o.startNode, 1, 1, Number.MAX_SAFE_INTEGER)
+  const step = read(o.step, 1, 1, Number.MAX_SAFE_INTEGER)
+  let startWeek = read(o.startWeek, 1, 1, 300)
+  let endWeek = read(o.endWeek, 16, 1, 300)
+  if (endWeek < startWeek) {
+    ;[startWeek, endWeek] = [endWeek, startWeek]
+    adjusted = true
+  }
+  const type = read(o.type, 0, 0, 3)
+  if (adjusted) warnings.push(`「${String(o.name ?? o.courseName ?? '未命名')}」的星期、节次或周次超出范围，已调整后导入`)
+  return { day, startNode, step, startWeek, endWeek, type }
+}
+
+function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string, noteDflt: string, warnings: string[]): ParsedCourse {
   return {
     groupId: '',
     tableId,
@@ -192,12 +219,7 @@ function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string,
     teacher: o.teacher ?? '',
     room: o.position ?? o.room ?? '',
     note: o.note ?? noteDflt,
-    day: o.day ?? 1,
-    startNode: o.startNode ?? 1,
-    step: o.step ?? 1,
-    startWeek: o.startWeek ?? 1,
-    endWeek: o.endWeek ?? 16,
-    type: o.type ?? 0,
+    ...courseNumbers(o, warnings),
     ...(typeof o.selectedWeeks === 'string' && o.selectedWeeks ? { selectedWeeks: o.selectedWeeks } : {}),
     color: o.color ?? dfltColor,
     ownTime: !!(o.startTime && o.endTime),
@@ -219,20 +241,22 @@ function parseWakeUpShareText(text: string, defaultTableId: number, original = t
 
   const courseDetailJsonStr = root['courseDetailJson'] as string | undefined
   let courses: ParsedCourse[]
+  const warnings: string[] = []
   if (courseDetailJsonStr !== undefined && courseDetailJsonStr !== '') {
     // courseDetailJson 是 URL-encoded JSON 字符串 (application/x-www-form-urlencoded: + → 空格)
     const decoded = decodeURIComponent(courseDetailJsonStr.replace(/\+/g, ' '))
     const arr = JSON.parse(decoded) as WakeupCourseJson[]
-    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', ''))
+    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', '', warnings))
   } else {
     const arr = (root['courses'] ?? tableInfo?.['courses']) as WakeupCourseJson[] | undefined
     if (!arr) throw new Error('找不到 courses 字段')
-    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', ''))
+    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', '', warnings))
   }
 
   const harvested = harvestTimeFromTableInfo(root, name)
   const sourceRoot = JSON.parse(original) as {tableInfo?: {importSourceJson?: unknown}}
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
+    warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
@@ -251,10 +275,12 @@ function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: str
   })()
   const arr = rawCourses ?? (timeListNonEmpty ? [] : null)
   if (arr === null) throw new Error('找不到 courses 数组')
-  const courses = arr.map((o) => courseFromJson(o, defaultTableId, defaultColor, ''))
+  const warnings: string[] = []
+  const courses = arr.map((o) => courseFromJson(o, defaultTableId, defaultColor, '', warnings))
   const harvested = harvestTimeFromTableInfo(root, name)
   const sourceRoot = JSON.parse(original) as {tableInfo?: {importSourceJson?: unknown}}
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
+    warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
