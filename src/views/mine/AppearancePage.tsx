@@ -34,7 +34,7 @@ function chunked<T>(list: T[], size: number): T[][] {
   return out
 }
 
-export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDisplay }: { onBack: () => void; onOpenThemeEditor?: (id: string | null) => void; onOpenPeriodHeader?: () => void; onOpenScheduleDisplay?: () => void }) {
+export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDisplay }: { onBack: () => void; onOpenThemeEditor?: (id: string | null) => void; onOpenScheduleDisplay?: () => void }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   const update = usePrefsStore((s) => s.update)

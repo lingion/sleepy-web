@@ -53,7 +53,7 @@ function UndoDepthRow() {
   )
 }
 
-export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: () => void; onOpenHoliday?: () => void; backupOnly?: boolean }) {
+export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: () => void; backupOnly?: boolean }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   const update = usePrefsStore((s) => s.update)

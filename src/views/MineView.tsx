@@ -126,12 +126,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
 
   switch (page) {
     case 'general':
-      return (
-        <GeneralSettingsPage
-          onBack={() => backTo('main')}
-          onOpenHoliday={() => go('holiday', 'holiday')}
-        />
-      )
+      return <GeneralSettingsPage onBack={() => backTo('main')} />
     case 'holiday':
       return <HolidayPage onBack={() => {
         const parent = useBackStack.getState().stack.at(-2)
