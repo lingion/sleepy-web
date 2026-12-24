@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../data/db'
 import { hydratedWith } from '../../data/types'
 import { usePrefsStore, resolveIsDark } from '../../state/prefsStore'
-import { SettingsScaffold, SectionHeader, ToggleRow, SettingsCard, EntryRow } from './shared'
+import { SettingsScaffold, ToggleRow, SettingsCard, EntryRow } from './shared'
 import { courseNeutralTokens } from '../../theme/themes'
 import { pickCourseColor, parseHex, rgbToHex, textColorOn } from '../../domain/courseColor'
 import { coursesForDate, dateOfWeekIso, projectWeekCourses } from '../../domain/courseOccurrence'
@@ -97,7 +97,5 @@ export function WidgetSettingsPage({ onBack, onOpenScheduleDisplay = () => {}, o
       <ToggleRow label={t('settings_widget_separator')} subtitle={t('settings_widget_separator_sub')} checked={prefs.widgetSeparator} onChange={v => void update({ widgetSeparator: v })} />
     </SettingsCard>
     <EntryRow title={t('settings_widget_shared_display')} onClick={onOpenScheduleDisplay} />
-    <SectionHeader title={t('settings_widget_advanced')} />
-    <ToggleRow label={t('settings_widget_vert_punct_experimental')} subtitle={t('settings_vert_punct_sub')} checked={prefs.vertPunct} onChange={v => void update({ vertPunct: v })} />
   </SettingsScaffold>
 }
