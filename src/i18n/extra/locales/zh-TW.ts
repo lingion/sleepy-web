@@ -163,6 +163,12 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "settings_group_appearance_display": "外觀與顯示",
+  "settings_group_schedule_reminders": "提醒與行程",
+  "settings_group_general_data": "一般與資料",
+  "settings_state_on": "已開啟",
+  "settings_state_off": "已關閉",
+  "settings_update_available_short": "有新版本",
   "mine_schedule_settings": "課表設定",
   "settings_display_views_section": "檢視專屬設定",
   "update_check_failed_title": "檢查更新失敗",

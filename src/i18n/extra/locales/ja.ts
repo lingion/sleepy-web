@@ -163,6 +163,12 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "settings_group_appearance_display": "外観と表示",
+  "settings_group_schedule_reminders": "リマインダーと予定",
+  "settings_group_general_data": "一般とデータ",
+  "settings_state_on": "オン",
+  "settings_state_off": "オフ",
+  "settings_update_available_short": "更新あり",
   "mine_schedule_settings": "時間割設定",
   "settings_display_views_section": "ビュー別設定",
   "update_check_failed_title": "アップデートを確認できませんでした",

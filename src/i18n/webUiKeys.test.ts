@@ -3,6 +3,12 @@ import { resources } from './resources'
 
 const keys = [
   'close',
+  'settings_group_appearance_display',
+  'settings_group_schedule_reminders',
+  'settings_group_general_data',
+  'settings_state_on',
+  'settings_state_off',
+  'settings_update_available_short',
   'mine_schedule_settings',
   'settings_display_views_section',
   'update_check_failed_title',
