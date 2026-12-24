@@ -17,7 +17,7 @@ import { courseTimeString } from '../domain/timeTable'
 import { pickCourseColorWithGroupRows, textColorOn, parseHex } from '../domain/courseColor'
 import { normalizeNode, hydratedWith } from '../data/types'
 import type { Course } from '../data/types'
-import { localizedDay } from '../components/schedule/CardsGridView'
+import { courseAriaLabel, courseButtonProps, localizedDay } from '../components/schedule/CardsGridView'
 import { getHolidayTransfers, useHolidayStore } from '../state/holidayStore'
 import { coursesForDate,courseDateForDate,weekOfDate } from '../domain/courseOccurrence'
 import { resolveWeekDisplay, formatIsoDate } from '../domain/weekDisplayResolver'
@@ -389,7 +389,7 @@ export function TodayCourseCard({
   groupRows: Course[]
   onClick?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   // themeMode='system' 分支 (TodayScreen.kt:315 isPaletteDark 随当前生效主题)
   const isDark = resolveIsDark(prefs)
@@ -415,6 +415,10 @@ export function TodayCourseCard({
   return (
     <div
       onClick={onClick}
+      {...(onClick ? courseButtonProps(
+        courseAriaLabel(course, course.courseName, i18n.language, time && time !== nodeLabel ? `${nodeLabel} ${time}` : nodeLabel),
+        onClick,
+      ) : {})}
       style={{
         borderRadius: 16,
         background: bg,

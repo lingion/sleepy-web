@@ -199,6 +199,17 @@ function ScheduleContent({
   }
   const leave = () => back()
 
+  useEffect(() => {
+    if (!jumpOpen) return
+    const onKeyDown = (event: { key: string }) => {
+      if (event.key !== 'Escape') return
+      back()
+      setJumpOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [jumpOpen, back])
+
   // 撤回/重做失败 toast — Android Toast.makeText(schedule_undo_none/redo_none) 同义
   const [toastMsg, setToastMsg] = useState('')
   const toast = (msg: string) => {
@@ -544,7 +555,8 @@ function ScheduleContent({
                         {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => {
                           const isCurrent = w === currentWeek
                           return (
-                            <div
+                            <button
+                              type="button"
                               data-glass-role="regular"
                               data-glass-selected={isCurrent ? "true" : undefined}
                               data-glass-tint={isCurrent ? "var(--md-primary)" : undefined}
@@ -555,11 +567,13 @@ function ScheduleContent({
                                 setJumpOpen(false)
                               }}
                               className="m3-label-large"
-                              role="button"
                               aria-label={`${w}`}
+                              aria-current={isCurrent ? 'true' : undefined}
                               style={{
                                 width: 40,
                                 height: 40,
+                                border: 'none',
+                                padding: 0,
                                 borderRadius: 20,
                                 display: 'flex',
                                 alignItems: 'center',
@@ -571,7 +585,7 @@ function ScheduleContent({
                               }}
                             >
                               {w}
-                            </div>
+                            </button>
                           )
                         })}
                       </div>
@@ -1003,10 +1017,17 @@ function TableSwitcherDialog({
           {tables.map((tb) => {
             const isCurrent = tb.id === selectedTableId
             return (
-              <div
+              <button
+                type="button"
+                data-glass-plain
                 key={tb.id}
                 onClick={() => onSelect(tb.id)}
+                aria-current={isCurrent ? 'true' : undefined}
                 style={{
+                  width: '100%',
+                  border: 'none',
+                  textAlign: 'left',
+                  flexShrink: 0,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
@@ -1035,7 +1056,7 @@ function TableSwitcherDialog({
                     <IconCheck size={18} />
                   </span>
                 )}
-              </div>
+              </button>
             )
           })}
         </div>

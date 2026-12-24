@@ -231,7 +231,7 @@ export function EntryRow({ title, onClick }: { title: string; onClick: () => voi
 
 function MigrationRow({ title, subtitle, busy, onClick }: { title: string; subtitle: string; busy: boolean; onClick: () => void }) {
   return (
-    <div onClick={onClick} style={{ display: 'flex', alignItems: 'center', padding: 16, cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
+    <button data-glass-plain type="button" onClick={onClick} disabled={busy} style={{ display: 'flex', alignItems: 'center', width: '100%', padding: 16, border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="m3-title-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
         <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
@@ -239,6 +239,6 @@ function MigrationRow({ title, subtitle, busy, onClick }: { title: string; subti
       <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
         <IconChevronRight size={24} />
       </span>
-    </div>
+    </button>
   )
 }
