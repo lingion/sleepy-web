@@ -361,15 +361,9 @@ sleepy-web/
 - Android 系统日历 Provider (Web 侧交付为 ICS 导出)
 - WebView 专属的教务登录拦截和 Cookie 生命周期
 - 教务 WebView 浏览器式 URL 编辑栏 (安卓 v1.0.58; Web 教务通路无 WebView 栈)
-- 平板 master-detail 双栏布局 (安卓专属窗口适配)
-- 学校城市推荐分组 (安卓首页目录形态; Web 目录为平面列表)
 - HFUT 等依赖 Android 侧脚本注入的取数通路
 
 这些能力在 Web 上应使用浏览器通知、ICS 导出、PWA 或 Edge 服务等平台适配方案，而不是伪造 Android 行为。
-
-### v1.0.61 之后待评估 (安卓 main 已有、Web 未移植)
-
-- #105 课前提醒「横幅 / 流体云」互斥形态 tab 重构 (手环兼容并入横幅模式); Web 侧现状为横幅/流体云独立开关级联显隐, 非 tab 互斥
 
 ## 隐私
 
