@@ -29,6 +29,13 @@ async function chooseBackup(bytes: Uint8Array) {
 }
 
 describe('备份导入确认', () => {
+  it('覆盖导入用危险色, 合并导入是主按钮', async () => {
+    const { bytes } = await exportBackup(EXPORTABLE_MODULES)
+    await chooseBackup(bytes)
+    expect(screen.getByRole('button', { name: '覆盖导入' }).style.background).toBe('var(--md-error-container)')
+    expect(screen.getByRole('button', { name: '合并导入' }).style.background).toBe('var(--md-primary)')
+  })
+
   it('导入后重读偏好与提醒设置, 之后改设置不会写回旧值', async () => {
     await usePrefsStore.getState().update({ gridScale: 1.2 })
     useReminderStore.getState().update({ beforeClassMinutes: 25 })

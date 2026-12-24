@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
 import { reloadAfterImport } from '../../state/reloadAfterImport'
 import { IconChevronRight } from '../../components/icons'
-import { AlertDialog, TextButton } from '../../components/AlertDialog'
+import { AlertDialog } from '../../components/AlertDialog'
+import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { LanguageMenu } from './LanguageMenu'
 import { exportBackup, importBackup, backupFileName, EXPORTABLE_MODULES } from '../../domain/migration/backupExecutor'
 import {
@@ -175,13 +176,15 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
           title={t('settings_migration_import_dialog_title')}
           onDismiss={() => setPendingImport(null)}
           buttons={
-            <>
-              <TextButton glassRole={false} label={t('cancel')} onClick={() => setPendingImport(null)} />
-              <span style={{ display: 'flex' }}>
-                <TextButton glassRole={false} label={t('settings_migration_import_overwrite')} onClick={() => { void runMigrationImport('OVERWRITE') }} />
-                <TextButton glassRole={false} label={t('settings_migration_import_merge')} onClick={() => { void runMigrationImport('MERGE') }} />
-              </span>
-            </>
+            <DialogActionButtons
+              dismissText={t('cancel')}
+              onDismiss={() => setPendingImport(null)}
+              thirdText={t('settings_migration_import_overwrite')}
+              onThird={() => { void runMigrationImport('OVERWRITE') }}
+              thirdDestructive
+              confirmText={t('settings_migration_import_merge')}
+              onConfirm={() => { void runMigrationImport('MERGE') }}
+            />
           }
         >
           {t('settings_migration_import_dialog_text')}
