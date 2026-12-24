@@ -6,6 +6,7 @@
  * 尾部 ABI 下载卡为 web 独有 (浏览器端没有已安装的 APK, 需要给出安装包入口)。
  */
 
+import { Toast } from '../../components/Toast'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -289,18 +290,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
       </div>
 
       {snackbar !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {snackbar}
-        </div>
+        <Toast>{snackbar}</Toast>
       )}
 
       {dialog && (

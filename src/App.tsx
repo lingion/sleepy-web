@@ -8,6 +8,7 @@
  * 左课表固定/右 Today·Manage·Mine 的 Master-Detail 双栏。
  */
 
+import { Toast } from './components/Toast'
 import { Fragment, startTransition, Suspense, useEffect, useRef, useState } from 'react'
 import { lazyPage, PageSuspense } from './startup/lazyPage'
 import { GlassControls } from './components/glass/GlassControls'
@@ -415,18 +416,7 @@ export function App() {
         current={tab} dock={navDock} onSelect={(key) => selectTab(key as Tab)}
       />}
       {sharedNotice && (
-        <div
-          role="status"
-          style={{
-            position: 'fixed', bottom: 88, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 8, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {sharedNotice}
-        </div>
+        <Toast>{sharedNotice}</Toast>
       )}
     </div>
   )

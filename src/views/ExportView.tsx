@@ -14,6 +14,7 @@
  * - snackbar: themes.ts 未导出 inverse 系 token, 以 on-surface/surface 近似 (审计#4 允许并注明)。
  */
 
+import { Toast } from '../components/Toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -267,21 +268,9 @@ export function ExportView({ onBack }: { onBack: () => void }) {
           </>
         )}
       </div>
-
-      {/* M3 snackbar 等价 — inverse token 未导出, on-surface/surface 近似, 4s 自动消失 */}
+      {/* M3 snackbar 等价, 4s 自动消失 */}
       {notice && (
-        <div
-          role="status"
-          style={{
-            position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 4, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {notice}
-        </div>
+        <Toast>{notice}</Toast>
       )}
 
       {icsOverlay && (
@@ -404,19 +393,7 @@ export function ShareScheduleSheetView({
         />
       </div>
       {notice && (
-        <div
-          role="status"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 4, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {notice}
-        </div>
+        <Toast>{notice}</Toast>
       )}
     </div>
   )

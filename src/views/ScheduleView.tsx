@@ -8,6 +8,7 @@
  * 节假日/周末灰显 (HolidayManager.shouldGrey web 同构: 网络源 + localStorage 磁盘缓存)。
  */
 
+import { Toast } from '../components/Toast'
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { lazyPage, PageSuspense } from '../startup/lazyPage'
 import { preparePageTranslations } from '../i18n'
@@ -799,18 +800,7 @@ function ScheduleContent({
 
       {/* 撤回/重做失败 toast — Android SnackbarHost 底部居中同位 */}
       {toastMsg !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {toastMsg}
-        </div>
+        <Toast>{toastMsg}</Toast>
       )}
     </div>
   )

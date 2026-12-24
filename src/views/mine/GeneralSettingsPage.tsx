@@ -3,6 +3,7 @@
  * 通用设置保留语言、性能和编辑；完整备份使用独立页面。语言浮层退出后才切换语言。
  */
 
+import { Toast } from '../../components/Toast'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
@@ -183,18 +184,7 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
       )}
 
       {toast !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {toast}
-        </div>
+        <Toast>{toast}</Toast>
       )}
     </SettingsScaffold>
   )
