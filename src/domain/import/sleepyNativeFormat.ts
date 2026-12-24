@@ -1,8 +1,8 @@
 /**
- * sleepy-v1 原生格式 — 纯函数层 (规范 §2/§3/§5/§6.1/§8.1-3)。
+ * sleepy-v1 原生格式 — 纯函数层。规范: lingion/sleepy 仓库 docs/sleepy-v1.md。
  * 移植蓝本: sleepy/app/src/main/java/com/lingion/sleepy/data/parser/SleepyNativeFormat.kt (279 行, 1:1)
  *
- * 行式竖线分列: magic 行 `#sleepy-v1` + T(表)/N(作息)/Nd(预设)/C(课程, 恒10列+可选第11列别名)/z(校验) 行。
+ * 行式竖线分列: magic 行 `#sleepy-v1` + T(表)/N(作息)/Nd(预设)/C(课程, 恒10列+可选第11列别名、第12列单次日期)/z(校验) 行。
  */
 import { parseNodes } from '../timeTable'
 
