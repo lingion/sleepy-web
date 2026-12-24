@@ -19,3 +19,8 @@ it('all occupied nodes must exist, own-time courses do not need nominal slots', 
   expect(firstMissingCourseNode([{ ...c, step: 3 }], times)).toBe(3)
   expect(firstMissingCourseNode([{ ...c, startNode: 13, ownTime: true }], times)).toBeNull()
 })
+it('custom week sets that never meet do not conflict', () => {
+  const custom = (selectedWeeks: string) => ({ ...c, type: 3, selectedWeeks })
+  expect(coursesConflict(custom('1,3'), custom('2,4'))).toBe(false)
+  expect(coursesConflict(custom('1,3'), custom('3,5'))).toBe(true)
+})
