@@ -50,7 +50,7 @@ interface PrefsFieldMap {
 }
 
 const PrefsFieldMap: PrefsFieldMap[] = [
-  { field: 'uiStyle', key: 'dock_theme', type: 'STRING' },
+  { field: 'uiStyle', key: 'ui_style', type: 'STRING' },
   { field: 'courseColorMode', key: 'course_color_mode', type: 'INT' },
   { field: 'courseColorSeedHue', key: 'course_color_seed_hue', type: 'FLOAT' },
   { field: 'themeMode', key: 'theme_mode', type: 'STRING' },
@@ -210,6 +210,11 @@ async function encodePrefsFilesAsync(): Promise<PrefsFileSnapshot> {
   const prefs = await loadPrefs()
   for (const m of PrefsFieldMap) {
     const raw = (prefs as unknown as Record<string, unknown>)[m.field]
+    // 「日历不提醒」在本机是 null, 按安卓的 -1 哨兵写出, 不能当缺键丢掉
+    if (raw === null && m.field === 'calendarReminderMinutes') {
+      entries[m.key] = { type: 'INT', number: -1 }
+      continue
+    }
     if (raw === undefined || raw === null) continue
     if (m.nonTrivial && !m.nonTrivial(raw)) continue
     entries[m.key] = coerceValue(m.type, raw)
@@ -277,6 +282,9 @@ export async function applyPrefsFiles(
     for (const [key, value] of Object.entries(main.entries)) {
       applyEntry(nextRec, key, value)
     }
+    // dock_theme 是旧键 (旧版网页备份与手机旧数据), 仅当包里没有 ui_style 时采用
+    const legacyStyle = main.entries['dock_theme']
+    if (legacyStyle && !main.entries['ui_style']) applyEntry(nextRec, 'ui_style', legacyStyle)
     await savePrefs(nextRec as unknown as Prefs)
     // 提醒/节假日/主题键: 先按 overwrite 清旧, 再逐键写
     if (overwrite) {
@@ -311,7 +319,10 @@ function unCoerceValue(m: PrefsFieldMap, v: PrefValue): unknown {
   switch (v.type) {
     case 'BOOL': return v.bool ?? false
     case 'INT':
-    case 'LONG': return v.number ?? 0
+    case 'LONG': {
+      const n = v.number ?? 0
+      return m.field === 'calendarReminderMinutes' && n < 0 ? null : n
+    }
     case 'FLOAT': return v.float ?? v.number ?? 0
     case 'STRING': {
       if (m.key === 'visible_days') {
