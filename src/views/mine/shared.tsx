@@ -16,6 +16,11 @@ import {haptic} from '../../components/glass/physics'
 const EXPAND_MS = 330
 const EXPAND_EASE = 'cubic-bezier(0.2, 0, 0, 1)'
 
+/** 行内错误提示 — 错误色 + role="alert" */
+export function InlineError({ children }: { children: ReactNode }) {
+  return <p role="alert" className="m3-body-medium" style={{ color: 'var(--md-error)', margin: 0 }}>{children}</p>
+}
+
 /** AnimatedVisibility(expandVertically + fadeIn / shrinkVertically + fadeOut): 退场动画结束后才卸载内容 */
 export function ExpandVisibility({ visible, children }: { visible: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)

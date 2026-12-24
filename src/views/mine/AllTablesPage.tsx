@@ -19,7 +19,7 @@ import { AlertDialog } from '../../components/AlertDialog'
 import { Toast } from '../../components/Toast'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import type { Table } from '../../data/types'
-import { SettingsScaffold } from './shared'
+import { SettingsScaffold, InlineError } from './shared'
 import { FilledTextField } from '../../components/FilledTextField'
 
 
@@ -68,7 +68,7 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
         void duplicateTable(copying.id, copyName).then(() => setCopying(null)).catch(() => setCopyError(t('save_failed', '保存失败，请重试')))
       }} />}>
         <FilledTextField label={t('table_name', '课表名称')} value={copyName} autoFocus onChange={setCopyName} />
-        {copyError && <p role="alert">{copyError}</p>}
+        {copyError && <InlineError>{copyError}</InlineError>}
       </AlertDialog>}
       <div style={{ height: 4 }} />
       {tables.map((tb: Table) => {

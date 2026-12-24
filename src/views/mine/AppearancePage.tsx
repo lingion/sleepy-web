@@ -12,7 +12,7 @@ import { deriveCustomScheme } from '../../theme/customSchemeDeriver'
 import { CUSTOM_KEY_PREFIX, getAllThemes, type CustomTheme } from '../../data/customThemeStore'
 import { IconAdd, IconAutoAwesome, IconEdit } from '../../components/icons'
 import type { Prefs } from '../../data/types'
-import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey, EntryRow } from './shared'
+import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey, EntryRow, InlineError } from './shared'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import { FlatCard, SliderRow } from './shared'
 import { refreshCourseHues } from '../../data/courseHueStore'
@@ -116,8 +116,8 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       <FlatCard title={t('settings_nav_style')} options={[t('settings_nav_style_docked'), t('settings_nav_style_floating')]} selectedKey={prefs.navDock ? 1 : 0} onSelect={(i) => void update({ navDock: i === 1 })} />
       <SectionHeader title={t('appearance_section_dock_theme', '界面风格')} />
       <SegmentedSwitcher options={[t('dock_theme_classic', 'Material Design'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
-      {styleError && <div role="alert">
-        <p>{t('read_failed', { v1: styleError })}</p>
+      {styleError && <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+        <InlineError>{t('read_failed', { v1: styleError })}</InlineError>
         <button type="button" className="m3-button-tonal" onClick={() => selectStyle('liquid_glass')}>{t('update_retry')}</button>
       </div>}
       <SectionHeader title={t('appearance_section_course_color', '课程配色')} />

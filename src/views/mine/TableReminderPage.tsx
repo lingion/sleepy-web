@@ -5,7 +5,7 @@ import { db } from '../../data/db'
 import { setTableReminderEnabled } from '../../data/repository'
 import { resolveReminderTableScope } from '../../domain/reminders/tableScope'
 import { useReminderStore } from '../../state/reminderStore'
-import { SettingsScaffold, ToggleRow } from './shared'
+import { InlineError, SettingsScaffold, ToggleRow } from './shared'
 
 /** 提醒课表开关列表: 提醒页内的折叠卡与直达子页共用; embedded = 已在卡片内, 行不再自带底色 */
 export function TableReminderContent({ embedded = false }: { embedded?: boolean }) {
@@ -17,6 +17,7 @@ export function TableReminderContent({ embedded = false }: { embedded?: boolean 
   async function toggle(id: number, enabled: boolean) {
     if (pending.includes(id)) return
     setPending(rows => [...rows, id])
+    setError('')
     try { await setTableReminderEnabled(id, enabled) }
     catch { setError(t('table_reminder_save_failed')) }
     finally { setPending(rows => rows.filter(row => row !== id)) }
@@ -27,7 +28,7 @@ export function TableReminderContent({ embedded = false }: { embedded?: boolean 
     {resolveReminderTableScope(tables ?? []).map(table => <div key={table.id} style={{ padding: embedded ? 0 : '0 16px', borderRadius: 16, background: embedded ? 'transparent' : 'var(--md-surface-container)', opacity: pending.includes(table.id) ? .6 : 1, pointerEvents: pending.includes(table.id) ? 'none' : undefined }} aria-busy={pending.includes(table.id)}>
       <ToggleRow label={table.name} checked={table.reminderEnabled !== 0} onChange={enabled => void toggle(table.id, enabled)} />
     </div>)}
-    {error && <p role="alert">{error}</p>}
+    {error && <InlineError>{error}</InlineError>}
   </>
 }
 
