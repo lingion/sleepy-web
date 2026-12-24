@@ -9,7 +9,7 @@ import {
 /**
  * sleepy-v1 解析器 — Kotlin SleepyNativeParser.kt 1:1 移植 (规范 §3/§4/§5/§7)
  *
- * 三态处置: 空=默认(不上报) · 形状合法但越界=钳制+上报 · 形状非法=整行丢弃+上报。
+ * 三态处置: 空=默认(不上报; C 行星期/节次为空另加 warning) · 形状合法但越界=钳制+上报 · 形状非法=整行丢弃+上报。
  * 上报双通道: droppedLines(行级) + warnings(表级)。
  * groupId 分区: 非空 token 按分区; 空 token 按归一化课名; UUID.nameUUIDFromBytes 语义
  * (MD5-based v3) 保证与 Android 端逐字节一致 — §3.4 契约一跨端兼容。
@@ -207,7 +207,7 @@ export function parseSleepyV1(
     } else if (prefix === 'C') {
       seenCourseLines = true
       seenExactLines.add(line)
-      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens)
+      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, warnings, tokens)
     } else {
       // 未知行类型(v2 信号)或无前缀垃圾 → dropped(诚实上报)
       dropped.push(shorten(line))
@@ -492,6 +492,7 @@ function parseCourseLine(
   tableName: string,
   courses: ParsedCourseV1[],
   dropped: string[],
+  warnings: string[],
   tokens: string[],
 ): void {
   void tableName
@@ -655,6 +656,13 @@ function parseCourseLine(
     startTime,
     endTime,
   })
+  if (dayRaw === '' && spanRaw === '') {
+    warnings.push(`课程「${name}」没有写星期和节次，已放到周一第 1 节，请核对`)
+  } else if (dayRaw === '') {
+    warnings.push(`课程「${name}」没有写星期，已放到周一，请核对`)
+  } else if (spanRaw === '') {
+    warnings.push(`课程「${name}」没有写节次，已放到第 1 节，请核对`)
+  }
   // token 临时通道 — 与 courses 下标对齐
   tokens.push(token)
 }
