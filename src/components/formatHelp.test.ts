@@ -4,7 +4,7 @@
  * 锁两件事:
  *  1) 六种格式的 i18n 键在 6 语言资源里全部真实存在 (spec 必须是非空数组) —
  *     防止"弹窗开了但某语言一片空白"。
- *  2) \n / \t / XML 实体三条解码路径与 Android 逐字符一致 (展示 ≠ 复制, 是有意为之)。
+ *  2) 提示词与纯文本示例在资源里就是最终文字, 且其中的示例能被真实解析器完整导入。
  */
 
 import { describe, it, expect } from 'vitest'
@@ -13,11 +13,11 @@ import {
   FORMAT_KEYS,
   IMPORT_FORMATS,
   decodeExampleBlock,
-  decodePromptForClipboard,
-  decodePromptForDisplay,
+  exampleText,
   hasAiPromptSection,
   toSpecItems,
 } from './formatHelp'
+import { parseSchedule } from '../domain/import/scheduleParser'
 
 function table(lang: Lang): Record<string, unknown> {
   return resources[lang].translation as Record<string, unknown>
@@ -79,17 +79,30 @@ describe('解码路径 — Android ImportSheet.kt 逐字符基准', () => {
     expect(decodeExampleBlock(once)).toBe(once)
   })
 
-  it('Prompt 展示: 只还原 \\n, 保留字面 \\t (Prompt 正文讲的是两字符转义)', () => {
-    expect(decodePromptForDisplay('x\\ny\\tz')).toBe('x\ny\\tz')
+  it('纯文本示例不做解码, 其他格式仍还原', () => {
+    expect(exampleText('PLAIN', 'a\\nb\nc')).toBe('a\\nb\nc')
+    expect(exampleText('CSV', 'a\\nb')).toBe('a\nb')
+  })
+})
+
+describe('sleepy-v1 文案 — 资源即最终文字', () => {
+  it.each(SUPPORTED_LANGS)('%s: 纯文本示例可完整导入', (lang) => {
+    const example = exampleText('PLAIN', table(lang)[FORMAT_KEYS.PLAIN.example] as string)
+    const parsed = parseSchedule(example, 1)
+    if (!parsed.ok) throw parsed.error
+    expect(parsed.value.courses).toHaveLength(6)
+    expect(parsed.value.droppedLines).toEqual([])
+    expect(parsed.value.warnings).toEqual([])
   })
 
-  it('Prompt 复制: \\n + \\t + XML 实体全还原', () => {
-    expect(decodePromptForClipboard('x\\ny\\tz &lt;b&gt; &amp;amp;')).toBe('x\ny\tz <b> &amp;')
+  it.each(SUPPORTED_LANGS)('%s: 纯文本识别要求共 10 条', (lang) => {
+    expect(toSpecItems(table(lang)[FORMAT_KEYS.PLAIN.spec])).toHaveLength(10)
   })
 
-  it('Prompt 复制: &amp;amp; 必须最后解码, 否则 &amp;lt; 被二次还原成 <', () => {
-    // 资源里存的是 &amp;lt; — 期望结果是字面 &lt;, 不是 <
-    expect(decodePromptForClipboard('含 &amp;lt; 字符')).toBe('含 &lt; 字符')
+  it.each(['en', 'en-GB'] as const)('%s: 识别要求与示例除周次代码外不含中文', (lang) => {
+    const tr = table(lang)
+    const text = [...toSpecItems(tr[FORMAT_KEYS.PLAIN.spec]), tr[FORMAT_KEYS.PLAIN.example]].join('\n')
+    expect(text.replace(/[单双定]/g, '')).not.toMatch(/[\u4e00-\u9fff]/)
   })
 })
 
