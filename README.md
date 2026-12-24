@@ -82,9 +82,9 @@ Sleepy Web 适合以下场景：
 
 ### 教务解析
 
-Web 当前包含 Android 主项目中已经移植到浏览器的协议族和单校解析器。完整注册表以 [`src/domain/jw/parserRegistry.ts`](src/domain/jw/parserRegistry.ts) 为准；协议适配持续以 Android 主项目为事实来源。
+Web 版目前只提供学校目录: 在导入页可以查找学校, 选中后会提示网页端不支持教务导入。请在 Sleepy Android 中完成教务导入, 导出 `.sleepy` 后在 Web 端打开。
 
-浏览器直接抓取教务系统会受到 CORS、登录流程、验证码和 WebView 能力限制。需要跨域抓取时，项目提供独立的 `worker/` CORS 中转 Worker，但它不是公开课表部署的必需组件，也不应存放用户账号或密码。
+浏览器受 CORS、登录流程、验证码和 WebView 能力限制, 无法代替应用完成教务抓取。仓库里的 `worker/` 只转发 WakeUp 分享口令请求, 不转发教务系统。`src/domain/jw/` 下保留着从 Android 移植的解析器代码, 网页界面没有使用入口。
 
 ## 从 Android 导出并查看
 
@@ -329,7 +329,7 @@ sleepy-web/
 │   ├── publicAccess.ts         # 自部署访问闸门
 │   └── publicSchedule.ts       # 构建期课表加载
 ├── site/                       # Cloudflare Workers 静态资产配置
-├── worker/                     # 教务跨域中转 Worker
+├── worker/                     # WakeUp 分享口令中转 Worker
 ├── vercel.json                 # Vercel SPA 回退
 ├── .env.public.example         # 自部署环境变量模板
 └── package.json
@@ -348,7 +348,6 @@ sleepy-web/
 - 多课表、作息表和相关编辑流程 (编辑页跳转点击时段 + 空组防呆 ref #144)
 - 假期调休显示 (改写屏蔽目标列原课 ref #145; 自定义补班日豁免灰显 ref #139)
 - 每张课表独立提醒开关 (ref #143, 备份编解码含该列且旧包导入默认开)
-- 已移植的教务解析器
 - 仓库根 `sponsor.md` 赞助页 (ref #140, 与安卓 235a588b 同形: 纯文档, 无应用内入口)
 - 课程分享文本切换为 sleepy-v1 格式 (ref #180, `exportSleepyV1ShareText`; WakeUp 分享文本导出仅保留于往返兼容测试, 非分享面板默认路径)
 - 长课间留白 (ref #183; Web 侧实现为午间断点后追加固定间距 `mealGapExtra`, 非安卓悬浮薄带形态, 功能目标一致但 UI 呈现不同)
@@ -374,7 +373,7 @@ sleepy-web/
 
 ## 隐私
 
-普通 Web 模式的课程数据保存在当前浏览器的 IndexedDB 中，不默认上传到 Sleepy 服务。教务直连是否请求第三方站点取决于用户主动使用的导入功能。
+普通 Web 模式的课程数据保存在当前浏览器的 IndexedDB 中，不默认上传到 Sleepy 服务。网页端不连接教务系统; 使用 WakeUp 分享口令导入时, 请求经中转服务发往 WakeUp。
 
 自部署模式的静态课表会随部署产物发布到用户自己的托管平台。部署者应自行负责：
 

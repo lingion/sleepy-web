@@ -9,7 +9,7 @@ Baseline: main branch at commit ccf99af (2026-12-05), package.json version 1.0.6
 - Views: grid (weekday x period, conflict stacking, week switching, period header styles, adaptive row height, evening auto-collapse, pinch and Ctrl/Cmd+wheel zoom with persisted row height), week view (7-day summary, two-column balanced layout, hide empty days), Today view (optional nearest-busy-day fallback).
 - Multiple timetables with start date, max weeks and period schedule; manual add/edit of courses (weeks, odd/even weeks, periods, teacher, room, notes, alias, color); conflict layouts stack / fold / rail; holidays and make-up days; per-table reminder switch; dark mode, theme presets, custom themes, multiple languages.
 - Import (always preview before writing, never silently overwrite): sleepy-v1 (.sleepy, courses and period schedules), WakeUp share text, WakeUp JSON, ICS, CSV with header, HTML tables, plain text.
-- Academic-affairs (jw) parsers ported from Android; the registry is src/domain/jw/parserRegistry.ts. Browser fetching is limited by CORS, login flows and captchas; an optional worker/ CORS relay exists and must never store credentials.
+- No academic-affairs (jw) import on Web: only the school directory is offered, and picking a school shows an unsupported notice. Import in the Android app and open the exported .sleepy file. The optional worker/ relay only forwards WakeUp share-code requests.
 - Course share text uses sleepy-v1 format.
 - Temporary encrypted web preview share links (sleepy-share-v1): raw DEFLATE + AES-128-GCM + Base64URL carried in the URL fragment (#share=<token>). The preview lives in memory only and writes nothing to the visitor's database until they choose "save to my timetables". Links can be generated from the export/share dialog. The key is public, so this only avoids plaintext in the link; it is not access control.
 - Course group color: one tap restores the default automatic color (applied with the course save; discarded if you leave without saving).
@@ -21,7 +21,7 @@ Home screen widgets, AlarmManager exact reminders, BootReceiver, foreground serv
 
 ## Privacy
 
-Data stays in the current browser's IndexedDB and is not uploaded by default; data is isolated per domain, browser and private window. jw import contacts school sites only when you use it. WebDAV backup sends data only to the server you configure. Never put jw accounts, passwords, cookies or tokens in issues, logs or builds.
+Data stays in the current browser's IndexedDB and is not uploaded by default; data is isolated per domain, browser and private window. The Web app never contacts school sites; WakeUp share-code import goes through the relay to WakeUp. WebDAV backup sends data only to the server you configure. Never put jw accounts, passwords, cookies or tokens in issues, logs or builds.
 
 ## Develop
 
