@@ -5,9 +5,10 @@ import { SettingsScaffold } from './shared'
 import { AlertDialog } from '../../components/AlertDialog'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { appAssetUrl } from '../../appAssetUrl'
+import { IconAdd } from '../../components/icons'
 export function WidgetManagementPage({ onBack, onOpenGallery }: { onBack: () => void; onOpenGallery: () => void }) {
   const { t } = useTranslation()
-  return <SettingsScaffold title={t('widget_manage_title')} onBack={onBack} actions={<button data-glass-role="regular" data-glass-icon="true" className="m3-icon-button" aria-label={t('widget_gallery_title')} onClick={onOpenGallery}>＋</button>}>
+  return <SettingsScaffold title={t('widget_manage_title')} onBack={onBack} actions={<button data-glass-role="regular" data-glass-icon="true" className="m3-icon-button" aria-label={t('widget_gallery_title')} onClick={onOpenGallery}><IconAdd size={24} /></button>}>
     <p>{t('web_widget_native_hint')}</p>
     <button data-glass-plain className="m3-button-tonal" onClick={onOpenGallery}>{t('widget_gallery_title')}</button>
   </SettingsScaffold>
