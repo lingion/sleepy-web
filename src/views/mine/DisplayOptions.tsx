@@ -30,7 +30,6 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
         {toggle('nearestBusyDaySchedule', 'settings_nearest_busy_day_scope_schedule')}
         {toggle('nearestBusyDayToday', 'settings_nearest_busy_day_scope_today')}
         {toggle('nearestBusyDayWidgetToday', 'settings_nearest_busy_day_scope_widget_today')}
-        {toggle('nearestBusyDayWidgetTwoDay', 'settings_nearest_busy_day_scope_widget_twoday')}
         {toggle('nearestBusyDayWidgetWeekGrid', 'settings_nearest_busy_day_scope_widget_weekgrid', 'settings_nearest_busy_day_scope_widget_weekgrid_sub')}
         {toggle('nearestBusyDayWidgetWeekList', 'settings_nearest_busy_day_scope_widget_weeklist')}
       </>}
