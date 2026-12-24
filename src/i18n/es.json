@@ -1295,5 +1295,18 @@
   "course_weeks_selected_count": "{{v1}} semanas seleccionadas",
   "meal_lunch": "Almuerzo",
   "meal_dinner": "Cena",
-  "public_readonly": "Compartido de solo lectura"
+  "public_readonly": "Compartido de solo lectura",
+  "occurrence_start_node": "Primer periodo",
+  "occurrence_room": "Aula o lugar",
+  "occurrence_custom_time_switch": "Hora personalizada",
+  "occurrence_cancel_add": "Cancelar",
+  "occurrence_span": "Semana %1$s, %2$s, periodos %3$s–%4$s",
+  "occurrence_periods": "Periodos %1$s–%2$s",
+  "occurrence_delete_message": "%1$s\n%2$s: solo se eliminará esta clase.",
+  "occurrence_delete_failed": "No se pudo eliminar",
+  "occurrence_open_failed": "No se pudo abrir",
+  "occurrence_week_hint": "Semana %1$s: arrastra al borde para cambiar de semana",
+  "occurrence_quick_add_confirm": "Añadir clase en los periodos elegidos",
+  "occurrence_range_start": "inicio",
+  "occurrence_range_end": "fin"
 }

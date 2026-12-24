@@ -1295,5 +1295,18 @@
   "course_weeks_selected_count": "已选 {{v1}} 周",
   "meal_lunch": "午餐",
   "meal_dinner": "晚餐",
-  "public_readonly": "只读分享"
+  "public_readonly": "只读分享",
+  "occurrence_start_node": "开始节次",
+  "occurrence_room": "教室或地点",
+  "occurrence_custom_time_switch": "自定义时间",
+  "occurrence_cancel_add": "取消添加",
+  "occurrence_span": "第 %1$s 周，%2$s，第 %3$s–%4$s 节",
+  "occurrence_periods": "第 %1$s–%2$s 节",
+  "occurrence_delete_message": "%1$s\n%2$s，仅删除这一次。",
+  "occurrence_delete_failed": "删除失败",
+  "occurrence_open_failed": "打开失败",
+  "occurrence_week_hint": "第 %1$s 周，拖到左右边缘可跨周",
+  "occurrence_quick_add_confirm": "添加选中时段课程",
+  "occurrence_range_start": "开始",
+  "occurrence_range_end": "结束"
 }

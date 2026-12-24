@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { haptic } from './glass/physics'
 import {useGlassLens} from './glass/useGlassLens'
+import { tr } from '../i18n/tr'
 import './IntRangeSlider.css'
 
 /** Two independent ghost handles: moving one endpoint never moves the other. */
@@ -55,7 +56,7 @@ export function IntRangeSlider({ label, min = 1, max, start, end, initialStart, 
       </span>}
       <span className="int-range-fill" style={{ left: percent(start), right: percent(max - end + min) }} />
       {(['start', 'end'] as const).map((endpoint) => <span ref={endpoint==='start'?startThumb:endThumb} key={endpoint} role="slider" tabIndex={0} data-endpoint={endpoint}
-        aria-label={`${label} ${endpoint === 'start' ? '开始' : '结束'}`} aria-valuemin={endpoint === 'end' ? start : min} aria-valuemax={endpoint === 'start' ? end : max} aria-valuenow={endpoint === 'start' ? start : end}
+        aria-label={`${label} ${endpoint === 'start' ? tr('occurrence_range_start', '开始') : tr('occurrence_range_end', '结束')}`} aria-valuemin={endpoint === 'end' ? start : min} aria-valuemax={endpoint === 'start' ? end : max} aria-valuenow={endpoint === 'start' ? start : end}
         onKeyDown={(e) => key(e, endpoint)} className="int-range-thumb" style={{ left: percent(endpoint === 'start' ? start : end) }}>
         <span>{endpoint === 'start' ? start : end}</span>
       </span>)}

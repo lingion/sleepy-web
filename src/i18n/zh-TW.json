@@ -1295,5 +1295,18 @@
   "course_weeks_selected_count": "已選 {{v1}} 週",
   "meal_lunch": "午餐",
   "meal_dinner": "晚餐",
-  "public_readonly": "唯讀分享"
+  "public_readonly": "唯讀分享",
+  "occurrence_start_node": "開始節次",
+  "occurrence_room": "教室或地點",
+  "occurrence_custom_time_switch": "自訂時間",
+  "occurrence_cancel_add": "取消新增",
+  "occurrence_span": "第 %1$s 週，%2$s，第 %3$s–%4$s 節",
+  "occurrence_periods": "第 %1$s–%2$s 節",
+  "occurrence_delete_message": "%1$s\n%2$s，僅刪除這一次。",
+  "occurrence_delete_failed": "刪除失敗",
+  "occurrence_open_failed": "開啟失敗",
+  "occurrence_week_hint": "第 %1$s 週，拖到左右邊緣可跨週",
+  "occurrence_quick_add_confirm": "新增所選時段課程",
+  "occurrence_range_start": "開始",
+  "occurrence_range_end": "結束"
 }

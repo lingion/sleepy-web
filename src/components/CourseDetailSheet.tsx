@@ -6,6 +6,7 @@
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tr } from '../i18n/tr'
 import { usePrefsStore } from '../state/prefsStore'
 import { findClusters, chainGroups, conflictClusterKeyOf } from '../domain/conflictLayout'
 import { normalizeNode } from '../data/types'
@@ -16,8 +17,8 @@ export function shortNodeString(c: Course): string {
     return `${c.startTime}-${c.endTime}`
   }
   return c.startNode === c.startNode + c.step - 1
-    ? `第${c.startNode}节`
-    : `第${c.startNode}-${c.startNode + c.step - 1}节`
+    ? tr('section_single', '第{{v1}}节', { v1: c.startNode })
+    : tr('section_node_format', '第{{v1}}-{{v2}}节', { v1: c.startNode, v2: c.startNode + c.step - 1 })
 }
 
 export function CourseDetailSheet({
@@ -177,8 +178,8 @@ export function CourseDetailSheet({
           )}
 
           {(onAdjustOccurrence || onDeleteOccurrence) && <div className="occurrence-inline">
-            {onAdjustOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" onClick={() => onAdjustOccurrence(course)}>调整本次</button>}
-            {onDeleteOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-error-container)" className="occurrence-danger" onClick={() => onDeleteOccurrence(course)}>删除本次</button>}
+            {onAdjustOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" onClick={() => onAdjustOccurrence(course)}>{tr('occurrence_adjust', '调整本次')}</button>}
+            {onDeleteOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-error-container)" className="occurrence-danger" onClick={() => onDeleteOccurrence(course)}>{tr('occurrence_delete', '删除本次')}</button>}
           </div>}
           {onEdit && (
             <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"

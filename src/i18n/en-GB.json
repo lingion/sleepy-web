@@ -1295,5 +1295,18 @@
   "course_weeks_selected_count": "{{v1}} weeks selected",
   "meal_lunch": "Lunch",
   "meal_dinner": "Dinner",
-  "public_readonly": "Read-only share"
+  "public_readonly": "Read-only share",
+  "occurrence_start_node": "First period",
+  "occurrence_room": "Room or location",
+  "occurrence_custom_time_switch": "Custom time",
+  "occurrence_cancel_add": "Cancel adding",
+  "occurrence_span": "Week %1$s, %2$s, periods %3$s–%4$s",
+  "occurrence_periods": "Periods %1$s–%2$s",
+  "occurrence_delete_message": "%1$s\n%2$s: only this class will be deleted.",
+  "occurrence_delete_failed": "Could not delete",
+  "occurrence_open_failed": "Could not open",
+  "occurrence_week_hint": "Week %1$s · drag to either edge to change week",
+  "occurrence_quick_add_confirm": "Add a class in the selected periods",
+  "occurrence_range_start": "start",
+  "occurrence_range_end": "end"
 }

@@ -1295,5 +1295,18 @@
   "course_weeks_selected_count": "{{v1}}週を選択",
   "meal_lunch": "昼食",
   "meal_dinner": "夕食",
-  "public_readonly": "閲覧専用の共有"
+  "public_readonly": "閲覧専用の共有",
+  "occurrence_start_node": "開始時限",
+  "occurrence_room": "教室・場所",
+  "occurrence_custom_time_switch": "時刻を指定",
+  "occurrence_cancel_add": "追加をやめる",
+  "occurrence_span": "第%1$s週・%2$s・%3$s–%4$s限",
+  "occurrence_periods": "%1$s–%2$s限",
+  "occurrence_delete_message": "%1$s\n%2$s：この回のみ削除します。",
+  "occurrence_delete_failed": "削除できませんでした",
+  "occurrence_open_failed": "開けませんでした",
+  "occurrence_week_hint": "第%1$s週・左右の端にドラッグすると週を移動できます",
+  "occurrence_quick_add_confirm": "選択した時限に授業を追加",
+  "occurrence_range_start": "開始",
+  "occurrence_range_end": "終了"
 }
