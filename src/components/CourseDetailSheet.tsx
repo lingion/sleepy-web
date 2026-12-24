@@ -7,6 +7,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { tr } from '../i18n/tr'
+import { courseTimeString } from '../domain/timeTable'
 import { usePrefsStore } from '../state/prefsStore'
 import { findClusters, chainGroups, conflictClusterKeyOf } from '../domain/conflictLayout'
 import { normalizeNode } from '../data/types'
@@ -23,7 +24,6 @@ export function shortNodeString(c: Course): string {
 
 export function CourseDetailSheet({
   course,
-  timeString,
   allCourses,
   timeJson,
   onDismiss,
@@ -33,7 +33,6 @@ export function CourseDetailSheet({
   onDeleteOccurrence,
 }: {
   course: Course
-  timeString?: string
   allCourses: Course[]
   timeJson?: string | null
   onDismiss: () => void
@@ -45,6 +44,10 @@ export function CourseDetailSheet({
 }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
+  // 上课时间由弹层自己按节次表算, 各入口显示一致; 算不出钟点时退回节次
+  const timeString =
+    courseTimeString(course.startNode, course.step, timeJson ?? '', course.ownTime, course.startTime, course.endTime) ??
+    t('course_node_format', { v1: `${course.startNode}-${course.startNode + course.step - 1}` })
   const update = usePrefsStore((s) => s.update)
 
   // course 所在冲突簇 — 带 timeJson 走分钟域, ownTime 先归一化
@@ -119,18 +122,16 @@ export function CourseDetailSheet({
         </div>
 
         <div style={{ padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {timeString && (
-            <span
-              className="m3-label-medium"
-              style={{
-                alignSelf: 'flex-start', background: 'var(--md-secondary-container)',
-                // SleepyTheme.shapes.medium = RoundedCornerShape(12.dp)
-                color: 'var(--md-on-secondary-container)', padding: '6px 12px', borderRadius: 12,
-              }}
-            >
-              {timeString}
-            </span>
-          )}
+          <span
+            className="m3-label-medium"
+            style={{
+              alignSelf: 'flex-start', background: 'var(--md-secondary-container)',
+              // SleepyTheme.shapes.medium = RoundedCornerShape(12.dp)
+              color: 'var(--md-on-secondary-container)', padding: '6px 12px', borderRadius: 12,
+            }}
+          >
+            {timeString}
+          </span>
 
           <DetailRow label={t('course_field_name', '课程')} value={course.courseName || '—'} />
           {course.teacher.trim() !== '' && <DetailRow label={t('course_field_teacher', '老师')} value={course.teacher} />}

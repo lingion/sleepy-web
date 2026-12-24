@@ -237,13 +237,6 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
       {detailCourse && defaultTable && (
         <CourseDetailSheet
           course={detailCourse}
-          timeString={
-            detailCourse.ownTime && detailCourse.startTime && detailCourse.endTime
-              ? `${detailCourse.startTime}-${detailCourse.endTime}`
-              : t('course_node_format', {
-                  v1: `${detailCourse.startNode}-${detailCourse.startNode + detailCourse.step - 1}`,
-                })
-          }
           allCourses={todayCourses}
           timeJson={defaultTable.timeJson}
           onDismiss={() => {back();setDetailCourse(null)}}
