@@ -8,7 +8,7 @@
  * 左课表固定/右 Today·Manage·Mine 的 Master-Detail 双栏。
  */
 
-import { startTransition, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, startTransition, Suspense, useEffect, useRef, useState } from 'react'
 import { lazyPage, PageSuspense } from './startup/lazyPage'
 import { GlassControls } from './components/glass/GlassControls'
 import { GlassNavigation } from './components/glass/GlassNavigation'
@@ -104,6 +104,9 @@ export function App() {
   const tablet = useTabletLayout()
   const stack = useBackStack((s) => s.stack)
   const [initialHash] = useState(() => window.location.hash)
+  // 最近一次被操作的栏。双栏下子页可能从任一栏打开 (左课表的添加课程、右栏的导出…),
+  // 回落单栏时必须保留发起子页的那一栏, 而不是按 tab 猜。
+  const paneOwner = useRef<Tab | null>(null)
   useEffect(() => {
     if (appliedStartTab.current || !prefsLoaded) return
     appliedStartTab.current = true
@@ -208,7 +211,12 @@ export function App() {
       }
       if (popped === 'editTable') void abandonPendingTable()
       const next = tabFromHash(hash)
-      startTransition(() => setTab(next))
+      // 栈里还有子页 = 仍在原视图内; 子页 hash 可能挂在别的 tab 名下 (我的→全部课表 #/管理/…),
+      // 此时按 hash 切 tab 会卸掉当前视图。
+      if (useBackStack.getState().stack.length === 0) {
+        paneOwner.current = null
+        startTransition(() => setTab(next))
+      }
       setAgendaDate(agendaDateFromHash(hash))
     })
   }, [])
@@ -234,6 +242,7 @@ export function App() {
 
   const selectTab = (next: Tab) => {
     if (publicSchedule || next === tab) return
+    paneOwner.current = null
     pushTab(next)
     startTransition(() => setTab(next))
   }
@@ -333,62 +342,21 @@ export function App() {
     )
   }
 
-  // ── 平板横屏 Master-Detail (SleepyNavHost.kt:494-657) ─────────────────
+  // ── 主界面: 单栏与平板横屏 Master-Detail (SleepyNavHost.kt:494-657) 共用一棵树 ──
   // 左 50% = 课表永久固定; 右 50% = Today/Manage/Mine 跟 rail 切;
   // tab=Schedule 时右栏派生 Today (Android「宽屏派生为 Tab.Today」同构)。
-  if (tabletSplit) {
-    const rightTab = (tab === 'schedule' ? 'today' : tab) as 'today' | 'manage' | 'mine'
-    return (
-      <div style={{ display: 'flex', height: '100%', background: 'var(--md-background)' }}>
-        <GlassControls style={uiStyle} />
-        <TabletNavRail
-          current={rightTab}
-          labels={{
-            today: t('tab_today', '今日'),
-            manage: t('tab_manage', '课表管理'),
-            mine: t('tab_mine', '我的'),
-          }}
-          onSelect={selectTab}
-        />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', padding: '12px 16px', gap: 16 }}>
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              borderRadius: 16,
-              background: 'var(--md-surface-container-low)',
-              overflow: 'auto',
-            }}
-          >
-            <Suspense fallback={null}><ScheduleView navExtraBottom={0} readOnly={publicSchedule} /></Suspense>
-          </div>
-          {/* 暗色沟槽 12dp (Android gap Box, 背景=background) */}
-          <div style={{ width: 12, flexShrink: 0, background: 'var(--md-background)' }} />
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              borderRadius: 16,
-              background: 'var(--md-surface-container-low)',
-              overflow: 'auto',
-            }}
-          >
-            <Suspense fallback={null}>
-            {rightTab === 'today' && <TodayView navExtraBottom={0} />}
-            {rightTab === 'manage' && <ManageView navExtraBottom={0} />}
-            {rightTab === 'mine' && <MineView navExtraBottom={0} />}
-            </Suspense>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  // 各视图以 key=视图名挂在同一个 <main> 下, 单双栏切换只改样式: 视图实例不卸载,
+  // 子页的本地状态 (正在填写的表单) 随之保留。
+  const rightTab = (tab === 'schedule' ? 'today' : tab) as 'today' | 'manage' | 'mine'
+  const singleTab = activeStack.length > 0 ? paneOwner.current ?? tab : tab
+  const panes: Tab[] = tabletSplit ? ['schedule', rightTab] : [singleTab]
+  const navExtraBottom = !tabletSplit && !fullOverlay && navDock ? dockExtra : 0
 
   return (
     <div
       style={{
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: tabletSplit ? 'row' : 'column',
         height: '100%',
         position: 'relative',
         background: 'var(--md-background)',
@@ -398,13 +366,42 @@ export function App() {
           2026-10-28 复报定案)。App 内不再渲染 h1,否则文档双 H1;各 tab 内容标题
           维持 m3-title-large div(Android TopAppBar 1:1 对齐不许动)。 */}
       <GlassControls style={uiStyle} />
-      {routeError && <p role="alert">{t('read_failed', { v1: routeError })}</p>}
+      {tabletSplit && <TabletNavRail
+        current={rightTab}
+        labels={{
+          today: t('tab_today', '今日'),
+          manage: t('tab_manage', '课表管理'),
+          mine: t('tab_mine', '我的'),
+        }}
+        onSelect={selectTab}
+      />}
+      {!tabletSplit && routeError && <p role="alert">{t('read_failed', { v1: routeError })}</p>}
       <PageSuspense>
-      <main key={tab} className="app-page-transition" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-        {tab === 'schedule' && <ScheduleView navExtraBottom={!fullOverlay && navDock ? dockExtra : 0} readOnly={publicSchedule} />}
-        {tab === 'today' && <TodayView navExtraBottom={!fullOverlay && navDock ? dockExtra : 0} />}
-        {tab === 'manage' && <ManageView navExtraBottom={!fullOverlay && navDock ? dockExtra : 0} />}
-        {tab === 'mine' && <MineView navExtraBottom={!fullOverlay && navDock ? dockExtra : 0} />}
+      <main
+        style={tabletSplit
+          ? { flex: 1, minWidth: 0, display: 'flex', padding: '12px 16px', gap: 16 }
+          : { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+      >
+        {panes.map((view, index) => (
+          <Fragment key={view}>
+            {/* 暗色沟槽 12dp (Android gap Box, 背景=background) */}
+            {index > 0 && <div style={{ width: 12, flexShrink: 0, background: 'var(--md-background)' }} />}
+            <div
+              className={tabletSplit ? undefined : 'app-page-transition'}
+              style={tabletSplit
+                ? { flex: 1, minWidth: 0, borderRadius: 16, background: 'var(--md-surface-container-low)', overflow: 'auto' }
+                : { flex: 1, minHeight: 0, overflow: 'auto' }}
+              onPointerDownCapture={() => { paneOwner.current = view }}
+              onClickCapture={() => { paneOwner.current = view }}
+              onKeyDownCapture={() => { paneOwner.current = view }}
+            >
+              {view === 'schedule' && <ScheduleView navExtraBottom={navExtraBottom} readOnly={publicSchedule} />}
+              {view === 'today' && <TodayView navExtraBottom={navExtraBottom} />}
+              {view === 'manage' && <ManageView navExtraBottom={navExtraBottom} />}
+              {view === 'mine' && <MineView navExtraBottom={navExtraBottom} />}
+            </div>
+          </Fragment>
+        ))}
       {publicSchedule && (
         <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 950, padding: '6px 10px', borderRadius: 999, background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)' }}>
           <span className="m3-label-small">只读分享</span>
@@ -413,7 +410,7 @@ export function App() {
       </main>
       </PageSuspense>
       {/* 局部弹层保留主页面和底栏；完整子页才离开底栏目的地。 */}
-      {!publicSchedule && !fullOverlay && <GlassNavigation
+      {!publicSchedule && !fullOverlay && !tabletSplit && <GlassNavigation
         ref={dockNavRef} items={items.map(([key, label]) => ({ key, label, icon: TAB_ICONS[key] }))}
         current={tab} dock={navDock} onSelect={(key) => selectTab(key as Tab)}
       />}
