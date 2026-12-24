@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { IconAdd, IconArrowBack, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
-import { FormatDetailDialog } from '../components/FormatDetailDialog'
-import { FORMAT_KEYS, IMPORT_FORMATS, type ImportFormat } from '../components/formatHelp'
+import { IconAdd, IconArrowBack, IconAutoAwesome, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
+import { FormatDetailDialog, writeClipboard } from '../components/FormatDetailDialog'
+import { Toast } from '../components/Toast'
+import { FORMAT_KEYS, IMPORT_FORMATS, decodePromptForClipboard, type ImportFormat } from '../components/formatHelp'
 import { db } from '../data/db'
 import { getTable, getCourses } from '../data/repository'
 import { parseSchedule, type ParseResult, type ParsedCourse } from '../domain/import/scheduleParser'
@@ -34,10 +35,12 @@ interface ImportPreview {
   multiLocationWarnings: string[]
 }
 
-export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTableId = 0, addingCourses = false }: {
+export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImport, targetTableId = 0, addingCourses = false }: {
   onDone: () => void
   onBack?: () => void
   onManualAdd?: () => void
+  /** 新建模式下的「新建空白课表」 */
+  onCreateBlank?: () => void
   onJwImport?: () => void
   targetTableId?: number
   addingCourses?: boolean
@@ -69,6 +72,23 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
   const [confirmedSmartJson, setConfirmedSmartJson] = useState('')
   const [binding, setBinding] = useState<number | null>(null)
   const [purePeriodName, setPurePeriodName] = useState<string | null>(null)
+
+  const [notice, setNotice] = useState('')
+  const noticeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
+
+  async function copyAiPrompt() {
+    let message: string
+    try {
+      await writeClipboard(decodePromptForClipboard(t('ai_prompt_text')))
+      message = t('import_ai_copied')
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error)
+    }
+    setNotice(message)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 6000)
+  }
 
   async function stagePreview(result: ParseResult) {
     const id = addingCourses ? targetTableId : 0
@@ -209,8 +229,19 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         </div>
       )}
 
+      {/* AI 截图转换: 复制提示词, 把 AI 的回复粘贴到上方「粘贴课表文本」(ImportSheet.kt 同位) */}
+      <ImportMethodRow
+        icon={IconAutoAwesome}
+        label={t('import_ai_title')}
+        subtitle={t('import_ai_subtitle')}
+        onClick={() => { void copyAiPrompt() }}
+        disabled={!canImport}
+      />
+
       {/* Android ImportSheet.kt:402: 手动入口固定在粘贴文本之后、文件导入之前。 */}
-      {addingCourses && onManualAdd && <ImportMethodRow icon={IconAdd} label={t('add_course_manual')} onClick={onManualAdd} disabled={!canImport} />}
+      {addingCourses
+        ? onManualAdd && <ImportMethodRow icon={IconAdd} label={t('add_course_manual')} onClick={onManualAdd} disabled={!canImport} />
+        : onCreateBlank && <ImportMethodRow icon={IconAdd} label={t('manage_create_blank_table')} onClick={onCreateBlank} disabled={!canImport} />}
 
       {/* 行 3：从文件导入 — ImportSheet.kt:290-297 (触发系统选择器) */}
       <ImportMethodRow
@@ -362,6 +393,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         onTableNameChange={setConfirmedTableName} onStartDateChange={setConfirmedStartDate} onTimeJsonChange={setConfirmedTimeJson}
         onDismiss={() => { if (!isLoading) setPendingMode(null) }}
         onConfirm={() => { void applyPreview(preview,'ImportAsNew') }} />}
+      {notice !== '' && <Toast>{notice}</Toast>}
 
     </div>
   )
@@ -721,12 +753,14 @@ function GhostBtn({ label, onClick }: { label: string; onClick: () => void }) {
 function ImportMethodRow({
   icon: Icon,
   label,
+  subtitle,
   trailing: Trailing,
   onClick,
   disabled = false,
 }: {
   icon: IconComponent
   label: string
+  subtitle?: string
   trailing?: IconComponent
   disabled?: boolean
   onClick: () => void
@@ -756,6 +790,9 @@ function ImportMethodRow({
         style={{ flex: 1, marginLeft: 14, fontWeight: 500, color: 'var(--md-on-surface)' }}
       >
         {label}
+        {subtitle && (
+          <span className="m3-body-small" style={{ display: 'block', fontWeight: 400, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+        )}
       </span>
       {Trailing && (
         <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>

@@ -25,7 +25,7 @@ export type { ImportFormat } from './formatHelp'
 const COPIED_RESET_MS = 2000
 
 /** 剪贴板写入 — navigator.clipboard 在非安全上下文缺失时退回 execCommand */
-async function writeClipboard(text: string): Promise<void> {
+export async function writeClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
     return

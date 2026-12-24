@@ -418,6 +418,9 @@ function ScheduleContent({
   if (importing) {
     return <ImportView addingCourses={importTargetId !== null} targetTableId={importTargetId ?? 0}
       onManualAdd={() => open('addCourse', () => { setQuickAdd(null); setAdding(true) })}
+      onCreateBlank={() => {
+        void beginNewTable().then((id) => { useBackStack.getState().replace('editTable'); startTransition(() => { setImporting(false); setEditingTableId(id) }) })
+      }}
       onDone={() => { leave(); setImporting(false) }} />
   }
 
