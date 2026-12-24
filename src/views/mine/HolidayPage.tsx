@@ -1,7 +1,7 @@
 /**
  * HolidayPage — HolidaySettingsScreen.kt 1:1。
  * 卡序: 年份 → 数据源(刷新/失败) → 三开关 → 调休说明(卡内课表切换) → 灰显样式 →
- * [Loaded] 每个放假日段一张调休卡 → 失效映射卡 → 已删除区 → 添加假期段。
+ * 每个放假日段一张调休卡 → 失效映射卡 → 已删除区 → 添加假期段 (自定义内容不依赖网络状态)。
  * 调休映射按表存 (holidayStore.updateTransfer, AppPrefs.holiday_transfer_<id> 同构);
  * 卡内切表只换"正在编辑哪张表", 不动默认课表。覆盖段走 holidayStore (KEY_HOLIDAY_OVERRIDES)。
  */
@@ -242,56 +242,49 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
         }}
       />
 
-      {yearStatus === 'loaded' && (
+      {/* 自定义假期段、调休映射与添加入口不依赖网络数据: 加载中或离线失败时照常显示 */}
+      {holidaySegments.map((seg) => (
+        <HolidayTransferCard
+          key={seg.id}
+          segment={seg}
+          transfers={transfers}
+          workdayDates={workdayDates}
+          dayNames={dayNames}
+          onPick={(source, target) => saveTransfer(source, target, seg.id)}
+          onEditSegment={() => setEditing(resolveEditTarget(seg, userRangeIds))}
+        />
+      ))}
+      {orphanEntries.length > 0 && (
+        <HolidayOrphanCard
+          entries={orphanEntries}
+          dayNames={dayNames}
+          onClear={(source) => saveTransfer(source, null, 'orphan')}
+        />
+      )}
+      {merged.removed.length > 0 && (
         <>
-          {holidaySegments.length > 0 && (
-            <>
-              {holidaySegments.map((seg) => (
-                <HolidayTransferCard
-                  key={seg.id}
-                  segment={seg}
-                  transfers={transfers}
-                  workdayDates={workdayDates}
-                  dayNames={dayNames}
-                  onPick={(source, target) => saveTransfer(source, target, seg.id)}
-                  onEditSegment={() => setEditing(resolveEditTarget(seg, userRangeIds))}
-                />
-              ))}
-              {orphanEntries.length > 0 && (
-                <HolidayOrphanCard
-                  entries={orphanEntries}
-                  dayNames={dayNames}
-                  onClear={(source) => saveTransfer(source, null, 'orphan')}
-                />
-              )}
-            </>
-          )}
-          {merged.removed.length > 0 && (
-            <>
-              <SectionHeader title={t('holiday_removed_section')} />
-              <HolidayRemovedCard segments={merged.removed} onRestore={restoreRange} />
-            </>
-          )}
-          <TonalButton
-            fullWidth
-            onClick={() =>
-              setEditing({
-                range: {
-                  id: newId(),
-                  name: '',
-                  startDate: `${year}-01-01`,
-                  endDate: `${year}-01-01`,
-                  type: TYPE_PUBLIC_HOLIDAY,
-                  sourceKey: null,
-                },
-                isNew: true,
-              })
-            }
-          >
-            {t('holiday_add_entry')}
-          </TonalButton>
+          <SectionHeader title={t('holiday_removed_section')} />
+          <HolidayRemovedCard segments={merged.removed} onRestore={restoreRange} />
         </>
       )}
+      <TonalButton
+        fullWidth
+        onClick={() =>
+          setEditing({
+            range: {
+              id: newId(),
+              name: '',
+              startDate: `${year}-01-01`,
+              endDate: `${year}-01-01`,
+              type: TYPE_PUBLIC_HOLIDAY,
+              sourceKey: null,
+            },
+            isNew: true,
+          })
+        }
+      >
+        {t('holiday_add_entry')}
+      </TonalButton>
 
       {editing && (
         <HolidayRangeEditDialog

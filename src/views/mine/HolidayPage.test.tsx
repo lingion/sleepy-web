@@ -4,8 +4,9 @@
  */
 
 import 'fake-indexeddb/auto'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import i18next from 'i18next'
 import { db } from '../../data/db'
 import { insertTable } from '../../data/repository'
 import { initI18n } from '../../i18n'
@@ -140,5 +141,19 @@ describe('HolidayPage 1:1', () => {
     render(<HolidayPage onBack={() => {}} />)
     await waitFor(() => expect(screen.getByText(/^3\/3 → /)).toBeTruthy())
     expect(screen.queryByText(/^10\/1 → /)).toBeNull()
+  })
+
+  it('keeps custom ranges and the add button when holiday data cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const next = year + 1
+    useHolidayStore.setState({
+      overrides: [{ id: 'own', name: '校庆假', startDate: `${next}-03-02`, endDate: `${next}-03-02`, type: 'public_holiday', sourceKey: null }],
+    })
+    render(<HolidayPage onBack={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: i18next.t('holiday_year_next') }))
+    await waitFor(() => expect(useHolidayStore.getState().status[next]).toBe('failed'))
+    expect(screen.getByText('校庆假')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '添加自定义日期' })).toBeTruthy()
+    vi.unstubAllGlobals()
   })
 })
