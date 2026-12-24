@@ -64,6 +64,12 @@ describe('useBackStack — 每页 hash 地址 (tab + 全部二级页)', () => {
     expect(useBackStack.getState().stack).toEqual([])
   })
 
+  it('tabFromHash: 畸形百分号编码不抛异常, 回落默认 tab', () => {
+    expect(() => tabFromHash('#%')).not.toThrow()
+    expect(tabFromHash('#%')).toBe('schedule')
+    expect(tabFromHash('#/%E4%')).toBe('schedule')
+  })
+
   it('tabFromHash: 解码还原 — 编码 hash/#/今日/#/我的/#未匹配', () => {
     expect(tabFromHash(encodeURIComponent('#/今日'))).toBe('today')
     expect(tabFromHash('#/今日')).toBe('today')

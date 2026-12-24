@@ -97,7 +97,7 @@ export const HASH_BY_TAB: Record<TabKey, string> = {
  * popstate 携带的就是这些 hash, 精确匹配会落 fallback 把用户甩回课表页。
  */
 export function tabFromHash(hash: string): TabKey {
-  const normalized = decodeURIComponent(hash).toLowerCase()
+  const normalized = pageHash(hash).toLowerCase()
   if (normalized.startsWith(HASH_BY_TAB.today.toLowerCase())) return 'today'
   if (normalized.startsWith(HASH_BY_TAB.manage.toLowerCase())) return 'manage'
   // 旧教务导入深链 (#/我的/教务导入) → 管理 tab (入口已迁到 导入课表 → 教务直连)
