@@ -51,4 +51,14 @@ describe('ReminderPage 通知权限', () => {
     render(<ReminderPage onBack={() => {}} />)
     expect(screen.getByRole('button', { name: i18next.t('reminder_web_notify_allow') })).toBeTruthy()
   })
+
+  it('提醒课表在本页折叠展开, 不跳子页', async () => {
+    stubNotification('granted', 'granted')
+    render(<ReminderPage onBack={() => {}} />)
+    const header = screen.getByRole('button', { name: i18next.t('settings_table_reminder_scope') })
+    expect(header.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(header)
+    expect(header.getAttribute('aria-expanded')).toBe('true')
+    await waitFor(() => expect(screen.getByText(i18next.t('table_reminder_subtitle'))).toBeTruthy())
+  })
 })

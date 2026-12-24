@@ -18,7 +18,8 @@ import { AlertDialog } from '../../components/AlertDialog'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { IconExpandMore, IconNotifications, IconSchedule, IconSchool } from '../../components/icons'
 import { postNotify } from '../../domain/reminders/notify'
-import { SettingsScaffold, Switch, EntryRow } from './shared'
+import { SettingsScaffold, Switch, SettingsCard } from './shared'
+import { TableReminderContent } from './TableReminderPage'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import {
   FLUID_PRIMARY_OPTIONS,
@@ -40,7 +41,7 @@ import {
 
 type NotifyState = 'unsupported' | NotificationPermission
 
-export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHoliday = () => {} }: { onBack: () => void; onOpenTableReminder?: () => void; onOpenHoliday?: () => void }) {
+export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () => void; onOpenHoliday?: () => void }) {
   const { t } = useTranslation()
   const prefs = useReminderStore((s) => s.prefs)
   const update = useReminderStore((s) => s.update)
@@ -51,6 +52,7 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
   const [minutesInput, setMinutesInput] = useState(() => String(prefs.beforeClassMinutes))
   const [fieldsMenuExpanded, setFieldsMenuExpanded] = useState(false)
   const [fluidNotice, setFluidNotice] = useState('')
+  const [tablesExpanded, setTablesExpanded] = useState(false)
   const [notifyState, setNotifyState] = useState<NotifyState>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
   )
@@ -164,7 +166,11 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
         )}
       </ReminderCard>
 
-      <EntryRow title={t('settings_table_reminder_scope')} onClick={onOpenTableReminder} />
+      <SettingsCard title={t('settings_table_reminder_scope')} expanded={tablesExpanded} onToggle={() => setTablesExpanded((v) => !v)}>
+        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <TableReminderContent embedded />
+        </div>
+      </SettingsCard>
 
       {vis.beforeClassCard && (
         <ReminderCard>

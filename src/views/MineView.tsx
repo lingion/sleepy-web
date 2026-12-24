@@ -156,7 +156,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
     case 'license':
       return <LicensePage onBack={() => backTo('about')} />
     case 'reminder':
-      return <ReminderPage onBack={() => backTo('main')} onOpenTableReminder={() => go('tableReminder', 'tableReminder')} onOpenHoliday={() => go('holiday', 'holiday')} />
+      return <ReminderPage onBack={() => backTo('main')} onOpenHoliday={() => go('holiday', 'holiday')} />
     case 'tableReminder':
       return <TableReminderPage onBack={() => backTo('reminder')} />
     case 'courseList':
