@@ -146,6 +146,14 @@ describe('sleepyNativeFormat — pure layer', () => {
     expect(parseNodeSpan('1-2-3')).toBeNull()
   })
 
+  it.each(['5,6', '3x', '5-6x', '5x-6', '-6', '5-', '5–6–7'])('parseNodeSpan rejects partial match: %s', (raw) => {
+    expect(parseNodeSpan(raw)).toBeNull()
+  })
+
+  it('parseNodeSpan accepts en dash', () => {
+    expect(parseNodeSpan('5–6')).toEqual([5, 6])
+  })
+
   it('parseWeekSpec five shapes', () => {
     expect(parseWeekSpec('1-16')).toEqual({ start: 1, end: 16, type: 0 })
     expect(parseWeekSpec('1-15单')).toEqual({ start: 1, end: 15, type: 1 })
@@ -158,6 +166,8 @@ describe('sleepyNativeFormat — pure layer', () => {
     expect(parseWeekSpec('2-16even')).toEqual({ start: 2, end: 16, type: 2 })
     expect(parseWeekSpec('2-16e')).toEqual({ start: 2, end: 16, type: 2 })
     expect(parseWeekSpec('3-4散')).toEqual({ start: 3, end: 4, type: 3 })
+    expect(parseWeekSpec('1-15單')).toEqual({ start: 1, end: 15, type: 1 })
+    expect(parseWeekSpec('2-16雙')).toEqual({ start: 2, end: 16, type: 2 })
     // 单数字无后缀 = 只上这周 (type 3)
     expect(parseWeekSpec('8')).toEqual({ start: 8, end: 8, type: 3 })
     // 未知后缀 → null

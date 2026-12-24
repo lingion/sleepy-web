@@ -2,7 +2,7 @@
  * FormatDetailDialog — Android ImportSheet.kt:575-772 FormatDetailDialog 1:1 移植。
  *
  * "支持格式" 每行 ⓘ 点开: 什么时候用 → 识别要求(逐条 •) → 示例(monospace 色块)。
- * 纯文本格式额外带 "AI 截图转换" 区 (primaryContainer 色块 + 可复制 Prompt)。
+ * 纯文本格式额外带 "AI 转换课表" 区 (primaryContainer 色块 + 可复制 Prompt)。
  * 全纯色块禁描线 (Android 2026-08-25 指令同构)。
  */
 
@@ -11,9 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { IconContentCopy } from './icons'
 import {
   FORMAT_KEYS,
-  decodeExampleBlock,
-  decodePromptForClipboard,
-  decodePromptForDisplay,
+  exampleText,
   hasAiPromptSection,
   toSpecItems,
   type ImportFormat,
@@ -59,9 +57,9 @@ export function FormatDetailDialog({
   const [copyError, setCopyError] = useState<string | null>(null)
 
   const specItems = toSpecItems(t(keys.spec, { returnObjects: true }) as unknown)
-  const example = decodeExampleBlock(t(keys.example))
+  const example = exampleText(format, t(keys.example))
   const showAi = hasAiPromptSection(format)
-  const promptRaw = showAi ? t('ai_prompt_text') : ''
+  const prompt = showAi ? t('ai_prompt_text') : ''
 
   useEffect(() => {
     if (!copied) return
@@ -73,7 +71,7 @@ export function FormatDetailDialog({
     setCopied(false)
     setCopyError(null)
     try {
-      await writeClipboard(decodePromptForClipboard(promptRaw))
+      await writeClipboard(prompt)
       setCopied(true)
     } catch {
       setCopyError(t('copy_failed', '复制失败，请检查浏览器权限或手动选择文本。'))
@@ -181,7 +179,7 @@ export function FormatDetailDialog({
                 wordBreak: 'break-word',
               }}
             >
-              {decodePromptForDisplay(promptRaw)}
+              {prompt}
             </pre>
             <button data-glass-role="tinted" data-glass-tint="var(--md-primary-container)"
               type="button"

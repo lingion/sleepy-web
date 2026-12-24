@@ -5,7 +5,8 @@ import { explicitWeeks } from '../../data/types'
 import { parseNodes } from '../timeTable'
 
 /**
- * sleepy-v1 导出器 — Kotlin SleepyNativeExporter.kt 1:1 移植 (规范 §4/§5/§8.1)
+ * sleepy-v1 导出器 — Kotlin SleepyNativeExporter.kt 1:1 移植
+ * 规范: lingion/sleepy 仓库 docs/sleepy-v1.md。
  * 写规范形(导出永不出现裸危险字符; 字段编码紧凑, 调色板走索引, Nd 折叠);
  * 承担同名异组强制 token(契约二)。散周 partition v1 简化为三元组直通(与 Kotlin 一致)。
  */

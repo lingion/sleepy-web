@@ -7,7 +7,8 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest'
 import { act, cleanup, render, screen, fireEvent } from '@testing-library/react'
 import { FormatDetailDialog } from './FormatDetailDialog'
-import { initI18n } from '../i18n'
+import { SUPPORTED_LANGS, i18next, initI18n, type Lang } from '../i18n'
+import { parseSchedule } from '../domain/import/scheduleParser'
 
 beforeAll(() => {
   initI18n('zh-CN')
@@ -31,14 +32,12 @@ describe('FormatDetailDialog', () => {
     expect(screen.queryByText('复制 Prompt')).toBeNull()
   })
 
-  it('纯文本: 额外渲染 AI 截图转换区与复制按钮', () => {
+  it('纯文本: 额外渲染 AI 转换课表区与复制按钮', () => {
     render(<FormatDetailDialog format="PLAIN" onDismiss={() => {}} />)
 
-    expect(screen.getByText('让 AI 帮你转换截图（Sleepy 原生格式）')).toBeTruthy()
+    expect(screen.getByText('让 AI 帮你转换课表（Sleepy 原生格式）')).toBeTruthy()
     expect(screen.getByText(/把下面的 Prompt 复制给豆包/)).toBeTruthy()
     expect(screen.getByText('复制 Prompt')).toBeTruthy()
-    // 展示路径只还原 \n, Prompt 正文里的字面 \t 必须保持两字符
-    expect(screen.getByText(/制表符写成 \\t/)).toBeTruthy()
   })
 
   it('复制按钮写入剪贴板并回弹"已复制"', async () => {
@@ -54,10 +53,6 @@ describe('FormatDetailDialog', () => {
     const copied = writeText.mock.calls[0][0] as string
     expect(copied).toContain('#sleepy-v1')
     expect(copied).toContain('\n')
-    // 复制路径比展示路径多还原 \t 与 XML 实体 (Android ImportSheet.kt:700-706)
-    expect(copied).toContain('制表符写成 \t')
-    expect(copied).toContain('&lt; { (')
-    expect(copied).not.toContain('&amp;lt;')
     expect(screen.getByText('已复制')).toBeTruthy()
   })
 
@@ -81,4 +76,42 @@ it('剪贴板拒绝时保留复制按钮并显示失败', async () => {
   await act(async()=>{fireEvent.click(screen.getByText('复制 Prompt'))})
   expect(screen.queryByText('已复制')).toBeNull()
   expect(screen.getByRole('alert').textContent).toContain('复制失败')
+})
+
+describe('AI 提示词 — 用户实际复制到的文字', () => {
+  const PHRASE: Record<Lang, string> = {
+    'zh-CN': '把我发给你的课表',
+    'zh-TW': '把我傳給你的課表',
+    en: 'convert the timetable I send you',
+    'en-GB': 'convert the timetable I send you',
+    ja: '私が送る時間割',
+    es: 'convierte el horario que te enviaré',
+  }
+
+  afterEach(() => initI18n('zh-CN'))
+
+  it.each(SUPPORTED_LANGS)('%s: 展示与复制相同, 且示例可完整导入', async (lang) => {
+    initI18n(lang)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const { container } = render(<FormatDetailDialog format="PLAIN" onDismiss={() => {}} />)
+    await act(async () => {
+      fireEvent.click(screen.getByText(i18next.t('copy_prompt')))
+    })
+    const copied = writeText.mock.calls[0][0] as string
+
+    expect([...container.querySelectorAll('pre')].at(-1)?.textContent).toBe(copied)
+    expect(copied).not.toMatch(/&(lt|gt|amp);/)
+    expect(copied).not.toMatch(/\\[nt]/)
+    expect(copied).toContain('\\|')
+    expect(copied).toContain(PHRASE[lang])
+
+    const parsed = parseSchedule(copied.slice(copied.lastIndexOf('#sleepy-v1')), 1)
+    if (!parsed.ok) throw parsed.error
+    const { courses, droppedLines, warnings } = parsed.value
+    expect(courses).toHaveLength(6)
+    expect(droppedLines).toEqual([])
+    expect(warnings).toEqual([])
+    expect(courses[3].selectedWeeks).toBe('3,5,7,8,9,12')
+  })
 })

@@ -122,11 +122,22 @@ describe('sleepyNativeParser', () => {
   })
 
   // ---- 三态处置 (§7.2) ----
-  it('empty means default no report', () => {
-    const r = parse('#sleepy-v1\nC课|||||||||')
+  it.each([
+    ['C课||3-4|||||||', 1, 3, '课程「课」没有写星期，已放到周一，请核对'],
+    ['C课|2||||||||', 2, 1, '课程「课」没有写节次，已放到第 1 节，请核对'],
+    ['C课|||||||||', 1, 1, '课程「课」没有写星期和节次，已放到周一第 1 节，请核对'],
+  ])('empty day or node imports at default with one warning: %s', (line, day, node, warning) => {
+    const r = parse(`#sleepy-v1\n${line}`)
     expect(r.courses).toHaveLength(1)
-    expect(r.courses[0].day).toBe(1)
-    expect(r.warnings).toHaveLength(0)
+    expect(r.courses[0]).toMatchObject({ day, startNode: node, startWeek: 1, endWeek: 16 })
+    expect(r.warnings).toEqual([warning])
+    expect(r.droppedLines).toEqual([])
+  })
+
+  it('dropped line with empty day adds no warning', () => {
+    const r = parse('#sleepy-v1\nC坏||1-2|abc||||||\nC好|1|1-2|1-16||||||')
+    expect(r.droppedLines).toHaveLength(1)
+    expect(r.warnings).toEqual([])
   })
 
   it('out of range clamped and reported', () => {
@@ -144,6 +155,35 @@ describe('sleepyNativeParser', () => {
     expect(r.courses).toHaveLength(2)
     expect(r.droppedLines).toHaveLength(1)
     expect(r.droppedLines[0]).toContain('坏课')
+  })
+
+  it.each(['5,6', '3x', '5-6x'])('malformed node span drops the whole line: %s', (span) => {
+    const bad = `C坏课|1|${span}|1-16`
+    const r = parse(`#sleepy-v1\nC好课|1|1-2|1-16\n${bad}`)
+    expect(r.courses.map((c) => c.courseName)).toEqual(['好课'])
+    expect(r.droppedLines).toEqual([bad])
+  })
+
+  it('en dash node span imports cleanly', () => {
+    const r = parse('#sleepy-v1\nC课|1|5–6|1-16')
+    expect(r.courses[0]).toMatchObject({ startNode: 5, step: 2 })
+    expect(r.droppedLines).toEqual([])
+    expect(r.warnings).toEqual([])
+  })
+
+  it.each(['2026-02-30', '2026/03/04', 'abc'])('invalid fixed date keeps weekly course and reports: %s', (date) => {
+    const line = `C课|3|1-2|1-16|||||||别名|${date}`
+    const r = parse(`#sleepy-v1\n${line}`)
+    expect(r.courses).toHaveLength(1)
+    expect(r.courses[0]).toMatchObject({ day: 3, startWeek: 1, endWeek: 16, fixedDate: null })
+    expect(r.droppedLines).toEqual([])
+    expect(r.warnings).toEqual([`「${line.slice(0, 40)}」有超出范围的值，已调整后导入`])
+  })
+
+  it.each(['2026-03-04', ''])('valid or empty fixed date is not reported: "%s"', (date) => {
+    const r = parse(`#sleepy-v1\nC课|3|1-2|1-16|||||||别名|${date}`)
+    expect(r.courses[0].fixedDate).toBe(date || null)
+    expect(r.droppedLines).toEqual([])
   })
 
   it('no name line dropped → all-dropped failure', () => {
@@ -312,6 +352,18 @@ describe('sleepyNativeParser', () => {
     const r = parse('#sleepy-v1\n# 这是注释\n\nC高数|1|1-2|1-16\n')
     expect(r.courses).toHaveLength(1)
     expect(r.droppedLines).toHaveLength(0)
+  })
+
+  it('code fence lines ignored silently', () => {
+    const r = parse('```text\n#sleepy-v1\n```text\nC高数|1|1-2|1-16\n````\n```')
+    expect(r.courses).toHaveLength(1)
+    expect(r.droppedLines).toEqual([])
+    expect(r.warnings).toEqual([])
+  })
+
+  it('backtick lines that are not fences still reported', () => {
+    const r = parse('#sleepy-v1\nC高数|1|1-2|1-16\n``\n```text 说明文字\n```C英语|2|1-2|1-16')
+    expect(r.droppedLines).toEqual(['``', '```text 说明文字', '```C英语|2|1-2|1-16'])
   })
 
   it('unknown line in dropped', () => {

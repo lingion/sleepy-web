@@ -1,8 +1,8 @@
 /**
- * sleepy-v1 原生格式 — 纯函数层 (规范 §2/§3/§5/§6.1/§8.1-3)。
+ * sleepy-v1 原生格式 — 纯函数层。规范: lingion/sleepy 仓库 docs/sleepy-v1.md。
  * 移植蓝本: sleepy/app/src/main/java/com/lingion/sleepy/data/parser/SleepyNativeFormat.kt (279 行, 1:1)
  *
- * 行式竖线分列: magic 行 `#sleepy-v1` + T(表)/N(作息)/Nd(预设)/C(课程, 恒10列+可选第11列别名)/z(校验) 行。
+ * 行式竖线分列: magic 行 `#sleepy-v1` + T(表)/N(作息)/Nd(预设)/C(课程, 恒10列+可选第11列别名、第12列单次日期)/z(校验) 行。
  */
 import { parseNodes } from '../timeTable'
 
@@ -187,22 +187,12 @@ export function todayMonday(): string {
   return toMondayISO(local)
 }
 
-/** `S` / `S-E` → [startNode, endNode]; 形状非法 → null */
+/** `S` / `S-E`(短横线 – 等同 -) → [startNode, endNode]; 整段不匹配 → null */
 export function parseNodeSpan(s: string): [number, number] | null {
-  const t = s.trim()
-  if (t === '') return null
-  const parts = t.split('-')
-  if (parts.length === 1) {
-    const n = parseInt(parts[0], 10)
-    return Number.isNaN(n) ? null : [n, n]
-  }
-  if (parts.length === 2) {
-    const a = parseInt(parts[0], 10)
-    const b = parseInt(parts[1], 10)
-    if (Number.isNaN(a) || Number.isNaN(b)) return null
-    return [a, b]
-  }
-  return null
+  const m = /^(\d+)(?:[-–](\d+))?$/.exec(s.trim())
+  if (!m) return null
+  const start = parseInt(m[1], 10)
+  return [start, m[2] === undefined ? start : parseInt(m[2], 10)]
 }
 
 export interface WeekSpec { start: number; end: number; type: number; selected?: Set<number> }
@@ -234,7 +224,7 @@ export function parseWeekSpec(s: string): WeekSpec | null {
     if (!weeks) return null
     return { start: weeks[0], end: weeks[weeks.length - 1], type: 3, selected: new Set(weeks) }
   }
-  const m = /^(\d+)(?:([-~–—〜至])(\d+))?(单|双|定|散|奇|偶|o|odd|e|even)?$/.exec(t)
+  const m = /^(\d+)(?:([-~–—〜至])(\d+))?(单|單|双|雙|定|散|奇|偶|o|odd|e|even)?$/.exec(t)
   if (!m) return null
   const start = parseInt(m[1], 10)
   if (Number.isNaN(start)) return null
@@ -245,8 +235,8 @@ export function parseWeekSpec(s: string): WeekSpec | null {
     type = m[3] === undefined ? 3 : 0
   } else {
     switch (m[4]) {
-      case '单': case '奇': case 'o': case 'odd': type = 1; break
-      case '双': case '偶': case 'e': case 'even': type = 2; break
+      case '单': case '單': case '奇': case 'o': case 'odd': type = 1; break
+      case '双': case '雙': case '偶': case 'e': case 'even': type = 2; break
       case '定': case '散': type = 3; break
       default: return null
     }

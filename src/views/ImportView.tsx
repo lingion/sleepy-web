@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { IconAdd, IconAutoAwesome, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
 import { FormatDetailDialog, writeClipboard } from '../components/FormatDetailDialog'
 import { Toast } from '../components/Toast'
-import { FORMAT_KEYS, IMPORT_FORMATS, decodePromptForClipboard, type ImportFormat } from '../components/formatHelp'
+import { FORMAT_KEYS, IMPORT_FORMATS, type ImportFormat } from '../components/formatHelp'
 import { db } from '../data/db'
 import { getTable, getCourses } from '../data/repository'
 import { parseSchedule, type ParseResult, type ParsedCourse } from '../domain/import/scheduleParser'
@@ -83,7 +83,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
   async function copyAiPrompt() {
     let message: string
     try {
-      await writeClipboard(decodePromptForClipboard(t('ai_prompt_text')))
+      await writeClipboard(t('ai_prompt_text'))
       message = t('import_ai_copied')
     } catch (error) {
       message = error instanceof Error ? error.message : String(error)
