@@ -36,10 +36,10 @@ export function DialogActionButtons({
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
-    ro.observe(el)
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => setWidth(el.clientWidth))
+    ro?.observe(el)
     setWidth(el.clientWidth)
-    return () => ro.disconnect()
+    return () => ro?.disconnect()
   }, [])
 
   const labels = [dismissText, thirdText, confirmText].filter((x): x is string => x != null)
