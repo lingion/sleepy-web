@@ -99,6 +99,8 @@ export function EditTableView({
   const [editorSource, setEditorSource] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   // issue#40: 换绑选择(§5.3) — null 起始 = 未动过; 确认时才写 periodTableId。
   // pendingBind != table.periodTableId 时保存流程走换绑分支。
   const [pendingBind, setPendingBind] = useState<number | null>(null)
@@ -288,6 +290,7 @@ export function EditTableView({
 
   /** 主保存按钮: 提交成功后再导航 (确认框直通路径同理) */
   function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false) {
+    if (savingRef.current) return
     // 提醒开关走提醒范围接口 (调度器读的是 reminderOverride); 与本次保存并成一个撤回点
     const choice = reminderChoice
     if (choice !== null) undoManager.beginBatch()
@@ -297,11 +300,16 @@ export function EditTableView({
       void endBatch()
       return
     }
+    savingRef.current = true
+    setSaving(true)
     void r.then(async (ok) => {
       if (ok && choice !== null) await setTableReminderEnabled(tbl.id, choice)
       return ok
     }).finally(endBatch).then((ok) => {
       if (ok) settle(onSaved)()
+    }).catch(() => setError(t('save_failed'))).finally(() => {
+      savingRef.current = false
+      setSaving(false)
     })
   }
 
@@ -405,14 +413,14 @@ export function EditTableView({
       {/* 保存 — Buttons.ctaHeight 56 / shape large r16 */}
       <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
         onClick={() => saveAndSettle(slotRows)}
-        disabled={maxWeekInvalid}
+        disabled={maxWeekInvalid || saving}
         style={{
-          height: 56, borderRadius: 16, border: 'none', cursor: maxWeekInvalid ? 'not-allowed' : 'pointer', opacity: maxWeekInvalid ? 0.38 : 1,
+          height: 56, borderRadius: 16, border: 'none', cursor: maxWeekInvalid || saving ? 'not-allowed' : 'pointer', opacity: maxWeekInvalid || saving ? 0.38 : 1,
           background: 'var(--md-primary)', color: 'var(--md-on-primary)',
           fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         }}
       >
-        <IconCheck size={18} /> {t('edit_table_save')}
+        <IconCheck size={18} /> {saving ? t('course_saving') : t('edit_table_save')}
       </button>
 
       {/* 删除 — 最后一张表也可删 (用户 2026-09-03), 空态由 Schedule 兜底;
@@ -443,7 +451,7 @@ export function EditTableView({
               confirmText={t('delete')}
               onConfirm={() => {
                 setShowDeleteConfirm(false)
-                void deleteTable(table.id).then(settle(onDeleted))
+                void deleteTable(table.id).then(settle(onDeleted)).catch(() => setError(t('save_failed')))
               }}
               dismissText={t('cancel')}
               onDismiss={() => setShowDeleteConfirm(false)}

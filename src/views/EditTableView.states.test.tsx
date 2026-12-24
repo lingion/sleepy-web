@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { db } from '../data/db'
 import { initI18n } from '../i18n'
 import { EditTableView } from './EditTableView'
@@ -41,6 +41,27 @@ describe('总周数校验', () => {
     expect(save.disabled).toBe(true)
     fireEvent.click(save)
     expect((await db.timetables.get(1))?.maxWeek).toBe(20)
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+})
+
+describe('保存失败与保存中', () => {
+  it('写库失败时提示并保留草稿, 保存中按钮禁用', async () => {
+    await seed()
+    const onSaved = vi.fn()
+    render(<EditTableView tableId={1} onBack={() => {}} onSaved={onSaved} onDeleted={() => {}} />)
+    fireEvent.change(await screen.findByDisplayValue('学期课表'), { target: { value: '新名字' } })
+    let fail!: (reason: Error) => void
+    const put = vi.spyOn(db.timetables, 'put').mockImplementation((() => new Promise((_, reject) => { fail = reject })) as never)
+    const save = screen.getByRole('button', { name: /保存/ }) as HTMLButtonElement
+    fireEvent.click(save)
+    await waitFor(() => expect(save.disabled).toBe(true))
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    fail(new Error('quota'))
+    await screen.findByText('保存失败，请重试')
+    put.mockRestore()
+    expect(screen.getByDisplayValue('新名字')).toBeTruthy()
+    expect(save.disabled).toBe(false)
     expect(onSaved).not.toHaveBeenCalled()
   })
 })
