@@ -158,9 +158,9 @@ function parseBool(s: string): boolean {
 }
 
 function coerceValue(type: FieldType, raw: unknown): PrefValue {
+  // visibleDays: number[] → "1,2,3" 字符串 (Android 侧 visible_days 是 String 非 Set)
+  if (Array.isArray(raw)) return { type: 'STRING', string: raw.join(',') }
   if (type === 'BOOL') {
-    // visibleDays: number[] → "1,2,3" 字符串 (Android 侧 visible_days 是 String 非 Set)
-    if (Array.isArray(raw)) return { type: 'STRING', string: (raw as number[]).join(',') }
     return { type: 'BOOL', bool: raw === true || raw === 1 }
   }
   if (type === 'INT') {
@@ -310,8 +310,9 @@ function unCoerceValue(m: PrefsFieldMap, v: PrefValue): unknown {
     case 'FLOAT': return v.float ?? v.number ?? 0
     case 'STRING': {
       if (m.key === 'visible_days') {
-        const s = (v.string ?? '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isFinite(x))
-        return s
+        // 旧版网页备份写成 JSON 数组串 "[1,...,7]", 先去方括号, 否则首末项解析失败而丢失
+        return (v.string ?? '').replace(/[[\]]/g, '').split(',')
+          .map((x) => x.trim()).filter((x) => x !== '').map(Number).filter((x) => Number.isFinite(x))
       }
       if (m.field === 'conflictDefaultTop') {
         try { return JSON.parse(v.string ?? '{}') } catch { return {} }
