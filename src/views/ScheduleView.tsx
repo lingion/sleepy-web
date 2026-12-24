@@ -463,8 +463,8 @@ function ScheduleContent({
                 <UndoRedoCapsule
                   showUndo={undoDepth > 0}
                   showRedo={redoDepth > 0}
-                  onUndo={async () => { if (!await undoManager.undo()) toast(t('schedule_undo_none')) }}
-                  onRedo={async () => { if (!await undoManager.redo()) toast(t('schedule_redo_none')) }}
+                  onUndo={async () => { if (useUndoStore.getState().busy) return; if (!await undoManager.undo()) toast(t('schedule_undo_none')) }}
+                  onRedo={async () => { if (useUndoStore.getState().busy) return; if (!await undoManager.redo()) toast(t('schedule_redo_none')) }}
                 />
               )}
             </div>
@@ -899,6 +899,7 @@ function UndoRedoCapsule({
   onRedo: () => void
 }) {
   const half = 32
+  const busy = useUndoStore((s) => s.busy)
   return (
     <div
       data-glass-role="regular" data-glass-group="true"
@@ -915,7 +916,7 @@ function UndoRedoCapsule({
         type="button"
         data-glass-plain
         aria-label="撤回"
-        disabled={!showUndo}
+        disabled={!showUndo || busy}
         onClick={onUndo}
         style={{
           width: half, height: half, border: 'none', background: 'transparent',
@@ -937,7 +938,7 @@ function UndoRedoCapsule({
         type="button"
         data-glass-plain
         aria-label="取消撤回"
-        disabled={!showRedo}
+        disabled={!showRedo || busy}
         onClick={onRedo}
         style={{
           width: half, height: half, border: 'none', background: 'transparent',

@@ -30,6 +30,7 @@ import {
   type PrefsSnapshot,
 } from './prefsCodec'
 import { db } from '../../data/db'
+import { announceDbWrite } from '../../data/undoStore'
 
 /** web 可导出的模块 (widgets/persisted_state/credentials 无对应, 不进包) */
 export const EXPORTABLE_MODULES: MigrationModule[] = ['database', 'preferences']
@@ -151,6 +152,7 @@ async function applyDatabaseOverwrite(snapshot: DatabaseSnapshot): Promise<void>
     for (const r of snapshot.courses) await db.courses.put(rowToCourse(r))
     for (const r of snapshot.importDrafts) await db.importDrafts.put(rowToDraft(r))
   })
+  announceDbWrite()
 }
 
 /**
@@ -186,6 +188,7 @@ async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<void> {
       await db.importDrafts.put(rowToDraft(r)) // 业务字符串 ID upsert
     }
   })
+  announceDbWrite()
 }
 
 function nextIdFrom(rows: Array<{ id: number }>): number {

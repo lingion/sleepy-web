@@ -14,6 +14,7 @@
  * - 快照含 defaultTableId: 撤回恢复默认表指向 (isDefault 随快照回滚)
  * - v8 扩展: 快照覆盖 period_tables — 恢复顺序 periodTables→time_tables→courses
  * - App 进程被杀快照即失效(不落盘) — web 同为内存态
+ * - web 专有: 多标签页共用一个库, 任一页写库后其他页的全量快照即过期, 须丢弃
  * - 2026-09-21 定令 (Android UndoManager.kt:35-97): 单级 redo — 撤回把「撤回前库态」
  *   挂进 redoSlot (recordRedo), 取消撤回 pollRedo 取走并把「redo 前库态」重挂回 slot
  *   (reinsertForRedoSymmetry); 任何正常写动作 capture 清空 redo (历史不分支);
@@ -26,12 +27,16 @@
 import { create } from 'zustand'
 import { db } from './db'
 import type { Course, PeriodTable, Table } from './types'
+import { clearHolidayTransfers, getHolidayTransfers, restoreHolidayTransfers } from '../state/holidayStore'
+import type { HolidayTransferEntry } from '../domain/holiday/transfers'
 
 /** 全量数据库快照 */
 interface Snapshot {
   periodTables: PeriodTable[]
   tables: Table[]
   courses: Course[]
+  /** 各课表调休映射 (存于 localStorage, 删表会一并清掉) */
+  transfers: Record<number, HolidayTransferEntry[]>
 }
 
 interface UndoState {
@@ -46,6 +51,8 @@ interface UndoState {
   batchCaptured: boolean
   /** 恢复中抑制捕获 — Android UndoManager.restoring 同名 */
   restoring: boolean
+  /** 撤回/取消撤回进行中 — 期间忽略重复触发 */
+  busy: boolean
   /** 撤回按钮显隐 — Android UndoManager.hasSnapshot / ScheduleRepository.canUndo 同义 */
   canUndo: () => boolean
   /** 取消撤回显隐 — Android UndoManager.hasRedoSnapshot 同义 */
@@ -74,15 +81,26 @@ function trimmed(stack: Snapshot[], maxDepth: number): Snapshot[] {
   return maxDepth > 0 ? stack.slice(-maxDepth) : stack
 }
 
-async function takeSnapshot(): Promise<Snapshot> {
-  return {
-    periodTables: await db.periodTables.toArray(),
-    tables: await db.timetables.toArray(),
-    courses: await db.courses.toArray(),
+/** 写库通知键: 其他标签页经 storage 事件收到 */
+const DB_WRITE_KEY = 'sleepy_db_write_epoch'
+
+export function announceDbWrite(): void {
+  try {
+    localStorage.setItem(DB_WRITE_KEY, `${Date.now()}-${Math.random()}`)
+  } catch {
+    /* 配额/隐私模式失败忽略 */
   }
 }
 
-async function restore(snap: Snapshot): Promise<void> {
+async function takeSnapshot(): Promise<Snapshot> {
+  const periodTables = await db.periodTables.toArray()
+  const tables = await db.timetables.toArray()
+  const courses = await db.courses.toArray()
+  const transfers = Object.fromEntries(tables.map((t) => [t.id, getHolidayTransfers(t.id)]))
+  return { periodTables, tables, courses, transfers }
+}
+
+async function restore(snap: Snapshot, current: Snapshot): Promise<void> {
   // isDefault 是 Table 字段本身 — 全量重插即恢复默认表指向 (Android setDefault 同效)
   // 恢复顺序与 Android ScheduleRepository.restore 1:1: periodTables → time_tables → courses
   await db.transaction('rw', db.periodTables, db.timetables, db.courses, async () => {
@@ -93,6 +111,12 @@ async function restore(snap: Snapshot): Promise<void> {
     await db.courses.clear()
     await db.courses.bulkPut(snap.courses)
   })
+  // 只处理本次恢复里消失或复活的课表; 一直存在的表保留其当前调休设置
+  const before = new Set(current.tables.map((t) => t.id))
+  const after = new Set(snap.tables.map((t) => t.id))
+  for (const id of before) if (!after.has(id)) clearHolidayTransfers(id)
+  for (const id of after) if (!before.has(id)) restoreHolidayTransfers(id, snap.transfers[id] ?? [])
+  announceDbWrite()
 }
 
 export const useUndoStore = create<UndoState & UndoActions>((set, get) => ({
@@ -102,6 +126,7 @@ export const useUndoStore = create<UndoState & UndoActions>((set, get) => ({
   batchDepth: 0,
   batchCaptured: false,
   restoring: false,
+  busy: false,
 
   canUndo: () => get().undoStack.length > 0,
   canRedo: () => get().redoStack.length > 0,
@@ -109,6 +134,7 @@ export const useUndoStore = create<UndoState & UndoActions>((set, get) => ({
   capture: async (_label) => {
     const { restoring, batchDepth, batchCaptured, maxDepth } = get()
     if (restoring) return
+    announceDbWrite()
     // 深度 0 = 禁用撤回捕获 (Android: 先清历史再拒绝捕获)
     if (maxDepth === 0) {
       if (get().undoStack.length || get().redoStack.length) get().clear()
@@ -137,35 +163,37 @@ export const useUndoStore = create<UndoState & UndoActions>((set, get) => ({
 
   undo: async () => {
     // ScheduleRepository.restoreLastSnapshot 1:1: poll → 当前库态压 redo → 抑制下恢复
-    const { undoStack, maxDepth } = get()
+    const { undoStack, maxDepth, busy } = get()
     const snap = undoStack[undoStack.length - 1]
-    if (!snap) return false
-    const redoSnap = await takeSnapshot()
-    set({ undoStack: undoStack.slice(0, -1), restoring: true })
+    if (busy || !snap) return false
+    set({ busy: true })
     try {
-      await restore(snap)
+      const redoSnap = await takeSnapshot()
+      set({ undoStack: undoStack.slice(0, -1), restoring: true })
+      await restore(snap, redoSnap)
+      set({ redoStack: trimmed([...get().redoStack, redoSnap], maxDepth) })
+      return true
     } finally {
-      set({ restoring: false })
+      set({ restoring: false, busy: false })
     }
-    set({ redoStack: trimmed([...get().redoStack, redoSnap], maxDepth) })
-    return true
   },
 
   redo: async () => {
     // ScheduleRepository.redoLastUndo 1:1: pollRedo → 当前库态回填 undo 栈 → 抑制下恢复
-    const { redoStack, maxDepth } = get()
+    const { redoStack, maxDepth, busy } = get()
     const snap = redoStack[redoStack.length - 1]
-    if (!snap) return false
-    const undoSnap = await takeSnapshot()
-    set({ redoStack: redoStack.slice(0, -1), restoring: true })
+    if (busy || !snap) return false
+    set({ busy: true })
     try {
-      await restore(snap)
+      const undoSnap = await takeSnapshot()
+      set({ redoStack: redoStack.slice(0, -1), restoring: true })
+      await restore(snap, undoSnap)
+      // reinsertForRedoSymmetry: redo 也是一次"回到过去", 再点撤回应能撤掉它本身
+      set({ undoStack: trimmed([...get().undoStack, undoSnap], maxDepth) })
+      return true
     } finally {
-      set({ restoring: false })
+      set({ restoring: false, busy: false })
     }
-    // reinsertForRedoSymmetry: redo 也是一次"回到过去", 再点撤回应能撤掉它本身
-    set({ undoStack: trimmed([...get().undoStack, undoSnap], maxDepth) })
-    return true
   },
 
   applyMaxDepth: (v) => {
@@ -182,6 +210,13 @@ export const useUndoStore = create<UndoState & UndoActions>((set, get) => ({
     set({ undoStack: [], redoStack: [] })
   },
 }))
+
+// 别的标签页写了库: 本页快照已过期, 恢复它会整库覆盖掉对方的改动
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === DB_WRITE_KEY) useUndoStore.getState().clear()
+  })
+}
 
 /** 供非 React 调用方 (DAO) 使用的命令式句柄 */
 export const undoManager = {
