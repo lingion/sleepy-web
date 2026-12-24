@@ -389,7 +389,7 @@ function HolidayOrphanCard({
 
 /**
  * 放假日一行: 左"M/d (星期)" → 右格 = ExposedDropdownMenuBox 锚字段 (未映射 surfaceContainerHighest /
- * 已映射 primaryContainer)。菜单贴锚正下方、同宽同色同圆角: 当年全部补班日(不过滤不禁用) → 分隔 → 无 → 其他日期…
+ * 已映射 primaryContainer)。菜单贴锚正下方、同宽, 外观与其他下拉菜单一致: 当年全部补班日(不过滤不禁用) → 分隔 → 无 → 其他日期…
  */
 function HolidayTransferRow({
   date, targetDate, workdayDates, dayNames, onPick,
@@ -433,12 +433,12 @@ function HolidayTransferRow({
         {menuOpen && (
           <>
             <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 900 }} />
-            <div data-glass-plain
+            <div data-glass-role="menu" data-glass-motion="static"
               role="menu"
               style={{
-                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 901, padding: '8px 0', borderRadius: 12,
-                background: targetColor, maxHeight: '50vh', overflowY: 'auto',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15)',
+                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 901, marginTop: 4, padding: '8px 0', borderRadius: 16,
+                background: 'var(--md-surface-container-highest)', maxHeight: '50vh', overflowY: 'auto',
+                boxShadow: '0 4px 18px color-mix(in srgb, var(--md-scrim) 25%, transparent)',
               }}
             >
               {workdayDates.map((wd) => (
