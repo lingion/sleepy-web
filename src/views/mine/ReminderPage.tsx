@@ -1,10 +1,12 @@
 /**
  * ReminderPage — 提醒 (ReminderScreen.kt 581 行 1:1)。
- * 分区顺序与 Android 完全一致:
- *   ① master 卡 (IconBox.Notifications) → 仅 master 开时展开
- *   ② 每日提醒卡 (AccessTime): 开关 → 时间选择行 → 每日示例预览
+ * 分区顺序与 Android 一致:
+ *   ① master 卡 (IconBox.Notifications)
+ *   ② 提醒课表折叠卡
  *   ③ 每节课前提醒卡 (School): 开关 → 提前分钟输入 → 课前示例预览 → 横幅提醒 → 流体云/超级岛 → 胶囊主显示内容
- * 依赖链 (Android `if (masterEnabled)` 嵌套): master 关 → ②③ 整卡隐藏;
+ *   ④ 每日提醒卡 (AccessTime): 开关 → 时间选择行 → 每日示例预览
+ *   ⑤ 日期规则卡
+ * 依赖链 (Android `if (masterEnabled)` 嵌套): master 关 → ③④ 整卡隐藏;
  *   daily 关 → 时间行/预览隐藏; beforeClass 关 → 分钟/预览/横幅/流体云隐藏; fluid 关 → 胶囊字段隐藏。
  * Web 差异 (仅两处, 其余逐行对齐):
  *   · Android POST_NOTIFICATIONS 权限 launcher → Notification.requestPermission(), 拒绝则开关回弹;
