@@ -7,7 +7,7 @@ import { initI18n } from '../i18n'
 import { EditTableView } from './EditTableView'
 
 const clocks = (start: string, end: string) => JSON.stringify([{ node: 1, start, end }])
-const table = { isDefault: 0, startDate: '2026-09-07', maxWeek: 20, nodeCount: 1, smartConfigJson: '', createdAt: 0 }
+const table = { isDefault: 0 as const, startDate: '2026-09-07', maxWeek: 20, nodeCount: 1, smartConfigJson: '', createdAt: 0 }
 
 beforeAll(() => initI18n('zh-CN'))
 beforeEach(async () => {
