@@ -13,6 +13,7 @@ import { looksLikeWakeupShareCode, resolveWakeupShare } from '../domain/import/w
 import { applyPortableImport, applyPeriodTableImport, effectiveImportTable } from '../domain/import/importApplication'
 import { coursesConflict, firstMissingCourseNode, importCourseGroupKey, timeJsonForAppend } from '../domain/import/courseImportPolicy'
 import { validFixedDate } from '../domain/import/sleepyNativeParser'
+import { readImportText } from '../domain/import/decodeImportText'
 import { suggestUniqueName } from './mine/periodTableNames'
 import { parseTimeSlotRows, buildTimeJsonFromRows, mergeMostComplete } from '../domain/timeTable'
 import { inferSmartConfig, encodeSmartConfig } from '../domain/smartPeriod'
@@ -143,7 +144,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
   function handleFile(file: File) {
     if (isLoading) return
     setIsLoading(true)
-    void file.text().then(buildPreview).catch(error => setErrorMsg(t('read_failed',{v1:String(error)}))).finally(() => setIsLoading(false))
+    void readImportText(file).then(buildPreview).catch(error => setErrorMsg(t('read_failed',{v1:String(error)}))).finally(() => setIsLoading(false))
   }
 
   const hasTables = addingCourses && tables.some(t => t.id === targetTableId)
