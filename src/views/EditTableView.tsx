@@ -12,7 +12,7 @@ import { DialogActionButtons } from '../components/DialogActionButtons'
 import { Switch } from './mine/shared'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
-import type { Table } from '../data/types'
+import type { PeriodTable, Table } from '../data/types'
 import { usePendingTable } from '../state/pendingTable'
 import {
   updateTableRemappingCourses,
@@ -48,6 +48,15 @@ import { SubPageHeader } from '../components/SubPageHeader'
 
 /** 总周数上限, 与原生格式导入的钳制范围一致 */
 const MAX_WEEK_LIMIT = 60
+
+type RebindPolicy = Exclude<SchedulePolicy, SchedulePolicy.NONE>
+
+/** 编辑区内容与目标作息表是否不同; 按编辑区载入时的同一套归一化比较 */
+function scheduleDiffers(target: PeriodTable, timeJson: string, smartConfigJson: string): boolean {
+  const rows = parseTimeSlotRows(target.timeJson)
+  const config = resolveAutoPeriodConfig(rows, decodeSmartConfig(target.smartConfigJson)) ?? inferSmartConfig(rows)
+  return buildTimeJsonFromRows(rows) !== timeJson || encodeSmartConfig(config) !== smartConfigJson
+}
 
 /** normalizeStartDate — DateUtils.kt: 任意日期归一到该周周一 */
 function normalizeStartDate(raw: string): string {
@@ -110,6 +119,8 @@ export function EditTableView({
   // 甲案 §2.2: 作息冲突三选项 — 绑定共享作息表时改了作息内容, 保存先弹三选项。
   const [showConflictSheet, setShowConflictSheet] = useState(false)
   const [boundCount, setBoundCount] = useState(0)
+  // 换绑同时改了节次且目标表另有课表在用: 三选项确认, 选定前不落库
+  const [rebindConflict, setRebindConflict] = useState<{ target: PeriodTable; rows: TimeSlotRow[] } | null>(null)
   // 甲案: 会话状态 remember(table.id) 语义 — 只随 table.id 重建;
   // 首载 (allPeriodTablesLive===undefined) 时不建会话, 防止把未加载误判成未绑定 (original=null)
   const editStateRef = useRef<{ tableId: number; state: EditPolicyState } | null>(null)
@@ -197,7 +208,9 @@ export function EditTableView({
 
   /** 返回 true = 已提交(或异步提交中); false = 校验失败; 'confirm' = 弹出换绑确认框;
    *  'conflict' = 弹出作息三选项 Sheet (EditTableScreen.kt:397-422 三选项闸门) */
-  function handleSave(newRows: TimeSlotRow[], skipBindConfirm = false): Promise<boolean> | 'confirm' | 'conflict' | false {
+  function handleSave(
+    newRows: TimeSlotRow[], skipBindConfirm = false, rebindPolicy?: RebindPolicy,
+  ): Promise<boolean> | 'confirm' | 'conflict' | false {
     // 总周数非法时行内已有提示, 这里只阻止提交
     if (maxWeekInvalid) return false
     const maxWeek = Number(tableMaxWeek)
@@ -260,18 +273,36 @@ export function EditTableView({
         const targetPt = pendingBind != null
           ? allPeriodTables.find((pt) => pt.id === pendingBind) ?? null
           : null
-        await updateTableMetadataAndBind(
-          metaTable,
-          pendingBind,
-          targetPt
-            ? {
-                ...targetPt,
-                timeJson: newTimeJson,
-                smartConfigJson: smartJson,
-                nodesPerDay: Math.max(1, newRows.length),
-              }
-            : undefined,
-        )
+        const edited = targetPt
+          ? { ...targetPt, timeJson: newTimeJson, smartConfigJson: smartJson, nodesPerDay: Math.max(1, newRows.length) }
+          : undefined
+        const changed = targetPt != null && scheduleDiffers(targetPt, newTimeJson, smartJson)
+        if (targetPt && edited && changed && rebindPolicy) {
+          // 先只换绑, 再按所选策略写节次; 两步并成一个撤回点
+          undoManager.beginBatch()
+          try {
+            await updateTableMetadataAndBind(metaTable, targetPt.id)
+            const bound = await db.timetables.get(tbl.id)
+            if (!bound) return false
+            await executePolicyAndSave(
+              tbl.id,
+              { ...metaTable, periodTableId: targetPt.id, preBindSnapshotJson: bound.preBindSnapshotJson },
+              newTimeJson, smartJson, edited.nodesPerDay, rebindPolicy, edited,
+            )
+          } finally {
+            await undoManager.endBatch()
+          }
+          return true
+        }
+        if (targetPt && changed) {
+          const others = await getTablesBoundTo(targetPt.id)
+          if (others > 0) {
+            setBoundCount(others + 1)
+            setRebindConflict({ target: targetPt, rows: newRows })
+            return false
+          }
+        }
+        await updateTableMetadataAndBind(metaTable, pendingBind, changed ? edited : undefined)
       } else if (effectivePeriodTable != null) {
         // issue#40: 节次编辑区改的是共享作息表 — 同时保存当前课表元数据，
         // 再同步全部绑定课表兼容列(§5.2); 课程行零改动(§9.1)
@@ -289,13 +320,13 @@ export function EditTableView({
   }
 
   /** 主保存按钮: 提交成功后再导航 (确认框直通路径同理) */
-  function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false) {
+  function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false, rebindPolicy?: RebindPolicy) {
     if (savingRef.current) return
     // 提醒开关走提醒范围接口 (调度器读的是 reminderOverride); 与本次保存并成一个撤回点
     const choice = reminderChoice
     if (choice !== null) undoManager.beginBatch()
     const endBatch = async () => { if (choice !== null) await undoManager.endBatch() }
-    const r = handleSave(newRows, skipBindConfirm)
+    const r = handleSave(newRows, skipBindConfirm, rebindPolicy)
     if (r === 'confirm' || r === 'conflict' || r === false) {
       void endBatch()
       return
@@ -480,6 +511,21 @@ export function EditTableView({
             />
           </div>
         </AlertDialog>
+      )}
+
+      {rebindConflict && (
+        <ScheduleConflictBottomSheet
+          periodTableName={rebindConflict.target.name}
+          boundTableCount={boundCount}
+          onSelect={(policy) => {
+            setRebindConflict(null)
+            if (policy !== SchedulePolicy.NONE) saveAndSettle(rebindConflict.rows, true, policy)
+          }}
+          onCancel={() => {
+            setRebindConflict(null)
+            setRowsDraft(null)
+          }}
+        />
       )}
 
       {/* 甲案 §4.1: 三选项底部弹层。「取消」/点外部 = 撤销本次作息改动,
