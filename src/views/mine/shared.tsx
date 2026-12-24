@@ -243,8 +243,8 @@ export function FlatCard({
         background: 'var(--md-surface-container)', color: 'var(--md-on-surface)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span className="m3-title-small" style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{title}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+        <span className="m3-title-small" style={{ fontWeight: 600, flex: '1 1 auto', minWidth: 0 }}>{title}</span>
         <SegmentedSwitcher
           options={options}
           selected={selectedKey}
@@ -252,6 +252,7 @@ export function FlatCard({
           fit
           height={36}
           containerColor="var(--md-surface-container-highest)"
+          style={{ marginLeft: 'auto', maxWidth: '100%' }}
         />
       </div>
       {subtitle !== undefined && (
