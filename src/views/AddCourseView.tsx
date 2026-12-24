@@ -61,6 +61,7 @@ import {
   type EdgeCandidate,
   DEFAULT_TIME_JSON,
 } from '../domain/timeTable'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 export function AddCourseView({
   editingCourse,
@@ -1413,6 +1414,7 @@ function NewEdgeSlotDialog({
 }
 
 function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
+  const dialogRef = useDialogFocus(onDismiss)
   return (
     <div
       onClick={onDismiss}
@@ -1426,7 +1428,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         data-glass-role={glassRole || undefined}
         data-glass-motion={glassRole ? "static" : undefined}
         data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}

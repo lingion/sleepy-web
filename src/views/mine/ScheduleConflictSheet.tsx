@@ -11,6 +11,7 @@
 import { useTranslation } from 'react-i18next'
 import { IconInfo } from '../../components/icons'
 import { SchedulePolicy } from '../../domain/schedulePolicy'
+import { useDialogFocus } from '../../components/useDialogFocus'
 
 export function ScheduleConflictBottomSheet({
   periodTableName,
@@ -24,6 +25,7 @@ export function ScheduleConflictBottomSheet({
   onSelect: (policy: SchedulePolicy) => void
   onCancel: () => void
 }) {
+  const dialogRef = useDialogFocus(onCancel)
   const { t } = useTranslation()
 
   const otherCount = Math.max(0, boundTableCount - 1)
@@ -43,7 +45,7 @@ export function ScheduleConflictBottomSheet({
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
-        role="dialog" aria-modal="true" aria-label={t('schedule_conflict_dialog_title')}
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('schedule_conflict_dialog_title')}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',

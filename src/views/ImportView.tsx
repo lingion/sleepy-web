@@ -24,6 +24,7 @@ import { JwImportView } from './jw/JwImportView'
 import { localizedDay } from '../components/schedule/CardsGridView'
 import type { Course, PeriodTable } from '../data/types'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 type ApplyMode = 'ImportAsNew' | 'AppendNonConflict' | 'AppendAll'
 type IconComponent = ComponentType<{ size?: number; color?: string }>
@@ -409,6 +410,7 @@ function PurePeriodDialog({
   onDismiss: () => void
   onConfirm: (finalName: string) => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const candidate = name.trim()
   const nameTaken =
@@ -423,7 +425,7 @@ function PurePeriodDialog({
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}
@@ -675,6 +677,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 }
 
 function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
+  const dialogRef = useDialogFocus(onDismiss)
   return (
     <div
       style={{
@@ -688,7 +691,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         data-glass-role={glassRole || undefined}
         data-glass-motion={glassRole ? "static" : undefined}
         data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}

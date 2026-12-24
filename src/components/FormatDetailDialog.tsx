@@ -18,6 +18,7 @@ import {
   toSpecItems,
   type ImportFormat,
 } from './formatHelp'
+import { useDialogFocus } from './useDialogFocus'
 
 export type { ImportFormat } from './formatHelp'
 
@@ -51,6 +52,7 @@ export function FormatDetailDialog({
   format: ImportFormat
   onDismiss: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const keys = FORMAT_KEYS[format]
   const [copied, setCopied] = useState(false)
@@ -93,7 +95,7 @@ export function FormatDetailDialog({
       onClick={onDismiss}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t(keys.title)}
         className="m3-card"

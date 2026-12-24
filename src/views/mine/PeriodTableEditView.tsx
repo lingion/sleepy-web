@@ -44,6 +44,7 @@ import {
 } from '../../domain/import/sleepyNativeExporter'
 import { downloadFile, copyText } from './periodTableIo'
 import type { PeriodTable, Course } from '../../data/types'
+import { useDialogFocus } from '../../components/useDialogFocus'
 
 export function PeriodTableEditView({
   id,
@@ -393,6 +394,7 @@ function ConfirmDialog({
 }
 
 function ShareSheet({ onSelect, onDismiss }: { onSelect: (kind: 'native' | 'json') => void; onDismiss: () => void }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   return (
     <div
@@ -403,7 +405,7 @@ function ShareSheet({ onSelect, onDismiss }: { onSelect: (kind: 'native' | 'json
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
-        role="dialog" aria-modal="true"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: 480, width: '100%', display: 'flex', flexDirection: 'column', gap: 8, padding: 12, marginBottom: 16, borderRadius: 28, background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)' }}
       >

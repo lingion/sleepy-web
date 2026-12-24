@@ -12,6 +12,7 @@ import { usePrefsStore } from '../state/prefsStore'
 import { findClusters, chainGroups, conflictClusterKeyOf } from '../domain/conflictLayout'
 import { normalizeNode } from '../data/types'
 import type { Course } from '../data/types'
+import { useDialogFocus } from './useDialogFocus'
 
 export function shortNodeString(c: Course): string {
   if (c.ownTime && c.startTime.trim() !== '' && c.endTime.trim() !== '') {
@@ -42,6 +43,7 @@ export function CourseDetailSheet({
   /** v7.10.5 同 Android: 回调优先 — 同帧驱动网格换层(会话级 override); 无回调宿主退回纯持久化路径 */
   onDefaultTopChanged?: (clusterKey: string, layerRepId: number | null) => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   // 上课时间由弹层自己按节次表算, 各入口显示一致; 算不出钟点时退回节次
@@ -90,7 +92,7 @@ export function CourseDetailSheet({
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t('course_detail_title', '课程详情')}
         onClick={(e) => e.stopPropagation()}

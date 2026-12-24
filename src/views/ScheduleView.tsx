@@ -58,6 +58,7 @@ import type { QuickAddSeed } from '../components/schedule/interactionTypes'
 import { ScheduleToolbar } from '../components/schedule/ScheduleToolbar'
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
 import { normalizeStartDateToMonday } from './importExportUtils'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 /** 周次计算 — 与 Android DateUtils 一致，先将任意起始日归一到周一。 */
 export function computeCurrentWeek(startDate: string, maxWeek: number): number {
@@ -979,6 +980,7 @@ function TableSwitcherDialog({
   onSelect: (id: number) => void
   onDismiss: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   return (
     <div
@@ -996,7 +998,7 @@ function TableSwitcherDialog({
     >
       <div
         data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t('schedule_switch_table', { defaultValue: '切换课表' })}
         onClick={(e) => e.stopPropagation()}

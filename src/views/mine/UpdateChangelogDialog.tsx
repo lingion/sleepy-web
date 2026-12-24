@@ -8,6 +8,7 @@
 
 import { useTranslation } from 'react-i18next'
 import { parse, parseInline, type Inline } from '../../domain/markdownBlocks'
+import { useDialogFocus } from '../../components/useDialogFocus'
 
 export type UpdateDialogState =
   | { kind: 'available'; version: string; changelog: string; url: string }
@@ -24,6 +25,7 @@ export function UpdateChangelogDialog({
   onDownload: (url: string) => void
   onRetry: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const failed = state.kind === 'failed'
   return (
@@ -36,7 +38,7 @@ export function UpdateChangelogDialog({
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{
