@@ -325,8 +325,8 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
           {errorMsg}
         </div>
       )}
-      {addingCourses && !hasTables && (
-        <p className="m3-body-small" style={{ color: 'var(--md-primary)', margin: 0 }}>
+      {addingCourses && tableRows !== undefined && !hasTables && (
+        <p role="alert" className="m3-body-small" style={{ color: 'var(--md-error)', margin: 0 }}>
           {t('import_target_missing')}
         </p>
       )}
