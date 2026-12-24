@@ -67,6 +67,9 @@ export interface ParseResultV1 {
 
 const MAGIC_WINDOW = 32
 
+/** AI 回复常带的代码围栏行 */
+const CODE_FENCE_RE = /^`{3,}\s*[^\s`|]*$/
+
 /** 两遍解析: pass1 扫 T 行(表级), pass2 正文行 */
 export function parseSleepyV1(
   trimmed: string,
@@ -164,6 +167,7 @@ export function parseSleepyV1(
       }
       continue
     }
+    if (CODE_FENCE_RE.test(line)) continue
     if (isMagicLine(line)) {
       // 二次 magic: 不硬拒, 整行上报 + warning(§6.3-P)
       dropped.push(shorten(line))
