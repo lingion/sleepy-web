@@ -110,7 +110,6 @@ export function CardsGridView(props: CardsGridViewProps) {
     [courses, timeJson, dayCount, containerWidth, measuredWidth, prefs.gridScale, prefs.gridAdaptiveHeight, prefs.gridAutoHideEmptyEvening, prefs.gridEveningStart, prefs.gridPinchZoom, prefs.gridRowScale, prefs.gridLongBreakSpacing, prefs.periodHeaderLayout, prefs.periodHeaderStyle, prefs.periodHeaderHanging, prefs.periodHeaderShowX,hideTime,prefs.periodHeaderTimeAlignment]
   )
   const today = useMemo(() => new Date(), [todayKey])
-  const updatePrefs = usePrefsStore((s) => s.update)
   const previewPrefs = usePrefsStore((s) => s.preview)
   // 缩放手势进行中只改内存, 结束时落库一次
   const pendingRowScale = useRef(false)
