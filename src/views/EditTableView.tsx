@@ -23,7 +23,10 @@ import {
   updateTableMetadataAndBind,
   executePolicyAndSave,
   getTablesBoundTo,
+  setTableReminderEnabled,
 } from '../data/repository'
+import { resolveReminderTableScope } from '../domain/reminders/tableScope'
+import { undoManager } from '../data/undoStore'
 import { EditPolicyState, SchedulePolicy } from '../domain/schedulePolicy'
 import { validatePeriodRows, periodValidationMessage } from '../domain/periodValidation'
 import { ScheduleConflictBottomSheet, PendingPolicyBanner } from './mine/ScheduleConflictSheet'
@@ -83,8 +86,8 @@ export function EditTableView({
   const [name, setName] = useState<string | null>(null)
   const [startDate, setStartDate] = useState<string | null>(null)
   const [maxWeekText, setMaxWeekText] = useState<string | null>(null)
-  // ref #143 每表提醒开关 (缺列旧行 = 开, reminderEnabled !== 0 判定)
-  const [reminderEnabled, setReminderEnabled] = useState<boolean | null>(null)
+  // ref #143 每表提醒开关: null = 本次未拨动, 显示调度器实际采用的生效值
+  const [reminderChoice, setReminderChoice] = useState<boolean | null>(null)
   const [timeSlotsExpanded, setTimeSlotsExpanded] = useState(false)
   // 节次草稿 + 智慧节次配置提升到父层 — Android slotRows mutableStateListOf 同构:
   // 编辑器直接改草稿, 主保存按钮持久化草稿 (旧版主保存用原始 rows, 编辑会被静默丢弃)
@@ -137,7 +140,6 @@ export function EditTableView({
   if (table && name === null) setName(table.name)
   if (table && startDate === null) setStartDate(table.startDate)
   if (table && maxWeekText === null) setMaxWeekText(String(table.maxWeek))
-  if (table && reminderEnabled === null) setReminderEnabled(table.reminderEnabled !== 0)
   const initBindId = pendingBindInit ? pendingBind : (table?.periodTableId ?? null)
   const initPeriod = initBindId != null ? allPeriodTables.find((pt) => pt.id === initBindId) : undefined
   const sourceKey = table ? JSON.stringify([table.id, initPeriod?.id ?? null, initPeriod?.timeJson ?? table.timeJson]) : null
@@ -154,7 +156,7 @@ export function EditTableView({
     setPendingBindInit(true)
   }
 
-  if (!table || name === null || startDate === null || maxWeekText === null || reminderEnabled === null || rowsDraft === null || smartConfig === null) {
+  if (!table || name === null || startDate === null || maxWeekText === null || rowsDraft === null || smartConfig === null) {
     if (tables.length > 0 && !table) {
       return (
         <div style={{ padding: 24 }}>
@@ -166,6 +168,8 @@ export function EditTableView({
   }
 
   const slotRows: TimeSlotRow[] = rowsDraft
+  const reminderChecked = reminderChoice
+    ?? resolveReminderTableScope(tables).some((x) => x.id === table.id && x.reminderEnabled !== 0)
   // null/undefined 守卫后取本地常量 — TS 闭包不收窄 React state / useLiveQuery 值
   const tbl = table
   const tableName = name
@@ -216,7 +220,6 @@ export function EditTableView({
       timeJson: newTimeJson,
       smartConfigJson: smartJson,
       nodeCount: Math.max(1, newRows.length),
-      reminderEnabled: reminderEnabled ? 1 : 0,
     }
     // 甲案 §2.2 三选项闸门 (绑定保持不变 + 编辑区是共享作息表时):
     // ①改了作息+无策略 → 弹窗 (invariant ②; 选择后再改的策略已被 updateDraft
@@ -279,10 +282,19 @@ export function EditTableView({
 
   /** 主保存按钮: 提交成功后再导航 (确认框直通路径同理) */
   function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false) {
+    // 提醒开关走提醒范围接口 (调度器读的是 reminderOverride); 与本次保存并成一个撤回点
+    const choice = reminderChoice
+    if (choice !== null) undoManager.beginBatch()
+    const endBatch = async () => { if (choice !== null) await undoManager.endBatch() }
     const r = handleSave(newRows, skipBindConfirm)
-    if (r === 'confirm' || r === 'conflict') return
-    if (r === false) return
-    void r.then((ok) => {
+    if (r === 'confirm' || r === 'conflict' || r === false) {
+      void endBatch()
+      return
+    }
+    void r.then(async (ok) => {
+      if (ok && choice !== null) await setTableReminderEnabled(tbl.id, choice)
+      return ok
+    }).finally(endBatch).then((ok) => {
       if (ok) settle(onSaved)()
     })
   }
@@ -318,7 +330,7 @@ export function EditTableView({
             <div className="m3-body-medium">{t('edit_table_reminder_enable')}</div>
             <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('edit_table_reminder_desc')}</div>
           </div>
-          <Switch checked={reminderEnabled} onChange={setReminderEnabled} />
+          <Switch checked={reminderChecked} onChange={setReminderChoice} label={t('edit_table_reminder_enable')} />
         </div>
       </div>
 
