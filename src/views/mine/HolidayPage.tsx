@@ -1,7 +1,8 @@
 /**
  * HolidayPage — HolidaySettingsScreen.kt 1:1。
- * 卡序: 年份 → 数据源(刷新/失败) → 三开关 → 调休说明(卡内课表切换) → 灰显样式 →
+ * 卡序: 年份 → 数据源(刷新/失败) → 调休说明(卡内课表切换) →
  * 每个放假日段一张调休卡 → 失效映射卡 → 已删除区 → 添加假期段 (自定义内容不依赖网络状态)。
+ * 灰显开关与灰显样式只在课表设置页 (DisplayOptions section=holiday)。
  * 调休映射按表存 (holidayStore.updateTransfer, AppPrefs.holiday_transfer_<id> 同构);
  * 卡内切表只换"正在编辑哪张表", 不动默认课表。覆盖段走 holidayStore (KEY_HOLIDAY_OVERRIDES)。
  */
@@ -9,7 +10,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { usePrefsStore } from '../../state/prefsStore'
 import { getHolidayTransfers, useHolidayStore } from '../../state/holidayStore'
 import { db } from '../../data/db'
 import {
@@ -35,7 +35,7 @@ import { DatePickerDialog, DatePickerField } from '../../components/DateTimePick
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { FilledTextField } from '../../components/FilledTextField'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
-import { SettingsScaffold, ToggleRow, HDiv, FlatCard, SectionHeader } from './shared'
+import { SettingsScaffold, HDiv, SectionHeader } from './shared'
 
 const MIN_YEAR = 2005
 const MAX_YEAR = 2049
@@ -86,8 +86,6 @@ function resolveEditTarget(segment: HolidayRange, userRangeIds: Set<string>): Ed
 
 export function HolidayPage({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation()
-  const prefs = usePrefsStore((s) => s.prefs)
-  const update = usePrefsStore((s) => s.update)
   const entries = useHolidayStore((s) => s.entries)
   const status = useHolidayStore((s) => s.status)
   const overrides = useHolidayStore((s) => s.overrides)
@@ -193,29 +191,6 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
       </div>
 
       <div style={{ ...cardStyle, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <ToggleRow
-          label={t('settings_holiday_holiday')}
-          subtitle={t('settings_holiday_holiday_sub')}
-          checked={prefs.holidayGreyHoliday}
-          onChange={(v) => void update({ holidayGreyHoliday: v })}
-        />
-        <HDiv />
-        <ToggleRow
-          label={t('settings_holiday_weekend')}
-          subtitle={t('settings_holiday_weekend_sub')}
-          checked={prefs.holidayGreyWeekend}
-          onChange={(v) => void update({ holidayGreyWeekend: v })}
-        />
-        <HDiv />
-        <ToggleRow
-          label={t('settings_appearance_workday_visible')}
-          subtitle={t('settings_holiday_workday_sub')}
-          checked={prefs.holidayIgnoreWorkday}
-          onChange={(v) => void update({ holidayIgnoreWorkday: v })}
-        />
-      </div>
-
-      <div style={{ ...cardStyle, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="m3-title-small" style={{ fontWeight: 600 }}>{t('holiday_makeup_title')}</span>
         <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
           {t(tableId === null ? 'holiday_makeup_no_table' : 'holiday_makeup_subtitle')}
@@ -231,16 +206,6 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
           </div>
         )}
       </div>
-
-      <FlatCard
-        title={t('settings_holiday_style')}
-        options={[t('settings_holiday_style_grey'), t('settings_holiday_style_strikethrough')]}
-        selectedKey={prefs.holidayStyle === 'strikethrough' ? 1 : 0}
-        onSelect={(i) => {
-          const next = i === 1 ? 'strikethrough' : 'grey'
-          if (prefs.holidayStyle !== next) void update({ holidayStyle: next })
-        }}
-      />
 
       {/* 自定义假期段、调休映射与添加入口不依赖网络数据: 加载中或离线失败时照常显示 */}
       {holidaySegments.map((seg) => (

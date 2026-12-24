@@ -10,7 +10,6 @@ import i18next from 'i18next'
 import { db } from '../../data/db'
 import { insertTable } from '../../data/repository'
 import { initI18n } from '../../i18n'
-import { usePrefsStore } from '../../state/prefsStore'
 import { useHolidayStore } from '../../state/holidayStore'
 import { HolidayPage } from './HolidayPage'
 
@@ -42,7 +41,6 @@ beforeEach(async () => {
     }),
   )
   useHolidayStore.setState({ entries: {}, status: {}, overrides: [] })
-  await usePrefsStore.getState().load()
 })
 
 afterEach(() => {
@@ -63,11 +61,13 @@ describe('HolidayPage 1:1', () => {
     render(<HolidayPage onBack={() => {}} />)
     await waitFor(() => expect(screen.getByText('请先创建课表，再设置调休')).toBeTruthy())
     const text = document.body.textContent ?? ''
-    const order = [String(year), '数据源', '法定节假日课程灰显', '调休日按哪天上课', '灰显样式', '劳动节', '添加自定义日期']
+    const order = [String(year), '数据源', '调休日按哪天上课', '劳动节', '添加自定义日期']
     const positions = order.map((s) => text.indexOf(s))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(screen.getByText('补班日不灰显')).toBeTruthy()
+    // 灰显开关与样式归课表设置页, 本页不重复提供
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByText('灰显样式')).toBeNull()
     expect(screen.getByText('节假日与调休')).toBeTruthy()
     expect(screen.queryByText('该年份暂无节假日和补班日数据')).toBeNull()
   })

@@ -21,7 +21,7 @@ describe('显示选项文案', () => {
     expect(screen.getByText('分栏方式')).toBeTruthy()
   })
 
-  it('补班日开关与节假日页同名同说明', () => {
+  it('补班日开关使用统一名称', () => {
     render(<DisplayOptions section="holiday" />)
     expect(screen.getByText('补班日不灰显')).toBeTruthy()
     expect(screen.queryByText('忽略补班日')).toBeNull()
