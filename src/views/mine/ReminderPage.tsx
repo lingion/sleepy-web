@@ -93,11 +93,11 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
     window.setTimeout(() => setFluidNotice(''), 3500)
   }
 
+  // 只申请权限, 不改总开关: 总开关与权限的联动仅在 onMasterToggle 首次开启时
   async function requestNotificationPermission(): Promise<void> {
     if (notifyState === 'unsupported' || typeof Notification.requestPermission !== 'function') return
     const result = await Notification.requestPermission()
     setNotifyState(result)
-    update({ masterEnabled: result === 'granted' })
   }
 
   async function sendFluidTest(): Promise<void> {
