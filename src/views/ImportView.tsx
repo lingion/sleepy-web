@@ -14,6 +14,7 @@ import { applyPortableImport, applyPeriodTableImport, effectiveImportTable } fro
 import { coursesConflict, firstMissingCourseNode, importCourseGroupKey, timeJsonForAppend } from '../domain/import/courseImportPolicy'
 import { validFixedDate } from '../domain/import/sleepyNativeParser'
 import { readImportText } from '../domain/import/decodeImportText'
+import { formatIsoDate } from '../domain/weekDisplayResolver'
 import { suggestUniqueName } from './mine/periodTableNames'
 import { parseTimeSlotRows, buildTimeJsonFromRows, mergeMostComplete } from '../domain/timeTable'
 import { inferSmartConfig, encodeSmartConfig } from '../domain/smartPeriod'
@@ -349,7 +350,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         onDismiss={() => { if (!isLoading) setPreview(null) }}
         onApply={(mode, backup) => {
           if (mode !== 'ImportAsNew') { void applyPreview(preview, mode, backup); return }
-          setConfirmedStartDate(preview.parseResult.startDate || new Date().toISOString().slice(0,10))
+          setConfirmedStartDate(preview.parseResult.startDate || formatIsoDate(new Date()))
           setConfirmedTableName(preview.parseResult.tableName || t('default_table_name'))
           setConfirmedTimeJson(mergeMostComplete('',preview.parseResult.timeJson,preview.parseResult.nodesPerDay))
           setConfirmedSmartJson('');setBinding(null);setPendingMode(mode)
