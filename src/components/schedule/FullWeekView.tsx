@@ -22,11 +22,13 @@ export interface FullWeekViewProps {
   /** 学期开始周一和当前周，用于只高亮真实今天 */
   startDate: string
   currentWeek: number
+  /** 当前自然日标识; 跨零点后变化, 让缓存的视图重算今天 */
+  todayKey?: string
   greyDays?: Set<number>
   onCourseClick?: (c: Course) => void
 }
 
-export function FullWeekView({ courses, timeJson, startDate, currentWeek, greyDays = new Set(), onCourseClick }: FullWeekViewProps) {
+export function FullWeekView({ courses, timeJson, startDate, currentWeek, todayKey, greyDays = new Set(), onCourseClick }: FullWeekViewProps) {
   const prefs = usePrefsStore((s) => s.prefs)
   const scale = prefs.weekScale
   const cornerRatio = prefs.gridCornerRatio
@@ -43,7 +45,7 @@ export function FullWeekView({ courses, timeJson, startDate, currentWeek, greyDa
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const today = useMemo(() => new Date(), [])
+  const today = useMemo(() => new Date(), [todayKey])
   const todayDay = today.getDay() === 0 ? 7 : today.getDay()
 
   const byDay = useMemo(() => {

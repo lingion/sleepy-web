@@ -712,6 +712,7 @@ function ScheduleContent({
                     timeJson={defaultTable.timeJson}
                     startDate={defaultTable.startDate}
                     currentWeek={w}
+                    todayKey={now.toDateString()}
                     greyDays={greyDaysByWeek.get(w) ?? greyDays}
                     onCourseClick={showCourse}
                   />
@@ -722,6 +723,7 @@ function ScheduleContent({
                       timeJson={defaultTable.timeJson}
                       startDate={defaultTable.startDate}
                       currentWeek={w}
+                      todayKey={now.toDateString()}
                       // wrapper 左右 16 + CardsGridView 左右 16 * gridScale —
                       // colW 按 padding 内真实可用宽算 (Android BoxWithConstraints
                       // 在 padding(8dp) 内测量同构), 不扣则 minWidth > 容器 → 周日列截断

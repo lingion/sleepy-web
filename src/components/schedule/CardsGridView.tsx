@@ -29,6 +29,8 @@ export interface CardsGridViewProps {
   /** 学期开始周一 (yyyy-MM-dd); 空串 = 不显示日期 */
   startDate: string
   currentWeek: number
+  /** 当前自然日标识; 跨零点后变化, 让缓存的视图重算今天 */
+  todayKey?: string
   containerWidth: number
   /** 节假日灰显天 */
   greyDays?: Set<number>
@@ -47,6 +49,7 @@ export function CardsGridView(props: CardsGridViewProps) {
     timeJson,
     startDate,
     currentWeek,
+    todayKey,
     containerWidth,
     greyDays = new Set(),
     onCourseClick,
@@ -106,7 +109,7 @@ export function CardsGridView(props: CardsGridViewProps) {
     ),
     [courses, timeJson, dayCount, containerWidth, measuredWidth, prefs.gridScale, prefs.gridAdaptiveHeight, prefs.gridAutoHideEmptyEvening, prefs.gridEveningStart, prefs.gridPinchZoom, prefs.gridRowScale, prefs.gridLongBreakSpacing, prefs.periodHeaderLayout, prefs.periodHeaderStyle, prefs.periodHeaderHanging, prefs.periodHeaderShowX,hideTime,prefs.periodHeaderTimeAlignment]
   )
-  const today = useMemo(() => new Date(), [])
+  const today = useMemo(() => new Date(), [todayKey])
   const updatePrefs = usePrefsStore((s) => s.update)
   const pinch = useRef<{ distance: number } | null>(null)
   // ref sleepy#287: 捏合缩放时锚定两指中点下的行, 缩放后回写滚动位置, 中点内容不漂移。
