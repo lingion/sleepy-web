@@ -23,7 +23,7 @@ afterEach(async () => {
 
 describe('TableReminderPage 错误提示', () => {
   it('失败后再次切换成功, 旧错误消失', async () => {
-    await db.timetables.add({ name: '课表甲', reminderEnabled: 1 } as Parameters<typeof db.timetables.add>[0])
+    await db.timetables.add({ id: 1, name: '课表甲', reminderEnabled: 1 } as Parameters<typeof db.timetables.add>[0])
     vi.mocked(setTableReminderEnabled).mockRejectedValueOnce(new Error('x')).mockResolvedValue(undefined as never)
     render(<TableReminderPage onBack={() => {}} />)
     const toggle = await screen.findByRole('switch')
