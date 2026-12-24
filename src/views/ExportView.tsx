@@ -34,6 +34,7 @@ import type { ExportCourse } from '../domain/import/scheduleExporter'
 import { usePrefsStore } from '../state/prefsStore'
 import { getHolidayTransfers } from '../state/holidayStore'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { SectionHeader } from './mine/shared'
 import { useDialogFocus } from '../components/useDialogFocus'
 
 export function ExportView({ onBack }: { onBack: () => void }) {
@@ -225,7 +226,8 @@ export function ExportView({ onBack }: { onBack: () => void }) {
       </button>
 
       {/* 格式选项 — 选中作息表只剩原生+JSON 两项 (ExportScreen.kt:191-194 用户 2026-09-16);
-          选中课表完整四项 */}
+          选中课表分「分享」与「日历与助手」两组, 组内顺序同 Android */}
+      {selectedPeriodTable == null && <SectionHeader title={t('settings_export_sharing')} />}
       <div
         style={{ padding: 0, overflow: 'hidden', borderRadius: 16, background: 'var(--md-surface-container)' }}
       >
@@ -251,8 +253,8 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             />
             <Hairline />
             <ExportItem
-              icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
-              onClick={() => { void handleJson() }}
+              icon={<IconStar size={24} />} title={t('settings_export_native_file_title')} subtitle={t('settings_export_native_file_sub')}
+              onClick={() => { void handleNative() }}
             />
             <Hairline />
             <ExportItem
@@ -261,12 +263,17 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             />
             <Hairline />
             <ExportItem
-              icon={<IconCalendarMonth size={24} />} title={t('export_ics_title')} subtitle={t('export_ics_subtitle')}
-              onClick={() => { void handleIcsOpen({ date: false }) }}
+              icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
+              onClick={() => { void handleJson() }}
             />
-            <Hairline />
-            {/* 甲案 C4 §4: 「添加到系统日历」(ExportScreen.kt:339-361, 卡内 ICS 与原生之间)。
-                Android 走系统日历写入选取器; web 无系统日历 API → 下载范围 .ics (预置 dated)。平台差异: 仅形态对位 */}
+          </>
+        )}
+      </div>
+      {selectedPeriodTable == null && (
+        <>
+          <SectionHeader title={t('settings_export_calendar_assistants')} />
+          <div style={{ overflow: 'hidden', flexShrink: 0, borderRadius: 16, background: 'var(--md-surface-container)' }}>
+            {/* 「添加到系统日历」: web 无系统日历写入接口, 下载按日期展开的 .ics */}
             <ExportItem
               icon={<IconCalendarMonth size={24} />}
               title={t('calendar_import_title')}
@@ -275,12 +282,12 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             />
             <Hairline />
             <ExportItem
-              icon={<IconStar size={24} />} title={t('export_native_title')} subtitle={t('export_native_subtitle')}
-              onClick={() => { void handleNative() }}
+              icon={<IconCalendarMonth size={24} />} title={t('export_ics_title')} subtitle={t('export_ics_subtitle')}
+              onClick={() => { void handleIcsOpen({ date: false }) }}
             />
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
       {/* M3 snackbar 等价, 4s 自动消失 */}
       {notice && (
         <Toast>{notice}</Toast>
@@ -413,7 +420,7 @@ export function ShareScheduleSheetView({
         />
         <Hairline />
         <ExportItem
-          icon={<IconStar size={24} />} title={t('export_native_title')} subtitle={t('export_native_subtitle')}
+          icon={<IconStar size={24} />} title={t('settings_export_native_file_title')} subtitle={t('settings_export_native_file_sub')}
           onClick={guard(handleNativeShare)}
         />
       </div>

@@ -85,6 +85,6 @@ describe('ExportView v1.0.56 T11 作息表导出 (issue#40 §4.4)', () => {
     // 默认选中课表A — 四项全在
     expect(screen.getByText('WakeUp 兼容 JSON')).toBeTruthy()
     expect(screen.getByText('分享文本')).toBeTruthy()
-    expect(screen.getByText('Sleepy 原生格式')).toBeTruthy()
+    expect(screen.getByText('课表原生文件')).toBeTruthy()
   })
 })

@@ -56,6 +56,14 @@ async function openExport(){
   await waitFor(()=>expect(screen.getByText(/1 门课程|1 门|1 个/)).toBeTruthy())
 }
 
+it('导出页条目按分享、日历与助手分组排序',async()=>{
+  await seed();await openExport()
+  const text=document.body.textContent??''
+  const positions=['分享网页预览链接','课表原生文件','分享文本','WakeUp 兼容 JSON','日历与助手','添加到系统日历','ICS 日历'].map((s)=>text.indexOf(s))
+  expect(positions.every((p)=>p>=0)).toBe(true)
+  expect([...positions].sort((a,b)=>a-b)).toEqual(positions)
+})
+
 it('ICS 条目默认周循环, 学期已结束也能导出事件',async()=>{
   await seed();await db.timetables.update(1,{startDate:'2020-09-07'});await db.courses.update(1,{fixedDate:'2020-09-15'} as Partial<Course>)
   const downloads=captureDownloads();await openExport()
@@ -74,13 +82,12 @@ it('所选范围内没有课程时提示且不下载',async()=>{
   expect(downloads.blobs).toHaveLength(0)
 })
 
-
 it('分享弹层的原生文件条目下载 .sleepy, 不写剪贴板',async()=>{
   await seed()
   const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})
   const downloads=captureDownloads()
   render(<ShareScheduleSheetView table={table} courses={[course]} onDismiss={()=>{}} />)
-  fireEvent.click(screen.getByText('Sleepy 原生格式'))
+  fireEvent.click(screen.getByText('课表原生文件'))
   await waitFor(()=>expect(downloads.names).toHaveLength(1))
   expect(downloads.names[0].endsWith('.sleepy')).toBe(true)
   expect(writeText).not.toHaveBeenCalled()
