@@ -3,6 +3,8 @@ import { resources } from './resources'
 
 const keys = [
   'close',
+  'mine_schedule_settings',
+  'settings_display_views_section',
   'update_check_failed_title',
   'update_check_failed_detail',
   'color_hue',

@@ -65,7 +65,7 @@ describe('lazy initial routes', () => {
   it.each([
     ['#/我的/通用设置/节假日', ['general', 'holiday'], ['mine_general']],
     ['#/我的/桌面小组件/管理/添加', ['widgets', 'widgetManagement', 'widgetGallery'], ['widget_manage_title', 'mine_widget']],
-    ['#/我的/外观/课表显示/节次表头', ['appearance', 'scheduleDisplay', 'periodHeader'], ['appearance_section_schedule_display', 'mine_appearance']],
+    ['#/我的/外观/课表显示/节次表头', ['appearance', 'scheduleDisplay', 'periodHeader'], ['mine_schedule_settings', 'mine_appearance']],
   ] as const)('returns through every parent of a cold %s deep link', async (hash, chain, titles) => {
     const browserBack = vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate')))
     try {

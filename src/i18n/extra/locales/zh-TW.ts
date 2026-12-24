@@ -163,6 +163,8 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "mine_schedule_settings": "課表設定",
+  "settings_display_views_section": "檢視專屬設定",
   "update_check_failed_title": "檢查更新失敗",
   "update_check_failed_detail": "無法取得最新版本資訊：{{v1}}",
   "close": "關閉",

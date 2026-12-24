@@ -163,6 +163,8 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "mine_schedule_settings": "Timetable settings",
+  "settings_display_views_section": "View settings",
   "update_check_failed_title": "Could not check for updates",
   "update_check_failed_detail": "Could not get the latest version: {{v1}}",
   "close": "Close",

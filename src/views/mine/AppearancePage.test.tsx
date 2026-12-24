@@ -170,9 +170,9 @@ describe('外观深浅 + 节次表头', () => {
   it('节次表头: 段头 + 同名导航行, 点击进入', () => {
     const onOpen = vi.fn()
     render(<AppearancePage onBack={() => {}} onOpenScheduleDisplay={onOpen} />)
-    const hits = screen.getAllByText('课表显示')
+    const hits = screen.getAllByText('课表设置')
     expect(hits).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: '课表显示' }))
+    fireEvent.click(screen.getByRole('button', { name: '课表设置' }))
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 })

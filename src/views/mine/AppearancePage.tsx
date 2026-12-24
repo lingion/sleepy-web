@@ -122,7 +122,7 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       </div>}
       <SectionHeader title={t('appearance_section_course_color', '课程配色')} />
       <CourseColorSettings />
-      <EntryRow title={t('appearance_section_schedule_display')} onClick={() => onOpenScheduleDisplay?.()} />
+      <EntryRow title={t('mine_schedule_settings')} onClick={() => onOpenScheduleDisplay?.()} />
     </SettingsScaffold>
   )
 }

@@ -163,6 +163,8 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "mine_schedule_settings": "時間割設定",
+  "settings_display_views_section": "ビュー別設定",
   "update_check_failed_title": "アップデートを確認できませんでした",
   "update_check_failed_detail": "最新バージョンの情報を取得できません：{{v1}}",
   "close": "閉じる",

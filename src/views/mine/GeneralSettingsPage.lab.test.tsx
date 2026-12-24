@@ -5,7 +5,7 @@ import { db } from '../../data/db'
 import { usePrefsStore } from '../../state/prefsStore'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { ScheduleDisplayPage } from './ScheduleDisplayPage'
-import { initI18n } from '../../i18n'
+import { i18next, initI18n } from '../../i18n'
 beforeAll(() => {
   initI18n('zh-CN')
   window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
@@ -16,6 +16,9 @@ function switchOf(label: string): HTMLElement {
   let current: HTMLElement | null = screen.getByText(label)
   while (current && !current.querySelector('[role="switch"]')) current = current.parentElement
   return current!.querySelector('[role="switch"]')!
+}
+function groupHeader(key: string): HTMLElement {
+  return screen.getAllByRole('button', { name: i18next.t(key) }).find((el) => el.hasAttribute('aria-expanded'))!
 }
 describe('1.0.64 settings grouping', () => {
   it('keeps general settings limited to language, performance and editing', () => {
@@ -43,8 +46,18 @@ describe('1.0.64 settings grouping', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(usePrefsStore.getState().prefs.lang).toBe('zh-CN')
   })
+  it('collapses view-specific groups and shows the conflict style title once', () => {
+    render(<ScheduleDisplayPage onBack={() => {}} />)
+    expect(screen.getByText('课表设置')).toBeTruthy()
+    for (const key of ['settings_start_view_full', 'settings_start_view_cards', 'settings_conflict_style', 'settings_appearance_holidays']) {
+      expect(groupHeader(key).getAttribute('aria-expanded')).toBe('false')
+    }
+    fireEvent.click(groupHeader('settings_conflict_style'))
+    expect(screen.getAllByText(i18next.t('settings_conflict_style'))).toHaveLength(1)
+  })
   it('saves grid controls on the schedule display page', async () => {
     render(<ScheduleDisplayPage onBack={() => {}} />)
+    fireEvent.click(groupHeader('settings_start_view_cards'))
     fireEvent.click(switchOf('课表自适应行高'))
     fireEvent.click(switchOf('双指捏放调整行高'))
     fireEvent.click(switchOf('自动收起空白晚间'))

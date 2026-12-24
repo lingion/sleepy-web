@@ -5,14 +5,14 @@ import { FlatCard, ToggleRow, SettingsCard } from './shared'
 import { TimePickerField } from '../../components/DateTimePickers'
 import { useState } from 'react'
 
-export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid' | 'holiday' }) {
+export function DisplayOptions({ section, embedded = false }: { section: 'common' | 'week' | 'grid' | 'holiday'; embedded?: boolean }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore(s => s.prefs)
   const update = usePrefsStore(s => s.update)
   const [daysOpen, setDaysOpen] = useState(false)
   const toggle = (key: keyof Prefs, label: string, subtitle?: string) => <ToggleRow key={key} label={t(label)} subtitle={subtitle ? t(subtitle) : undefined} checked={prefs[key] as boolean} onChange={value => void update({ [key]: value })} />
   const card = (key: keyof Prefs, label: string, options: string[], values: unknown[]) => <FlatCard title={t(label)} options={options.map(label => t(label))} selectedKey={values.indexOf(prefs[key])} onSelect={i => void update({ [key]: values[i] })} />
-  return <div style={{ display: 'grid', gap: 8, padding: 16, borderRadius: 16, background: 'var(--md-surface-container)' }}>
+  return <div style={{ display: 'grid', gap: 8, padding: embedded ? 0 : 16, borderRadius: 16, background: embedded ? 'transparent' : 'var(--md-surface-container)' }}>
     {section === 'common' && <>
       {card('startView', 'settings_appearance_default_view', ['settings_start_view_full', 'settings_start_view_cards', 'settings_start_view_today'], ['full', 'cards', 'today'])}
       {toggle('showViewSwitcher', 'settings_show_view_switcher')}
