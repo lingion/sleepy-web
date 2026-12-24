@@ -84,6 +84,12 @@ export const HASH_BY_KEY: Record<BackKey, string> = {
   shareSheet: '#/课表/分享',
 }
 
+/** 同一页面从「我的」进入时的地址 — 默认表里这两页归管理 tab, 从我的进入须覆盖, 否则返回/刷新切错 tab */
+export const MINE_HASH_BY_KEY: Partial<Record<BackKey, string>> = {
+  allTables: '#/我的/全部课表',
+  export: '#/我的/导出',
+}
+
 export const HASH_BY_TAB: Record<TabKey, string> = {
   schedule: '#/课表',
   today: '#/今日',
@@ -141,6 +147,9 @@ const SUB_CHAINS: { hash: string; chain: BackKey[] }[] = [
   { hash: '#/我的/关于', chain: ['about'] },
   { hash: '#/我的/许可证', chain: ['about', 'license'] },
   { hash: '#/我的/提醒', chain: ['reminder'] },
+  { hash: '#/我的/课程清单', chain: ['courseList'] },
+  { hash: '#/我的/全部课表', chain: ['allTables'] },
+  { hash: '#/我的/导出', chain: ['export'] },
   { hash: '#/管理/教务导入', chain: ['jwImport'] },
   // 旧深链别名: 恢复链照建, restoreChain pushState 会写成新 hash (URL 自动归一)
   { hash: '#/我的/教务导入', chain: ['jwImport'] },
@@ -163,7 +172,10 @@ export function restoreChain(chain: BackKey[], hash: string): void {
   const tab = tabFromHash(hash)
   try {
     history.replaceState({ sleepyTab: true, tab }, '', HASH_BY_TAB[tab])
-    for (const key of chain) history.pushState({ sleepyBack: true, key }, '', key === 'dailyAgenda' ? hash : HASH_BY_KEY[key])
+    for (const key of chain) {
+      const own = (tab === 'mine' ? MINE_HASH_BY_KEY[key] : undefined) ?? HASH_BY_KEY[key]
+      history.pushState({ sleepyBack: true, key }, '', key === 'dailyAgenda' ? hash : own)
+    }
   } catch {
     /* 非浏览器环境 (单测) */
   }

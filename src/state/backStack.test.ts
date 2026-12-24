@@ -244,6 +244,21 @@ describe('useBackStack — 刷新/直达恢复链 (chainFromHash + restoreChain)
     expect(pushState.mock.calls[0][0]).toEqual({ sleepyBack: true, key: 'about' })
   })
 
+  it('我的 tab 的全部课表/导出/课程清单: 地址归 mine, 刷新恢复原页', async () => {
+    const { minePageFromHash } = await import('../views/MineView')
+    for (const [hash, key, page] of [
+      ['#/我的/全部课表', 'allTables', 'alltables'],
+      ['#/我的/导出', 'export', 'export'],
+      ['#/我的/课程清单', 'courseList', 'courseList'],
+    ] as const) {
+      expect(tabFromHash(hash)).toBe('mine')
+      expect(chainFromHash(hash)).toEqual([key])
+      expect(minePageFromHash(hash)).toBe(page)
+      restoreChain([key], hash)
+      expect(hashState).toBe(hash)
+    }
+  }, 30000)
+
   it('minePageFromHash: 链顶 → 初始 page;非子页 hash → main', async () => {
     const { minePageFromHash } = await import('../views/MineView')
     expect(minePageFromHash('#/我的/许可证')).toBe('license')

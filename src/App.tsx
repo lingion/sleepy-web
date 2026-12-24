@@ -212,7 +212,7 @@ export function App() {
       }
       if (popped === 'editTable') void abandonPendingTable()
       const next = tabFromHash(hash)
-      // 栈里还有子页 = 仍在原视图内; 子页 hash 可能挂在别的 tab 名下 (我的→全部课表 #/管理/…),
+      // 栈里还有子页 = 仍在原视图内; 子页 hash 可能挂在别的 tab 名下 (我的→全部课表→编辑课表 #/管理/…),
       // 此时按 hash 切 tab 会卸掉当前视图。
       if (useBackStack.getState().stack.length === 0) {
         paneOwner.current = null

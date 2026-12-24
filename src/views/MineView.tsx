@@ -11,7 +11,7 @@
 import { startTransition, useEffect, useState } from 'react'
 import { lazyPage, PageSuspense } from '../startup/lazyPage'
 import { preparePageTranslations } from '../i18n'
-import { chainFromHash, installBackHandler, useBackStack, type BackKey } from '../state/backStack'
+import { chainFromHash, installBackHandler, MINE_HASH_BY_KEY, useBackStack, type BackKey } from '../state/backStack'
 const ExportView = lazyPage(() => import('./ExportView').then(module => ({ default: module.ExportView })))
 import { MineHome } from './mine/MineHome'
 const GeneralSettingsPage = lazyPage(() => import('./mine/GeneralSettingsPage').then(module => ({ default: module.GeneralSettingsPage })))
@@ -56,6 +56,8 @@ export function minePageFromHash(hash: string): Page {
     case 'tableReminder': return 'tableReminder'
     case 'periodTables': return 'periodTables'
     case 'courseList': return 'courseList'
+    case 'allTables': return 'alltables'
+    case 'export': return 'export'
     case 'periodHeader': return 'periodHeader'
     case 'scheduleDisplay': return 'scheduleDisplay'
     default: return 'main'
@@ -109,7 +111,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   // 二级页导航接线返回栈 (MainActivity pushOverlay/popOverlay 同构):
   // 进页 push(浏览器返回可出栈), 返回按钮 pop(每层只弹自己 — v7.10.8 修复语义)。
   const go = (p: Page, key: BackKey) => {
-    push(key)
+    push(key, MINE_HASH_BY_KEY[key])
     startTransition(() => setPage(p))
   }
   const backTo = (p: Page) => {
