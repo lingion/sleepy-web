@@ -6,7 +6,7 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconArrowBack, IconCheck, IconDelete } from '../components/icons'
+import { IconCheck, IconDelete } from '../components/icons'
 import { DialogActionButtons } from '../components/DialogActionButtons'
 import { Switch } from './mine/shared'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -40,6 +40,7 @@ import {
 import { normalizeStartDateToMonday } from './importExportUtils'
 import { TimeSlotSection } from './mine/TimeSlotSection'
 import { resolveAutoPeriodConfig } from '../domain/periodEditor'
+import { SubPageHeader } from '../components/SubPageHeader'
 
 /** normalizeStartDate — DateUtils.kt: 任意日期归一到该周周一 */
 function normalizeStartDate(raw: string): string {
@@ -287,7 +288,7 @@ export function EditTableView({
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <Header onBack={handleBack} title={t('edit_table_title')} />
+      <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
 
       {/* 基础信息 */}
       <div className="m3-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -504,27 +505,6 @@ function Field({
         style={fieldStyle}
       />
     </label>
-  )
-}
-
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 64 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back', { defaultValue: '返回' })}
-        style={{
-          width: 48, height: 48, padding: 0, borderRadius: 24, border: 'none', cursor: 'pointer',
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          background: 'transparent', color: 'var(--md-on-surface)', fontSize: 18,
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0 }}>{title}</h1>
-    </div>
   )
 }
 

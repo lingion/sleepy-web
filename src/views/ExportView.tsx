@@ -18,7 +18,7 @@ import { Toast } from '../components/Toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  IconStar, IconCode, IconShare, IconLink, IconCalendarMonth, IconArrowBack,
+  IconStar, IconCode, IconShare, IconLink, IconCalendarMonth,
   IconCheck, IconExpandMore,
 } from '../components/icons'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -32,6 +32,7 @@ import type { Table, Course, PeriodTable } from '../data/types'
 import type { ExportCourse } from '../domain/import/scheduleExporter'
 import { usePrefsStore } from '../state/prefsStore'
 import { getHolidayTransfers } from '../state/holidayStore'
+import { SubPageHeader } from '../components/SubPageHeader'
 
 export function ExportView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation()
@@ -169,7 +170,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
   if ((tables.length === 0 && periodTables.length === 0) || (!table && !selectedPeriodTable)) {
     return (
       <div style={{ padding: 16 }}>
-        <Header onBack={onBack} title={t('export_title')} />
+        <SubPageHeader onBack={onBack} title={t('export_title')} />
         <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', textAlign: 'center', marginTop: 32 }}>
           {t('export_no_table')}
         </p>
@@ -179,7 +180,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <Header onBack={onBack} title={t('export_title')} />
+      <SubPageHeader onBack={onBack} title={t('export_title')} />
 
       {/* 表选择卡 — Android clip(shapes.large=16dp) primaryContainer (ExportScreen.kt:153-158) */}
       <button data-glass-plain
@@ -575,27 +576,6 @@ async function stamp(): Promise<string> {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
-}
-
-/** 顶栏 (ExportScreen.kt:119-136 titleLarge SemiBold) + 返回键 (contentDescription=back) */
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back', '返回')}
-        style={{
-          width: 48, height: 48, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 24, border: 'none', cursor: 'pointer',
-          background: 'transparent', color: 'var(--md-on-surface)',
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0, fontWeight: 600 }}>{title}</h1>
-    </div>
-  )
 }
 
 /** 条目 — ExportScreen.kt:331-369 ExportItem (44dp 图标容器 primaryContainer + titleSmall/Medium + bodySmall) */

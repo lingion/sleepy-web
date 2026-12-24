@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { IconAdd, IconArrowBack, IconAutoAwesome, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
+import { IconAdd, IconAutoAwesome, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
 import { FormatDetailDialog, writeClipboard } from '../components/FormatDetailDialog'
 import { Toast } from '../components/Toast'
 import { FORMAT_KEYS, IMPORT_FORMATS, decodePromptForClipboard, type ImportFormat } from '../components/formatHelp'
@@ -23,6 +23,7 @@ import { TimeSlotEditor } from './jw/TimeSlotEditor'
 import { JwImportView } from './jw/JwImportView'
 import { localizedDay } from '../components/schedule/CardsGridView'
 import type { Course, PeriodTable } from '../data/types'
+import { SubPageHeader } from '../components/SubPageHeader'
 
 type ApplyMode = 'ImportAsNew' | 'AppendNonConflict' | 'AppendAll'
 type IconComponent = ComponentType<{ size?: number; color?: string }>
@@ -175,10 +176,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{display:'flex',alignItems:'center',gap:8}}>
-        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t('back')} onClick={onBack ?? onDone} disabled={isLoading} style={{background:'transparent',border:'none',padding:0,width:48,height:48,borderRadius:24,display:'inline-flex',alignItems:'center',justifyContent:'center',color:'var(--md-on-surface)',cursor:'pointer'}}><IconArrowBack size={20}/></button>
-        <h1 className="m3-title-large" style={{ margin: 0 }}>{t(addingCourses ? 'add_course_title' : 'import_title')}</h1>
-      </div>
+      <SubPageHeader title={t(addingCourses ? 'add_course_title' : 'import_title')} onBack={onBack ?? onDone} disabled={isLoading} />
       <p className="m3-body-medium" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>
         {t(addingCourses ? 'import_append_hint' : 'import_preview_sub')}
       </p>

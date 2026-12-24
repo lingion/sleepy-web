@@ -9,7 +9,6 @@ import '../components/schedule/occurrence.css'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  IconArrowBack,
   IconAdd,
   IconCheck,
   IconClose,
@@ -41,6 +40,7 @@ import { AlertDialog } from '../components/AlertDialog'
 import { DialogActionButtons } from '../components/DialogActionButtons'
 import { groupSourceColorHex,parseHex,rgbToHex,SENTINEL_COLOR } from '../domain/courseColor'
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
+import { SubPageHeader } from '../components/SubPageHeader'
 import {
   groupSlotsForEdit,
   findTargetBlockIndex,
@@ -381,7 +381,7 @@ export function AddCourseView({
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
     return <div style={{ padding:16,display:'flex',flexDirection:'column',gap:16 }}>
-      <Header title="添加本次课程" onBack={()=>{if(!saving)onBack()}} />
+      <SubPageHeader title="添加本次课程" onBack={()=>{if(!saving)onBack()}} />
       <fieldset disabled={saving} style={{ margin:0,border:0,minWidth:0,padding:16,borderRadius:28,background:'var(--md-surface-container)',display:'flex',flexDirection:'column',gap:12 }}>
         <div className="m3-body-medium">{quickAdd.date}，{localizedDay(quickAdd.day,i18n.language)}，第 {quickAdd.startNode}–{quickAdd.startNode+quickAdd.step-1} 节</div>
         <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
@@ -404,7 +404,7 @@ export function AddCourseView({
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <Header onBack={()=>{if(!saving)onBack()}} title={isEditing ? t('edit_course') : t('create_course')} />
+      <SubPageHeader onBack={()=>{if(!saving)onBack()}} title={isEditing ? t('edit_course') : t('create_course')} />
 
       {validationIssues.length > 0 && (
         <div
@@ -1409,26 +1409,6 @@ function NewEdgeSlotDialog({
         </button>
       </div>
     </Overlay>
-  )
-}
-
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back')}
-        style={{
-          width:48,height:48,padding:0,display:'inline-flex',alignItems:'center',justifyContent:'center', borderRadius:24,border:'none',cursor:'pointer',
-          background:'transparent',color:'var(--md-on-surface)',fontSize:18,flexShrink:0,
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0 }}>{title}</h1>
-    </div>
   )
 }
 
