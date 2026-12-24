@@ -1068,6 +1068,7 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
   }
 
   const courses: ParsedCourse[] = []
+  const dropped: string[] = []
   const nodeTimes = new Map<number, [Clock, Clock]>()
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i]
@@ -1075,22 +1076,35 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     const cell = (idx: number | null): string => (idx === null ? '' : row[idx]?.trim() ?? '')
 
     const name = cell(nameIdx)
-    if (name === '') continue
+    const drop = () => dropped.push(row.join(',').slice(0, 40))
+    if (name === '') {
+      drop()
+      continue
+    }
 
     const day = parseDayCsv(cell(dayIdx))
-    if (day === null) continue
+    if (day === null) {
+      drop()
+      continue
+    }
 
     let nodeStart: number
     let nodeEnd: number
     if (nodeStartIdx !== null && nodeEndIdx !== null) {
       const s = strictInt(cell(nodeStartIdx))
       const e = strictInt(cell(nodeEndIdx))
-      if (s === null || e === null) continue
+      if (s === null || e === null) {
+        drop()
+        continue
+      }
       nodeStart = s
       nodeEnd = e
     } else {
       const r = parseRange(cell(nodeIdx))
-      if (r === null) continue
+      if (r === null) {
+        drop()
+        continue
+      }
       nodeStart = r[0]
       nodeEnd = r[1]
     }
@@ -1113,7 +1127,10 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     }
 
     const weekRanges = parseWeekRanges(cell(weekIdx))
-    if (weekRanges.length === 0) continue
+    if (weekRanges.length === 0) {
+      drop()
+      continue
+    }
 
     const teacher = cell(teacherIdx)
     const room = cell(roomIdx)
@@ -1140,7 +1157,7 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     courses,
     timeJson: buildTimeJson(nodeTimes),
     nodesPerDay,
-    droppedLines: [],
+    droppedLines: dropped,
     warnings: [],
     maxWeek: 0,
     groupIdsAuthoritative: false,

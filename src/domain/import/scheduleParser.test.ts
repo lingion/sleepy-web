@@ -970,3 +970,18 @@ describe('纯文本 / CSV / HTML 的课程自定义时间', () => {
     expect(r.courses[0]).toMatchObject(own)
   })
 })
+
+describe('CSV 坏行', () => {
+  it('每条跳过的行都进 droppedLines', () => {
+    const r = ok([
+      '课程,星期,节次,周次',
+      '高数,1,1-2,1-16',
+      ',1,1-2,1-16',
+      '坏星期,九,1-2,1-16',
+      '坏节次,1,甲,1-16',
+      '坏周次,1,1-2,全学期',
+    ].join('\n'))
+    expect(r.courses).toHaveLength(1)
+    expect(r.droppedLines).toHaveLength(4)
+  })
+})
