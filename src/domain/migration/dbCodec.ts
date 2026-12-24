@@ -47,6 +47,7 @@ export interface TimeTableRow {
   reminderEnabled: boolean
   reminderOverride?: boolean | null
   importSourceJson?: string
+  jwSchoolSourceJson?: string
   smartConfigJson: string
   createdAt: number
   periodTableId: number | null
@@ -113,6 +114,7 @@ export function tableToRow(t: Table): TimeTableRow {
     createdAt: t.createdAt, periodTableId: t.periodTableId ?? null,
     preBindSnapshotJson: t.preBindSnapshotJson ?? '',
     reminderOverride: t.reminderOverride ?? null, importSourceJson: t.importSourceJson ?? '',
+    ...(t.jwSchoolSourceJson ? { jwSchoolSourceJson: t.jwSchoolSourceJson } : {}),
   }
 }
 
@@ -125,6 +127,7 @@ export function rowToTable(r: TimeTableRow): Table {
     smartConfigJson: r.smartConfigJson ?? '', createdAt: r.createdAt,
     periodTableId: r.periodTableId ?? null, preBindSnapshotJson: r.preBindSnapshotJson ?? '',
     reminderOverride: r.reminderOverride ?? null, importSourceJson: r.importSourceJson ?? '',
+    ...(r.jwSchoolSourceJson ? { jwSchoolSourceJson: r.jwSchoolSourceJson } : {}),
   }
 }
 

@@ -17,8 +17,11 @@ import {
   type ParseResult,
   type ParsedCourse,
 } from './scheduleParser'
+import { exportSleepyV1File } from './sleepyNativeExporter'
 import {
   exportIcs,
+  exportWakeUpJson,
+  exportWakeUpShareText,
   type ExportTable,
   type ExportCourse,
 } from './scheduleExporter'
@@ -1017,5 +1020,28 @@ describe('全角字符只归一结构和数字, 文本字段保留原文', () =>
     const r = ok(`#sleepy-v1\nT表Ａ\nC${name}|1|１－２|1-16||${room}||${note}`)
     expect(r.tableName).toBe('表Ａ')
     expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+})
+
+describe('教务来源字段的导入导出', () => {
+  const jw = '{"school":"哈工程","url":"https://jw.example.edu.cn/a|b"}'
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4', jwSchoolSourceJson: jw,
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高数', alias: '', teacher: '', room: '', note: '',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 16, type: 0, color: '#FF6750A4',
+    ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('sleepy-v1、JSON、分享文本往返后保持原值', () => {
+    for (const text of [
+      exportSleepyV1File(table.name, table.startDate, 20, 12, '', [course], null, '', jw),
+      exportWakeUpJson(table, [course]),
+      exportWakeUpShareText(table, [course]),
+    ]) {
+      expect(ok(text).jwSchoolSourceJson).toBe(jw)
+    }
   })
 })

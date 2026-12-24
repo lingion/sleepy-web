@@ -539,7 +539,7 @@ async function nativePayload(table: Table, courses: Course[], file = false): Pro
   const period = table.periodTableId != null ? await db.periodTables.get(table.periodTableId) : undefined
   const serialize = file ? exportSleepyV1File : exportSleepyV1ShareText
   return serialize(effective.name,effective.startDate,effective.maxWeek,effective.nodeCount,effective.timeJson,
-    toExportCourses(courses),period ?? null,(table as Table & {importSourceJson?:string}).importSourceJson ?? '')
+    toExportCourses(courses),period ?? null,(table as Table & {importSourceJson?:string}).importSourceJson ?? '',table.jwSchoolSourceJson ?? '')
 }
 
 async function buildWebShareLink(table: Table, courses: Course[]): Promise<string> {
@@ -563,6 +563,7 @@ function toExportTable(tb: Table): import('../domain/import/scheduleExporter').E
     timeJson: tb.timeJson,
     color: tb.color ?? '#FF6750A4',
     importSourceJson: (tb as Table & {importSourceJson?:string}).importSourceJson ?? '',
+    jwSchoolSourceJson: tb.jwSchoolSourceJson ?? '',
   }
 }
 

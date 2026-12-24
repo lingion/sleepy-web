@@ -87,7 +87,10 @@ export async function applyPortableImport(input: ImportApplication): Promise<num
         name: suggestUniqueName(result.periodTable?.name || name, [...names, name], [], '作息表'),
         nodesPerDay: nodeCount, timeJson, smartConfigJson, createdAt: Date.now(), updatedAt: Date.now(),
       })
-      const metadata = { importSourceJson: result.importSourceJson ?? '' }
+      const metadata = {
+        importSourceJson: result.importSourceJson ?? '',
+        ...(result.jwSchoolSourceJson ? { jwSchoolSourceJson: result.jwSchoolSourceJson } : {}),
+      }
       const id = await insertTable({
         ...metadata, name, startDate: normalizeStartDateToMonday(startDate), timeJson, smartConfigJson,
         isDefault: 0, periodTableId, nodeCount,

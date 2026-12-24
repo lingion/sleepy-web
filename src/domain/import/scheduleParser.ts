@@ -231,6 +231,13 @@ function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string,
   }
 }
 
+/** 与安卓同序: tableInfo.jwSchoolSourceJson, 其次根节点 */
+function readJwSchoolSource(root: Record<string, unknown>): string {
+  const tableInfo = root['tableInfo'] as Record<string, unknown> | undefined
+  const value = tableInfo?.['jwSchoolSourceJson'] ?? root['jwSchoolSourceJson']
+  return typeof value === 'string' ? value : ''
+}
+
 function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult {
   const jsonStart = text.indexOf('{')
   if (jsonStart < 0) throw new Error('找不到 JSON')
@@ -261,6 +268,7 @@ function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
     warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
+    jwSchoolSourceJson: readJwSchoolSource(root),
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
 }
@@ -285,6 +293,7 @@ function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: str
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
     warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
+    jwSchoolSourceJson: readJwSchoolSource(root),
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
 }

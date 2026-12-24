@@ -52,6 +52,7 @@ export interface ParsedPeriodTable {
 export interface ParseResultV1 {
   tableName: string
   importSourceJson?: string
+  jwSchoolSourceJson?: string
   startDate: string
   courses: ParsedCourse[]
   /** 稀疏语义: 只写声明过的节; 空=无作息声明 */
@@ -80,6 +81,7 @@ export function parseSleepyV1(
 
   // ---- pass 1: T 行 ----
   let importSourceJson = ''
+  let jwSchoolSourceJson = ''
   const originalLines = original.split('\n').map(line => line.replace(/\r$/, ''))
   let tSeen = false
   let tableName = ''
@@ -116,6 +118,7 @@ export function parseSleepyV1(
           const v = kv.substring(eq + 1).trim()
           if (k === 'n') declaredCount = toIntOrNull(v)
           if (k === 'source') { const originalCol = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1)).find(c => c.trim().startsWith('source=')); importSourceJson = unescape((originalCol ?? kv).trim().substring(7)) }
+          if (k === 'jw') { const originalCol = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1)).find(c => c.trim().startsWith('jw=')); jwSchoolSourceJson = unescape((originalCol ?? kv).trim().substring(3)) }
         }
       }
     }
@@ -303,6 +306,7 @@ export function parseSleepyV1(
   return {
     tableName,
     importSourceJson,
+    jwSchoolSourceJson,
     startDate,
     courses: courses.map((c) => finalizeCourse(c, defaultTableId)),
     timeJson,

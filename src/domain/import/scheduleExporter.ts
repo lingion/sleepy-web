@@ -19,6 +19,7 @@ export interface ExportTable {
   timeJson: string
   color: string
   importSourceJson?: string
+  jwSchoolSourceJson?: string
 }
 
 export interface ExportCourse {
@@ -75,7 +76,7 @@ export function exportWakeUpJson(table: ExportTable, courses: ExportCourse[]): s
       maxWeek: table.maxWeek,
       nodesPerDay: table.nodesPerDay,
       time: table.timeJson,
-      ...(table.importSourceJson ? {importSourceJson:table.importSourceJson} : {}),
+      ...(table.importSourceJson ? {importSourceJson:table.importSourceJson} : {}), ...(table.jwSchoolSourceJson ? {jwSchoolSourceJson:table.jwSchoolSourceJson} : {}),
     },
     courses: courses.map((c) => ({
       name: c.courseName,
@@ -106,7 +107,7 @@ export function exportWakeUpShareText(table: ExportTable, courses: ExportCourse[
     name: table.name,
     startDate: table.startDate,
     courseDetailJson: encoded,
-    tableInfo: { time: table.timeJson, nodesPerDay: table.nodesPerDay, maxWeek: table.maxWeek, ...(table.importSourceJson ? {importSourceJson:table.importSourceJson} : {}) },
+    tableInfo: { time: table.timeJson, nodesPerDay: table.nodesPerDay, maxWeek: table.maxWeek, ...(table.importSourceJson ? {importSourceJson:table.importSourceJson} : {}), ...(table.jwSchoolSourceJson ? {jwSchoolSourceJson:table.jwSchoolSourceJson} : {}) },
   }
   return '【来自Sleepy】\n课程分享：\n\n' + JSON.stringify(root, null, 2)
 }
