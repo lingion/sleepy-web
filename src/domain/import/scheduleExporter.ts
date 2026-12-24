@@ -2,6 +2,7 @@ import { javaStringHash } from './uuid'
 import { parseNodes } from '../timeTable'
 import type { HolidayTransferEntry } from '../holiday/transfers'
 import { projectIcsCourses } from './icsProjection'
+import { explicitWeeks } from '../../data/types'
 
 /**
  * 课表导出器 — Kotlin ScheduleExporter.kt 1:1 移植
@@ -130,7 +131,22 @@ export function exportIcs(table: ExportTable, courses: ExportCourse[], transfers
   const start = toMonday(startDate ?? new Date())
   const nodeStartTimes = parseNodeTimes(table.timeJson)
 
-  for (const c of courses) {
+  // 指定周次的课每个连续周段写一个事件, 否则 RRULE 会把未选的周也排上
+  const events = courses.flatMap((course) => {
+    const weeks = !course.fixedDate && course.type === 3 ? explicitWeeks(course) : null
+    if (!weeks) return [{ ...course, uidSuffix: '' }]
+    const runs: Array<[number, number]> = []
+    for (const week of [...weeks].sort((a, b) => a - b)) {
+      const last = runs[runs.length - 1]
+      if (last && week === last[1] + 1) last[1] = week
+      else runs.push([week, week])
+    }
+    return runs.map(([startWeek, endWeek]) => ({
+      ...course, startWeek, endWeek, uidSuffix: runs.length > 1 ? `-w${startWeek}` : '',
+    }))
+  })
+
+  for (const c of events) {
     // 单双周按起止周奇偶选第一个实际发生周
     const firstWeek = c.type === 1
       ? (c.startWeek % 2 === 1 ? c.startWeek : c.startWeek + 1)
@@ -167,7 +183,7 @@ export function exportIcs(table: ExportTable, courses: ExportCourse[], transfers
 
     sb.push('BEGIN:VEVENT')
     // UID: id-javaHashCode(courseName)@sleepy — javaStringHash 保证跨端一致
-    sb.push(`UID:${c.id}-${javaStringHash(c.courseName)}${c.fixedDate ? `-${c.fixedDate}` : ''}@sleepy`)
+    sb.push(`UID:${c.id}-${javaStringHash(c.courseName)}${c.fixedDate ? `-${c.fixedDate}` : ''}${c.uidSuffix}@sleepy`)
     sb.push(`DTSTAMP:${dtstampUtcNow()}`)
     sb.push(`DTSTART:${dtStart}`)
     sb.push(`DTEND:${dtEnd}`)

@@ -1045,3 +1045,24 @@ describe('教务来源字段的导入导出', () => {
     }
   })
 })
+
+describe('ICS 导出指定周次', () => {
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4',
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高数', alias: '', teacher: '张', room: 'A', note: '',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 8, type: 3, selectedWeeks: '1,3,4,8',
+    color: '#FF6750A4', ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('只生成选中周次的事件, 且 UID 不重复', () => {
+    const ics = exportIcs(table, [course])
+    expect([...ics.matchAll(/^DTSTART:(\d{8})/gm)].map((m) => m[1])).toEqual(['20260302', '20260316', '20260420'])
+    expect(new Set(ics.match(/^UID:.*$/gm)).size).toBe(3)
+    const weeks = ok(ics).courses.flatMap((c) =>
+      Array.from({ length: c.endWeek - c.startWeek + 1 }, (_, i) => c.startWeek + i))
+    expect(weeks.sort((a, b) => a - b)).toEqual([1, 3, 4, 8])
+  })
+})
