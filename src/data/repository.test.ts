@@ -32,6 +32,7 @@ import {
   savePeriodTableForTable,
   updatePeriodTableContent,
   copyPeriodTableAs,
+  executePolicyAndSave,
   loadImportDrafts,
   saveImportDraft,
   deleteImportDraft,
@@ -599,5 +600,24 @@ describe('导入草稿 import_drafts (Room v10 1:1)', () => {
     expect(all[0].payloadJson).toBe('{"rows":[1]}')
     await deleteImportDraft('d1')
     expect((await loadImportDrafts()).map((d) => d.id)).toEqual(['d2', 'd3'])
+  })
+})
+
+describe('executePolicyAndSave DETACH_COPY 课程节次', () => {
+  it('以解绑前的共享作息为基准换算, 而非绑定前快照', async () => {
+    const rows = (...starts: string[]) =>
+      JSON.stringify(starts.map((start, i) => ({ node: i + 1, start, end: `${start.slice(0, 2)}:45` })))
+    const own = rows('08:00', '09:00', '10:00')
+    const shared = rows('07:00', '08:00', '09:00')
+    const ptId = await insertPeriodTable({ name: '共享', nodesPerDay: 3, timeJson: shared, smartConfigJson: '', createdAt: 1, updatedAt: 1 })
+    const id = await insertTable({ name: 'A', startDate: '2026-09-01', maxWeek: 20, nodeCount: 3, timeJson: own, smartConfigJson: '', isDefault: 0, createdAt: 1 })
+    await bindPeriodTable(id, ptId)
+    await insertCourse(mkCourse({ tableId: id, startNode: 2, step: 1 }))
+
+    const table = (await db.timetables.get(id))!
+    await executePolicyAndSave(id, table, shared, '', 3, 'DETACH_COPY', (await getPeriodTable(ptId))!)
+
+    const [course] = await getCourses(id)
+    expect([course.startNode, course.step]).toEqual([2, 1])
   })
 })
