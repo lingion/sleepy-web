@@ -1315,5 +1315,15 @@
   "occurrence_week_hint": "Semana %1$s: arrastra al borde para cambiar de semana",
   "occurrence_quick_add_confirm": "Añadir clase en los periodos elegidos",
   "occurrence_range_start": "inicio",
-  "occurrence_range_end": "fin"
+  "occurrence_range_end": "fin",
+  "course_error_pick_table": "Vuelve a elegir un horario",
+  "course_error_table_changed": "El horario ha cambiado. Vuelve a elegir la franja.",
+  "course_error_fixed_date": "Una clase con fecha fija solo puede tener un día y una semana",
+  "course_error_edit_stale": "El horario o los cambios de festivos han cambiado. Vuelve a abrir el editor.",
+  "occurrence_quick_title": "Añadir esta clase",
+  "course_saving": "Guardando",
+  "course_more_settings": "Más ajustes",
+  "course_summary_separator": ", ",
+  "course_slot_collapse": "Contraer franja",
+  "course_slot_expand": "Expandir franja"
 }

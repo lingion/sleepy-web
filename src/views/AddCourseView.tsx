@@ -284,8 +284,8 @@ export function AddCourseView({
         const id=await createEmptyTable()
         table=await getTable(id)
       }
-      if(!table) throw new Error('请重新选择课表')
-      if(quickAdd && quickAdd.tableId!==undefined && quickAdd.tableId!==table.id) throw new Error('课表已变化，请重新选择时段')
+      if(!table) throw new Error(t('course_error_pick_table'))
+      if(quickAdd && quickAdd.tableId!==undefined && quickAdd.tableId!==table.id) throw new Error(t('course_error_table_changed'))
       const expectedTable={...table}
       const snapshot=await getCourses(table.id)
       const transfers=getHolidayTransfers(table.id)
@@ -294,7 +294,7 @@ export function AddCourseView({
         const colorBlock=block.colorMode===0 ? {...block,color:pendingGroupColor!==null ? pendingGroupColor : (groupColor || block.color)} : block
         const course={...buildCourseEntity(table!.id,groupId,courseName.trim(),colorBlock,day,courseAlias.trim(),effectiveTimeJson),id:0} as Course
         if(block.fixedDate) {
-          if(block.startWeek!==block.endWeek || block.days.length!==1) throw new Error('固定日期课程只能选择一天和一周')
+          if(block.startWeek!==block.endWeek || block.days.length!==1) throw new Error(t('course_error_fixed_date'))
           return {...course,fixedDate:dateOfWeekIso(table!.startDate,block.startWeek,day)} as Course
         }
         return course
@@ -307,9 +307,9 @@ export function AddCourseView({
       const repository=await import('../data/repository') as typeof import('../data/repository') & {
         saveCourseDraft:(drafts:Course[],replacingGroupId:string|null,expectedCourses:Course[],expectedTable:Table,draftTimeJson:string,expectedTransfers:HolidayTransferEntry[],replacingCourseId?:number)=>Promise<boolean>
       }
-      if(!await repository.saveCourseDraft(resolved,isEditing ? activeEditingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !activeEditingCourse!.groupId ? activeEditingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
+      if(!await repository.saveCourseDraft(resolved,isEditing ? activeEditingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !activeEditingCourse!.groupId ? activeEditingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error(t('course_error_edit_stale'))
       onSaved()
-    } catch(error) {setSaveError(error instanceof Error ? error.message : '保存失败，请重试')}
+    } catch(error) {setSaveError(error instanceof Error ? error.message : t('save_failed'))}
     finally {savingRef.current=false;setSaving(false)}
   }
 
@@ -382,9 +382,9 @@ export function AddCourseView({
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
     return <div style={{ padding:16,display:'flex',flexDirection:'column',gap:16 }}>
-      <SubPageHeader title="添加本次课程" onBack={()=>{if(!saving)onBack()}} />
+      <SubPageHeader title={t('occurrence_quick_title')} onBack={()=>{if(!saving)onBack()}} />
       <fieldset disabled={saving} style={{ margin:0,border:0,minWidth:0,padding:16,borderRadius:28,background:'var(--md-surface-container)',display:'flex',flexDirection:'column',gap:12 }}>
-        <div className="m3-body-medium">{quickAdd.date}，{localizedDay(quickAdd.day,i18n.language)}，第 {quickAdd.startNode}–{quickAdd.startNode+quickAdd.step-1} 节</div>
+        <div className="m3-body-medium">{[quickAdd.date, localizedDay(quickAdd.day,i18n.language), t('occurrence_periods',{v1:quickAdd.startNode,v2:quickAdd.startNode+quickAdd.step-1})].join(t('course_summary_separator'))}</div>
         <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
         {sameNamePrompt}
         <Field label={t('course_alias')} value={courseAlias} onChange={setCourseAlias} />
@@ -395,8 +395,8 @@ export function AddCourseView({
         {validationIssues.map((issue,i) => <div key={i} role="alert" style={{ color:'var(--md-error)' }}>{issue.message}</div>)}
       </fieldset>
       <div className="quick-add-footer">
-      <button data-glass-role="tinted" data-glass-tint="var(--md-primary)" className="occurrence-primary" style={{minHeight:56}} disabled={!canSave || saving} onClick={() => void performSave()}>{saving ? '正在保存' : '保存课程'}</button>
-      <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" disabled={saving} onClick={() => setCompact(false)}>更多设置</button>
+      <button data-glass-role="tinted" data-glass-tint="var(--md-primary)" className="occurrence-primary" style={{minHeight:56}} disabled={!canSave || saving} onClick={() => void performSave()}>{saving ? t('course_saving') : t('save_course')}</button>
+      <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" disabled={saving} onClick={() => setCompact(false)}>{t('course_more_settings')}</button>
       </div>
       {saveError && <p role="alert" style={{color:'var(--md-error)'}}>{saveError}</p>}
       {saveDialogs}
@@ -735,7 +735,12 @@ function MeetingBlockCard({
               ? t('select_at_least_one_day')
               : t('selected_days', { v1: block.days.slice().sort((a, b) => a - b).map((d) => localizedDay(d, i18n.language)).join(' / ') })}
           </div>
-          <div className="m3-label-small">第 {block.startWeek}–{block.endWeek} 周，{block.isIrregularTime ? `${block.startTime}–${block.endTime}` : `第 ${block.startNode}–${block.startNode + block.step - 1} 节`}{block.room ? `，${block.room}` : ''}{block.teacher ? `，${block.teacher}` : ''}</div>
+          <div className="m3-label-small">{[
+            t('slot_summary_week_range', { v1: block.startWeek, v2: block.endWeek }),
+            block.isIrregularTime ? `${block.startTime}–${block.endTime}` : t('occurrence_periods', { v1: block.startNode, v2: block.startNode + block.step - 1 }),
+            block.room,
+            block.teacher,
+          ].filter(Boolean).join(t('course_summary_separator'))}</div>
         </div>
         {canRemove && (
           <button data-glass-role="regular" data-glass-icon="true"
@@ -750,7 +755,7 @@ function MeetingBlockCard({
             <IconClose size={18} />
           </button>
         )}
-        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={expanded ? '收起时段' : '展开时段'} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} style={{ width: 48, height: 48, flexShrink:0, border: 'none', background: 'transparent', borderRadius: 18, cursor: 'pointer', transform: expanded ? 'rotate(90deg)' : 'none', color: 'var(--md-on-surface-variant)' }}><IconChevronRight size={20} /></button>
+        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t(expanded ? 'course_slot_collapse' : 'course_slot_expand')} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} style={{ width: 48, height: 48, flexShrink:0, border: 'none', background: 'transparent', borderRadius: 18, cursor: 'pointer', transform: expanded ? 'rotate(90deg)' : 'none', color: 'var(--md-on-surface-variant)' }}><IconChevronRight size={20} /></button>
       </div>
 
       {expanded && <>
@@ -801,7 +806,7 @@ function MeetingBlockCard({
 
       {/* 标准节次 — max=maxStd (§10); 任一字段成功编辑复位 clamped */}
       {!block.isIrregularNode && (
-        <IntRangeSlider label={`第 ${block.startNode}–${block.startNode + block.step - 1} 节`} max={maxStd} start={Math.max(1, Math.min(maxStd, block.startNode))} end={Math.max(1, Math.min(maxStd, block.startNode + block.step - 1))} initialStart={isEditing ? baseline.current.startNode : undefined} initialEnd={isEditing ? baseline.current.endNode : undefined} onChange={(s,e) => onChange({ startNode: s, step: e-s+1, clamped: false })} />
+        <IntRangeSlider label={t('occurrence_periods', { v1: block.startNode, v2: block.startNode + block.step - 1 })} max={maxStd} start={Math.max(1, Math.min(maxStd, block.startNode))} end={Math.max(1, Math.min(maxStd, block.startNode + block.step - 1))} initialStart={isEditing ? baseline.current.startNode : undefined} initialEnd={isEditing ? baseline.current.endNode : undefined} onChange={(s,e) => onChange({ startNode: s, step: e-s+1, clamped: false })} />
       )}
 
       {/* 非常规选项折叠栏 — surfaceContainerHighest 底, 12dp 圆角, chevron 旋转动画 (§4) */}
@@ -832,6 +837,7 @@ function MeetingBlockCard({
                     block.isIrregularTime,
                     block.startTime,
                     block.endTime,
+                    t('edge_node_label', { v1: block.selectedEdgeNode }),
                     block.selectedEdgeNode,
                     t('irregular_node_switch'),
                     t('irregular_time_switch'),
@@ -945,7 +951,7 @@ function MeetingBlockCard({
       </div>
 
       {/* 每卡周次 */}
-      <IntRangeSlider label={`第 ${block.startWeek}–${block.endWeek} 周`} max={maxWeek} start={block.startWeek} end={block.endWeek} initialStart={isEditing ? baseline.current.startWeek : undefined} initialEnd={isEditing ? baseline.current.endWeek : undefined} onChange={(s,e) => onChange({ startWeek:s, endWeek:e })} />
+      <IntRangeSlider label={t('slot_summary_week_range', { v1: block.startWeek, v2: block.endWeek })} max={maxWeek} start={block.startWeek} end={block.endWeek} initialStart={isEditing ? baseline.current.startWeek : undefined} initialEnd={isEditing ? baseline.current.endWeek : undefined} onChange={(s,e) => onChange({ startWeek:s, endWeek:e })} />
 
       {/* 单双周 4 态 — AddCourseScreen.kt: SegmentedSwitcher fillMaxWidth, 默认容器 */}
       <SegmentedSwitcher
@@ -1135,13 +1141,14 @@ function irregularOptionsSummary(
   isIrregularTime: boolean,
   startTime: string,
   endTime: string,
+  edgeNodeLabel: string,
   selectedEdgeNode: number,
   nodeSwitchLabel: string,
   timeSwitchLabel: string,
 ): string {
   const parts: string[] = []
   if (isIrregularNode) {
-    parts.push(selectedEdgeNode > 0 ? `${nodeSwitchLabel} · 第${selectedEdgeNode}节` : nodeSwitchLabel)
+    parts.push(selectedEdgeNode > 0 ? `${nodeSwitchLabel} · ${edgeNodeLabel}` : nodeSwitchLabel)
   }
   if (isIrregularTime) {
     if (startTime && endTime) parts.push(`${timeSwitchLabel} · ${startTime}–${endTime}`)

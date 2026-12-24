@@ -1315,5 +1315,15 @@
   "occurrence_week_hint": "第 %1$s 週，拖到左右邊緣可跨週",
   "occurrence_quick_add_confirm": "新增所選時段課程",
   "occurrence_range_start": "開始",
-  "occurrence_range_end": "結束"
+  "occurrence_range_end": "結束",
+  "course_error_pick_table": "請重新選擇課表",
+  "course_error_table_changed": "課表已變更，請重新選擇時段",
+  "course_error_fixed_date": "固定日期課程只能選擇一天和一週",
+  "course_error_edit_stale": "課表或調休已變更，請重新開啟編輯頁",
+  "occurrence_quick_title": "新增本次課程",
+  "course_saving": "正在儲存",
+  "course_more_settings": "更多設定",
+  "course_summary_separator": "，",
+  "course_slot_collapse": "收起時段",
+  "course_slot_expand": "展開時段"
 }

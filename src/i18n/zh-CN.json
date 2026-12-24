@@ -1315,5 +1315,15 @@
   "occurrence_week_hint": "第 %1$s 周，拖到左右边缘可跨周",
   "occurrence_quick_add_confirm": "添加选中时段课程",
   "occurrence_range_start": "开始",
-  "occurrence_range_end": "结束"
+  "occurrence_range_end": "结束",
+  "course_error_pick_table": "请重新选择课表",
+  "course_error_table_changed": "课表已变化，请重新选择时段",
+  "course_error_fixed_date": "固定日期课程只能选择一天和一周",
+  "course_error_edit_stale": "课表或调休已变化，请重新打开编辑页",
+  "occurrence_quick_title": "添加本次课程",
+  "course_saving": "正在保存",
+  "course_more_settings": "更多设置",
+  "course_summary_separator": "，",
+  "course_slot_collapse": "收起时段",
+  "course_slot_expand": "展开时段"
 }

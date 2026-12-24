@@ -1167,5 +1167,15 @@
   "course_same_name_rename": "改名",
   "course_same_name_edit_existing": "在同名课程基础上修改",
   "course_weeks_pick_individual": "按周次点选",
-  "course_weeks_selected_count": "已选 {{v1}} 周"
+  "course_weeks_selected_count": "已选 {{v1}} 周",
+  "course_error_pick_table": "请重新选择课表",
+  "course_error_table_changed": "课表已变化，请重新选择时段",
+  "course_error_fixed_date": "固定日期课程只能选择一天和一周",
+  "course_error_edit_stale": "课表或调休已变化，请重新打开编辑页",
+  "occurrence_quick_title": "添加本次课程",
+  "course_saving": "正在保存",
+  "course_more_settings": "更多设置",
+  "course_summary_separator": "，",
+  "course_slot_collapse": "收起时段",
+  "course_slot_expand": "展开时段"
 }

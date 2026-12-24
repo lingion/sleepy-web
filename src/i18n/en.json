@@ -1315,5 +1315,15 @@
   "occurrence_week_hint": "Week %1$s · drag to either edge to change week",
   "occurrence_quick_add_confirm": "Add a class in the selected periods",
   "occurrence_range_start": "start",
-  "occurrence_range_end": "end"
+  "occurrence_range_end": "end",
+  "course_error_pick_table": "Please choose a timetable again",
+  "course_error_table_changed": "The timetable has changed. Please pick the time slot again.",
+  "course_error_fixed_date": "A fixed-date class can only have one day and one week",
+  "course_error_edit_stale": "The timetable or holiday swaps changed. Please reopen the editor.",
+  "occurrence_quick_title": "Add this class",
+  "course_saving": "Saving",
+  "course_more_settings": "More settings",
+  "course_summary_separator": ", ",
+  "course_slot_collapse": "Collapse time slot",
+  "course_slot_expand": "Expand time slot"
 }

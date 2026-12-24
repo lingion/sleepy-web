@@ -1315,5 +1315,15 @@
   "occurrence_week_hint": "第%1$s週・左右の端にドラッグすると週を移動できます",
   "occurrence_quick_add_confirm": "選択した時限に授業を追加",
   "occurrence_range_start": "開始",
-  "occurrence_range_end": "終了"
+  "occurrence_range_end": "終了",
+  "course_error_pick_table": "時間割を選び直してください",
+  "course_error_table_changed": "時間割が変更されました。時限を選び直してください",
+  "course_error_fixed_date": "日付指定の授業は1日・1週のみ選択できます",
+  "course_error_edit_stale": "時間割または振替が変更されました。編集画面を開き直してください",
+  "occurrence_quick_title": "今回の授業を追加",
+  "course_saving": "保存中",
+  "course_more_settings": "詳細設定",
+  "course_summary_separator": "、",
+  "course_slot_collapse": "時間帯を折りたたむ",
+  "course_slot_expand": "時間帯を展開"
 }
