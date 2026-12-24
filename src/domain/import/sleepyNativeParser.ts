@@ -171,7 +171,8 @@ export function parseSleepyV1(
       secondTableHeader = true
       continue
     }
-    if (seenExactLines.has(line)) {
+    // 声明了 n= 计数的导出文件里, 内容相同的课程行是两门真实课程
+    if (seenExactLines.has(line) && !(line.startsWith('C') && declaredCount !== null)) {
       dropped.push(shorten(line))
       continue
     } // 字节级重复(§7.9)

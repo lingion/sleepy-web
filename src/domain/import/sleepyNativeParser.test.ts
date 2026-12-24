@@ -363,3 +363,12 @@ describe('P 区块表名以 n 或 d 开头', () => {
     })
   }
 })
+
+describe('内容相同的课程行', () => {
+  it('文件声明了 n= 计数时全部保留', () => {
+    const r = parse('#sleepy-v1\nT表|2026-03-02|20|12|n=2\nC甲|1|1-2|1-16\nC甲|1|1-2|1-16')
+    expect(r.courses).toHaveLength(2)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(0)
+  })
+})
