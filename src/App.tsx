@@ -179,7 +179,7 @@ export function App() {
       window.setTimeout(() => setSharedNotice(null), 3500)
       exitSharePreview()
     } catch (error) {
-      setSharedNotice(error instanceof Error ? error.message : t('export_failed', '操作失败，请重试'))
+      setSharedNotice(error instanceof Error ? error.message : t('save_failed', '保存失败，请重试'))
       window.setTimeout(() => setSharedNotice(null), 4000)
     } finally {
       setSavingShared(false)
@@ -339,6 +339,7 @@ export function App() {
           onSave={() => { void saveSharedToLocal() }}
           onExit={exitSharePreview}
         />
+        {sharedNotice && <Toast>{sharedNotice}</Toast>}
       </div>
     )
   }

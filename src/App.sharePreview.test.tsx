@@ -70,6 +70,18 @@ describe('App temporary share preview (#share=<token>)', () => {
     expect(decodeURIComponent(window.location.hash)).toBe('#/课表')
   })
 
+  it('shows why saving a shared timetable failed while the preview stays open', async () => {
+    const times = '[{"node":1,"start":"08:00","end":"08:45"}]'
+    const body = exportSleepyV1RawBody('缺节次时间的课表', '2026-02-23', 18, 12, times, [{ ...SAMPLE_COURSES[0], startNode: 5 }])
+    window.history.replaceState(null, '', `#share=${await encodeShareToken(body)}`)
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: '保存到我的课表' }))
+    expect(await screen.findByText(/节时间不能为空/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '保存到我的课表' })).toBeTruthy()
+    expect(await db.timetables.count()).toBe(0)
+  })
+
   it('shows a clean error card for corrupted share links and exits cleanly', async () => {
     window.history.replaceState(null, '', '#share=corrupted_token_value_1234567890')
     render(<App />)
