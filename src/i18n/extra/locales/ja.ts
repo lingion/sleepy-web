@@ -160,6 +160,33 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "次の週"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "close": "閉じる",
+  "color_hue": "色相",
+  "color_saturation": "彩度",
+  "color_sv": "彩度と明度",
+  "color_value": "明度",
+  "export_web_link_copied": "Webプレビューのリンクをコピーしました",
+  "export_web_link_subtitle": "開くと Sleepy Web で時間割をプレビューできる暗号化リンクを作成します",
+  "export_web_link_title": "Webプレビューのリンクを共有",
+  "no_courses": "授業はありません",
+  "reset_group_color": "デフォルトに戻す",
+  "save_failed": "保存できませんでした。もう一度お試しください。",
+  "table_name": "時間割名",
+  "table_name_required": "時間割名を入力してください",
+  "shared_preview_back_to_mine": "自分の時間割へ",
+  "shared_preview_badge": "一時共有",
+  "shared_preview_banner_label": "共有された時間割のプレビュー",
+  "shared_preview_course_count": "授業数: {{v1}}",
+  "shared_preview_error_title": "共有された時間割を開けません",
+  "shared_preview_exit": "プレビューを終了",
+  "shared_preview_loading": "共有された時間割を読み込んでいます…",
+  "shared_preview_save": "自分の時間割に保存",
+  "shared_preview_saved": "自分の時間割に保存しました",
+  "shared_preview_saving": "保存中…",
+  "about_feedback_github_body": "問題やアイデアを説明してください："
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -172,4 +199,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

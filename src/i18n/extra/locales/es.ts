@@ -160,6 +160,33 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "Semana siguiente"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "close": "Cerrar",
+  "color_hue": "Tono",
+  "color_saturation": "Saturación",
+  "color_sv": "Saturación y brillo",
+  "color_value": "Brillo",
+  "export_web_link_copied": "Enlace de vista previa copiado",
+  "export_web_link_subtitle": "Crea un enlace cifrado que muestra el horario en Sleepy Web",
+  "export_web_link_title": "Compartir enlace de vista previa",
+  "no_courses": "No hay clases",
+  "reset_group_color": "Restablecer",
+  "save_failed": "No se pudo guardar. Inténtalo de nuevo.",
+  "table_name": "Nombre del horario",
+  "table_name_required": "Introduce un nombre para el horario",
+  "shared_preview_back_to_mine": "Ir a mi horario",
+  "shared_preview_badge": "Compartido",
+  "shared_preview_banner_label": "Vista previa del horario compartido",
+  "shared_preview_course_count": "Clases: {{v1}}",
+  "shared_preview_error_title": "No se puede abrir el horario compartido",
+  "shared_preview_exit": "Salir",
+  "shared_preview_loading": "Descodificando el horario compartido…",
+  "shared_preview_save": "Guardar en mis horarios",
+  "shared_preview_saved": "Guardado en mis horarios",
+  "shared_preview_saving": "Guardando…",
+  "about_feedback_github_body": "Describe el problema o la idea:"
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -172,4 +199,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

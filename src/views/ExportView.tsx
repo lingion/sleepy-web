@@ -17,6 +17,7 @@
 import { Toast } from '../components/Toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tr } from '../i18n/tr'
 import {
   IconStar, IconCode, IconShare, IconLink, IconCalendarMonth,
   IconCheck, IconExpandMore,
@@ -775,7 +776,7 @@ async function copyText(text: string): Promise<void> {
   document.body.appendChild(ta)
   ta.select()
   try {
-    if (!document.execCommand('copy')) throw Error('复制失败，请检查浏览器权限。')
+    if (!document.execCommand('copy')) throw Error(tr('copy_failed', '复制失败，请检查浏览器权限。'))
   } finally {
     ta.remove()
   }

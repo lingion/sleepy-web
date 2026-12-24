@@ -160,6 +160,33 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "Next Week"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "close": "Close",
+  "color_hue": "Hue",
+  "color_saturation": "Saturation",
+  "color_sv": "Saturation and brightness",
+  "color_value": "Brightness",
+  "export_web_link_copied": "Web preview link copied",
+  "export_web_link_subtitle": "Create an encrypted link that previews the timetable in Sleepy Web",
+  "export_web_link_title": "Share Web Preview Link",
+  "no_courses": "No courses",
+  "reset_group_color": "Reset to Default",
+  "save_failed": "Could not save. Please try again.",
+  "table_name": "Timetable Name",
+  "table_name_required": "Enter a timetable name",
+  "shared_preview_back_to_mine": "Go to My Timetable",
+  "shared_preview_badge": "Shared Preview",
+  "shared_preview_banner_label": "Shared timetable preview",
+  "shared_preview_course_count": "Courses: {{v1}}",
+  "shared_preview_error_title": "Cannot Open Shared Timetable",
+  "shared_preview_exit": "Exit Preview",
+  "shared_preview_loading": "Decoding shared timetable…",
+  "shared_preview_save": "Save to My Timetables",
+  "shared_preview_saved": "Saved to my timetables",
+  "shared_preview_saving": "Saving…",
+  "about_feedback_github_body": "Please describe the issue or idea:"
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -172,4 +199,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

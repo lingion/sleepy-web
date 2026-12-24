@@ -160,6 +160,33 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "下一週"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "close": "關閉",
+  "color_hue": "色相",
+  "color_saturation": "飽和度",
+  "color_sv": "飽和度和明度",
+  "color_value": "明度",
+  "export_web_link_copied": "已複製網頁預覽連結",
+  "export_web_link_subtitle": "產生加密連結，開啟即可在 Sleepy Web 預覽課表",
+  "export_web_link_title": "分享網頁預覽連結",
+  "no_courses": "暫無課程",
+  "reset_group_color": "恢復預設",
+  "save_failed": "儲存失敗，請重試",
+  "table_name": "課表名稱",
+  "table_name_required": "請輸入課表名稱",
+  "shared_preview_back_to_mine": "進入我的課表",
+  "shared_preview_badge": "臨時分享",
+  "shared_preview_banner_label": "臨時分享課表預覽",
+  "shared_preview_course_count": "{{v1}} 門課",
+  "shared_preview_error_title": "無法開啟分享課表",
+  "shared_preview_exit": "退出預覽",
+  "shared_preview_loading": "正在解碼分享課表…",
+  "shared_preview_save": "儲存到我的課表",
+  "shared_preview_saved": "已儲存到我的課表",
+  "shared_preview_saving": "儲存中…",
+  "about_feedback_github_body": "請描述你遇到的問題或建議："
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -172,4 +199,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

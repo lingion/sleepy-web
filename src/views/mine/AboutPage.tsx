@@ -86,7 +86,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
   })
 
   const openGitHubFeedback = () => {
-    openExternal(githubIssueUrl('[Sleepy] ', '请描述你遇到的问题或建议：', diagnostic(), 'bug_report.yml'))
+    openExternal(githubIssueUrl('[Sleepy] ', t('about_feedback_github_body'), diagnostic(), 'bug_report.yml'))
   }
 
   const openEmailFeedback = () => {
