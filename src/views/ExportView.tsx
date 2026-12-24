@@ -89,8 +89,14 @@ export function ExportView({ onBack }: { onBack: () => void }) {
 
   async function handleWebShareLink() {
     if (!table) return
+    let link: string
     try {
-      const link = await buildWebShareLink(table, courses)
+      link = await buildWebShareLink(table, courses)
+    } catch (e) {
+      show(errorText(e) || t('export_failed', '导出失败，请重试'))
+      return
+    }
+    try {
       await copyText(link)
       show(t('export_web_link_copied', '已复制网页预览链接'))
     } catch {
@@ -310,8 +316,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
  * 顶栏分享底部弹窗 — ShareScheduleSheet.kt:44-151 1:1。
  * Android: ModalBottomSheet(containerColor=surface, skipPartiallyExpanded);
  * web 等价 = fixed 底部弹层。选中即执行且弹层保持展开 (点遮罩关闭)。
- * 第 4 条原生走 exportSleepyV1ShareText (marker 包裹 + 无 chk 的 IM 粘贴形态,
- * ShareScheduleSheet.kt:137-146), 复制到剪贴板, 不用 exportSleepyV1File。
+ * 原生文件条目下载 .sleepy (exportSleepyV1File), 剪贴板文本由「分享文本」条目提供。
  * 下载条目静默 (浏览器自带下载反馈 ≈ Android 系统分享面板); 剪贴板条目无可见副作用,
  * 补 export_copied_hint 提示 (web 添加)。
  */
@@ -327,7 +332,13 @@ export function ShareScheduleSheetView({
   const dialogRef = useDialogFocus(onDismiss)
 
   async function handleWebShareLink() {
-    const link = await buildWebShareLink(table, courses)
+    let link: string
+    try {
+      link = await buildWebShareLink(table, courses)
+    } catch (e) {
+      show(errorText(e) || t('export_failed', '导出失败，请重试'))
+      return
+    }
     await copyText(link)
     show(t('export_web_link_copied', '已复制网页预览链接'))
   }
@@ -349,9 +360,9 @@ export function ShareScheduleSheetView({
     await downloadFile(fileName, ics, 'text/calendar')
   }
   async function handleNativeShare() {
-    // 分享形态: marker 包裹 + 无 chk (IM 场景最小体积), 接收方粘贴导入
-    await copyText(await nativePayload(table,courses))
-    show(t('copy_done', '已复制'))
+    // 文件形态: 与「分享文本」(复制到剪贴板) 区分, 下载 .sleepy
+    const fileName = `sleepy_${table.name}_${await stamp()}.sleepy`
+    await downloadFile(fileName, await nativePayload(table, courses, true), 'text/plain')
   }
   function guard(fn: () => Promise<void>) {
     return () => { void fn().catch(() => show(t('export_failed', '导出失败，请重试'))) }
@@ -745,6 +756,10 @@ function Picker({
       </div>
     </div>
   )
+}
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : ''
 }
 
 /** 提示条状态 — 4s 自动清除, 新提示重置计时, 卸载清理 */

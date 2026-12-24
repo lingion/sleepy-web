@@ -74,3 +74,24 @@ it('所选范围内没有课程时提示且不下载',async()=>{
   expect(downloads.blobs).toHaveLength(0)
 })
 
+
+it('分享弹层的原生文件条目下载 .sleepy, 不写剪贴板',async()=>{
+  await seed()
+  const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})
+  const downloads=captureDownloads()
+  render(<ShareScheduleSheetView table={table} courses={[course]} onDismiss={()=>{}} />)
+  fireEvent.click(screen.getByText('Sleepy 原生格式'))
+  await waitFor(()=>expect(downloads.names).toHaveLength(1))
+  expect(downloads.names[0].endsWith('.sleepy')).toBe(true)
+  expect(writeText).not.toHaveBeenCalled()
+})
+
+it('分享链接生成失败时显示具体原因',async()=>{
+  await seed()
+  Object.defineProperty(globalThis.crypto,'subtle',{configurable:true,value:undefined})
+  try{
+    render(<ShareScheduleSheetView table={table} courses={[course]} onDismiss={()=>{}} />)
+    fireEvent.click(screen.getByText('分享网页预览链接'))
+    await waitFor(()=>expect(screen.getByText(/非安全上下文/)).toBeTruthy())
+  }finally{delete (globalThis.crypto as unknown as Record<string,unknown>).subtle}
+})
