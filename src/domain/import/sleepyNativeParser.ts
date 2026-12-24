@@ -639,12 +639,17 @@ function parseCourseLine(
   // issue#26: 可选第 11 列 = 课程别名。缺列/空值 → ""(向后兼容 v1); 形状宽容。
   const alias = cols.length >= 11 ? text(10) : ''
 
+  // 可选第 12 列 = 单次日期; 无效日期按周次导入并上报
+  const fixedDateRaw = text(11)
+  const fixedDate = validFixedDate(fixedDateRaw)
+  if (fixedDateRaw !== '' && fixedDate === null) markClamped(line, dropped)
+
   courses.push({
     groupId: '', // 分区在 pass 结束后统一分配
     tableId: defaultTableId,
     courseName: name,
     alias,
-    fixedDate: validFixedDate(text(11)),
+    fixedDate,
     teacher,
     room,
     note,
