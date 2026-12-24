@@ -45,6 +45,24 @@ describe('总周数校验', () => {
   })
 })
 
+describe('库里已超过上限的总周数', () => {
+  it('原值保留时可以改名保存, 再调大仍被拦下', async () => {
+    await seed()
+    await db.timetables.update(1, { maxWeek: 64 })
+    const onSaved = vi.fn()
+    render(<EditTableView tableId={1} onBack={() => {}} onSaved={onSaved} onDeleted={() => {}} />)
+    const input = await screen.findByDisplayValue('64')
+    fireEvent.change(input, { target: { value: '65' } })
+    expect(screen.getByRole('alert').textContent).toBe('总周数须为 1 到 64 的整数')
+    fireEvent.change(input, { target: { value: '64' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(screen.getByDisplayValue('学期课表'), { target: { value: '新名字' } })
+    fireEvent.click(screen.getByRole('button', { name: /保存/ }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(await db.timetables.get(1)).toMatchObject({ name: '新名字', maxWeek: 64 })
+  })
+})
+
 describe('保存失败与保存中', () => {
   it('写库失败时提示并保留草稿, 保存中按钮禁用', async () => {
     await seed()

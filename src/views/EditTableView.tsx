@@ -201,7 +201,9 @@ export function EditTableView({
   }
 
   const slotRows: TimeSlotRow[] = rowsDraft
-  const maxWeekInvalid = !/^\d+$/.test(maxWeekText) || Number(maxWeekText) < 1 || Number(maxWeekText) > MAX_WEEK_LIMIT
+  // 导入可带入超过上限的周数, 库里已有的值保留可保存, 否则连改名都存不了
+  const maxWeekLimit = Math.max(MAX_WEEK_LIMIT, table.maxWeek)
+  const maxWeekInvalid = !/^\d+$/.test(maxWeekText) || Number(maxWeekText) < 1 || Number(maxWeekText) > maxWeekLimit
   const reminderChecked = reminderChoice
     ?? resolveReminderTableScope(tables).some((x) => x.id === table.id && x.reminderEnabled !== 0)
   // null/undefined 守卫后取本地常量 — TS 闭包不收窄 React state / useLiveQuery 值
@@ -381,7 +383,7 @@ export function EditTableView({
           />
           {maxWeekInvalid && (
             <span role="alert" className="m3-body-small" style={{ color: 'var(--md-error)' }}>
-              {t('edit_table_max_week_error', { v1: MAX_WEEK_LIMIT })}
+              {t('edit_table_max_week_error', { v1: maxWeekLimit })}
             </span>
           )}
         </div>
