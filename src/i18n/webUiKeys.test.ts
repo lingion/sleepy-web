@@ -9,6 +9,7 @@ const keys = [
   'color_value',
   'export_calendar_file_subtitle',
   'export_ics_empty',
+  'edit_table_max_week_error',
   'export_web_link_copied',
   'export_web_link_subtitle',
   'export_web_link_title',

@@ -768,6 +768,7 @@
   "calendar_import_title": "Add to system calendar",
   "export_calendar_file_subtitle": "Download a calendar file for a date range, then import it into your calendar",
   "export_ics_empty": "No classes in the selected range, nothing was exported",
+  "edit_table_max_week_error": "Total weeks must be a whole number from 1 to {{v1}}",
   "calendar_import_subtitle": "Choose a calendar and range, review before adding",
   "reminder_experimental_tag": "Experimental",
   "reminder_preview_date": "{{v1}} ({{v2}})",

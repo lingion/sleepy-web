@@ -747,6 +747,7 @@
   "calendar_import_title": "新增至系統日曆",
   "export_calendar_file_subtitle": "按日期範圍下載日曆檔案，再匯入系統日曆",
   "export_ics_empty": "所選範圍內沒有課程，未匯出檔案",
+  "edit_table_max_week_error": "總週數須為 1 到 {{v1}} 的整數",
   "calendar_import_subtitle": "選擇日曆與課程範圍，預覽後新增",
   "reminder_experimental_tag": "實驗",
   "reminder_preview_date": "{{v1}}（{{v2}}）",

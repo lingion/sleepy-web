@@ -28,3 +28,19 @@ describe('编辑课表页的加载与未找到状态', () => {
     expect(screen.getByRole('button', { name: '返回' })).toBeTruthy()
   })
 })
+
+describe('总周数校验', () => {
+  it.each(['', '0', '100000'])('输入「%s」时行内提示并阻止保存', async (value) => {
+    await seed()
+    const onSaved = vi.fn()
+    render(<EditTableView tableId={1} onBack={() => {}} onSaved={onSaved} onDeleted={() => {}} />)
+    const input = await screen.findByDisplayValue('20')
+    fireEvent.change(input, { target: { value } })
+    expect(screen.getByRole('alert').textContent).toBe('总周数须为 1 到 60 的整数')
+    const save = screen.getByRole('button', { name: /保存/ }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fireEvent.click(save)
+    expect((await db.timetables.get(1))?.maxWeek).toBe(20)
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+})

@@ -46,6 +46,9 @@ import { TimeSlotSection } from './mine/TimeSlotSection'
 import { resolveAutoPeriodConfig } from '../domain/periodEditor'
 import { SubPageHeader } from '../components/SubPageHeader'
 
+/** 总周数上限, 与原生格式导入的钳制范围一致 */
+const MAX_WEEK_LIMIT = 60
+
 /** normalizeStartDate — DateUtils.kt: 任意日期归一到该周周一 */
 function normalizeStartDate(raw: string): string {
   return normalizeStartDateToMonday(raw)
@@ -168,6 +171,7 @@ export function EditTableView({
   }
 
   const slotRows: TimeSlotRow[] = rowsDraft
+  const maxWeekInvalid = !/^\d+$/.test(maxWeekText) || Number(maxWeekText) < 1 || Number(maxWeekText) > MAX_WEEK_LIMIT
   const reminderChecked = reminderChoice
     ?? resolveReminderTableScope(tables).some((x) => x.id === table.id && x.reminderEnabled !== 0)
   // null/undefined 守卫后取本地常量 — TS 闭包不收窄 React state / useLiveQuery 值
@@ -192,7 +196,9 @@ export function EditTableView({
   /** 返回 true = 已提交(或异步提交中); false = 校验失败; 'confirm' = 弹出换绑确认框;
    *  'conflict' = 弹出作息三选项 Sheet (EditTableScreen.kt:397-422 三选项闸门) */
   function handleSave(newRows: TimeSlotRow[], skipBindConfirm = false): Promise<boolean> | 'confirm' | 'conflict' | false {
-    const maxWeek = Math.max(1, /^\d+$/.test(tableMaxWeek) ? parseInt(tableMaxWeek, 10) : 20)
+    // 总周数非法时行内已有提示, 这里只阻止提交
+    if (maxWeekInvalid) return false
+    const maxWeek = Number(tableMaxWeek)
     // ref sleepy#289: 节次校验与 Android validatePeriodRows 同构
     const validation = validatePeriodRows(newRows)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tableStart)) {
@@ -323,6 +329,7 @@ export function EditTableView({
           value={maxWeekText}
           onChange={(v) => setMaxWeekText(v.replace(/\D/g, ''))}
           inputMode="numeric"
+          error={maxWeekInvalid ? t('edit_table_max_week_error', { v1: MAX_WEEK_LIMIT }) : undefined}
         />
         {/* 每表独立提醒开关: 关闭后本表不发课前提醒/每日摘要/流体云(全局开关仍总控) — Android EditTableScreen 同位 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -398,8 +405,9 @@ export function EditTableView({
       {/* 保存 — Buttons.ctaHeight 56 / shape large r16 */}
       <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
         onClick={() => saveAndSettle(slotRows)}
+        disabled={maxWeekInvalid}
         style={{
-          height: 56, borderRadius: 16, border: 'none', cursor: 'pointer',
+          height: 56, borderRadius: 16, border: 'none', cursor: maxWeekInvalid ? 'not-allowed' : 'pointer', opacity: maxWeekInvalid ? 0.38 : 1,
           background: 'var(--md-primary)', color: 'var(--md-on-primary)',
           fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         }}
@@ -501,12 +509,13 @@ const fieldStyle: React.CSSProperties = {
 
 
 function Field({
-  label, value, onChange, inputMode,
+  label, value, onChange, inputMode, error,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   inputMode?: 'numeric' | 'text'
+  error?: string
 }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -515,8 +524,10 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         inputMode={inputMode}
+        aria-invalid={error ? true : undefined}
         style={fieldStyle}
       />
+      {error && <span role="alert" className="m3-body-small" style={{ color: 'var(--md-error)' }}>{error}</span>}
     </label>
   )
 }
