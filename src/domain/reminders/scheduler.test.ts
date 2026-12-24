@@ -1,6 +1,6 @@
 /**
  * 提醒引擎测试 — CourseNotificationScheduler 语义的 web 对位验证:
- * 分钟点触发 / fired-once 去重 / 假期调休生效周几 / 学期外闸门 / 课前窗口边界。
+ * 分钟点触发与限时补发 / fired-once 去重 / 假期调休生效周几 / 学期外闸门 / 课前窗口边界。
  * 真实 Dexie (fake-indexeddb) + jsdom; Notification 用捕获类替身; Date 用 fake timers
  * (toFake:['Date'] — 保留真实 setTimeout, 否则 fake-indexeddb 事务无法推进)。
  */
@@ -128,7 +128,7 @@ describe('每日/明日摘要 (tick → fireSummary)', () => {
     expect(posted).toHaveLength(0)
 
     setPrefs({ masterEnabled: true, dailyTime: '07:00' })
-    vi.setSystemTime(new Date(2026, 8, 2, 7, 1))
+    vi.setSystemTime(new Date(2026, 8, 2, 6, 59))
     await tick()
     expect(posted).toHaveLength(0)
 
@@ -137,6 +137,34 @@ describe('每日/明日摘要 (tick → fireSummary)', () => {
     vi.setSystemTime(new Date(2026, 8, 2, 7, 0))
     await tick()
     expect(posted).toHaveLength(0)
+  })
+})
+
+describe('错过分钟点后的补发', () => {
+  it('摘要在 2 小时内补发一次', async () => {
+    await seed()
+    setPrefs({ masterEnabled: true, dailyTime: '07:00' })
+    vi.setSystemTime(new Date(2026, 8, 2, 8, 59))
+    await tick()
+    await tick()
+    expect(posted).toHaveLength(1)
+  })
+
+  it('超过 2 小时不再补发', async () => {
+    await seed()
+    setPrefs({ masterEnabled: true, dailyTime: '07:00' })
+    vi.setSystemTime(new Date(2026, 8, 2, 9, 0))
+    await tick()
+    expect(posted).toHaveLength(0)
+  })
+
+  it('课前提醒在开课前补发, 开课后不发', async () => {
+    await seed()
+    setPrefs({ masterEnabled: true, beforeClassEnabled: true, beforeClassMinutes: 10 })
+    await fireBeforeClass(new Date(2026, 8, 2, 8, 0), p())
+    expect(posted).toHaveLength(0)
+    await fireBeforeClass(new Date(2026, 8, 2, 7, 57), p())
+    expect(posted).toHaveLength(1)
   })
 })
 
@@ -197,7 +225,7 @@ describe('课前提醒 (fireBeforeClass)', () => {
 
   it('banner 与 fluid 全关 → 课前不发 (Android fallback 语义)', async () => {
     await seed()
-    setPrefs({ masterEnabled: true, beforeClassEnabled: true, beforeClassMinutes: 10, bannerEnabled: false, fluidEnabled: false })
+    setPrefs({ masterEnabled: true, beforeClassEnabled: true, beforeClassMinutes: 10, bannerEnabled: false, fluidEnabled: false, dailyEnabled: false })
     await tickAll(new Date(2026, 8, 2, 7, 50))
     expect(posted).toHaveLength(0)
   })
