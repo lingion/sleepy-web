@@ -7,6 +7,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconCheck, IconDelete } from '../components/icons'
+import { AlertDialog } from '../components/AlertDialog'
 import { DialogActionButtons } from '../components/DialogActionButtons'
 import { Switch } from './mine/shared'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -411,46 +412,46 @@ export function EditTableView({
       )}
 
       {showDeleteConfirm && (
-        <Overlay onDismiss={() => setShowDeleteConfirm(false)}>
-          <h2 className="m3-title-medium" style={{ margin: 0 }}>{t('edit_table_delete_confirm')}</h2>
-          <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {courseCount > 0
-              ? t('edit_table_delete_msg_count', { v1: table.name, v2: courseCount })
-              : t('edit_table_delete_msg', { v1: table.name })}
-          </p>
-          <DialogActionButtons
-            confirmText={t('delete')}
-            onConfirm={() => {
-              setShowDeleteConfirm(false)
-              void deleteTable(table.id).then(settle(onDeleted))
-            }}
-            dismissText={t('cancel')}
-            onDismiss={() => setShowDeleteConfirm(false)}
-            destructive
-          />
-        </Overlay>
+        <AlertDialog title={t('edit_table_delete_confirm')} onDismiss={() => setShowDeleteConfirm(false)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {courseCount > 0
+                ? t('edit_table_delete_msg_count', { v1: table.name, v2: courseCount })
+                : t('edit_table_delete_msg', { v1: table.name })}
+            </p>
+            <DialogActionButtons
+              confirmText={t('delete')}
+              onConfirm={() => {
+                setShowDeleteConfirm(false)
+                void deleteTable(table.id).then(settle(onDeleted))
+              }}
+              dismissText={t('cancel')}
+              onDismiss={() => setShowDeleteConfirm(false)}
+              destructive
+            />
+          </div>
+        </AlertDialog>
       )}
 
       {/* issue#40 §5.3: 换绑确认 — 换绑后本课表按新作息表解释节次, 自定义时间课程不受影响 */}
       {pendingRebind != null && (
-        <Overlay onDismiss={() => setPendingRebind(null)}>
-          <h2 className="m3-title-medium" style={{ margin: 0 }}>
-            {t('period_table_bind_preview_title')}
-          </h2>
-          <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {t('period_table_bind_preview_body')}
-          </p>
-          <DialogActionButtons
-            confirmText={t('period_table_preview_confirm')}
-            onConfirm={() => {
-              setPendingRebind(null)
-              // 确认后整单提交 — 元数据 + 换绑 + 编辑区内容原子落库 (不再裸写指针)
-              saveAndSettle(rowsDraft ?? [], true)
-            }}
-            dismissText={t('cancel')}
-            onDismiss={() => setPendingRebind(null)}
-          />
-        </Overlay>
+        <AlertDialog title={t('period_table_bind_preview_title')} onDismiss={() => setPendingRebind(null)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {t('period_table_bind_preview_body')}
+            </p>
+            <DialogActionButtons
+              confirmText={t('period_table_preview_confirm')}
+              onConfirm={() => {
+                setPendingRebind(null)
+                // 确认后整单提交 — 元数据 + 换绑 + 编辑区内容原子落库 (不再裸写指针)
+                saveAndSettle(rowsDraft ?? [], true)
+              }}
+              dismissText={t('cancel')}
+              onDismiss={() => setPendingRebind(null)}
+            />
+          </div>
+        </AlertDialog>
       )}
 
       {/* 甲案 §4.1: 三选项底部弹层。「取消」/点外部 = 撤销本次作息改动,
@@ -505,31 +506,5 @@ function Field({
         style={fieldStyle}
       />
     </label>
-  )
-}
-
-function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
-  return (
-    <div
-      onClick={onDismiss}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 16,
-      }}
-    >
-      <div
-        data-glass-role={glassRole || undefined}
-        data-glass-motion={glassRole ? "static" : undefined}
-        data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
-        aria-modal="true"
-        className="m3-card"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 400, width: '100%', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: 20 }}
-      >
-        {children}
-      </div>
-    </div>
   )
 }

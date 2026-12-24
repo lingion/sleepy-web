@@ -7,6 +7,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
+import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { parse, parseInline, type Inline } from '../../domain/markdownBlocks'
 import { useDialogFocus } from '../../components/useDialogFocus'
 
@@ -58,34 +59,16 @@ export function UpdateChangelogDialog({
           )}
           {state.changelog.trim() !== '' && <MarkdownChangelog markdown={state.changelog} />}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <DialogButton label={t('update_cancel')} onClick={onDismiss} secondary />
-          <DialogButton
-            label={failed ? t('update_retry') : t('update_download')}
-            onClick={failed ? onRetry : () => onDownload(state.url)}
+        <div style={{ marginTop: 8 }}>
+          <DialogActionButtons
+            dismissText={t('update_cancel')}
+            onDismiss={onDismiss}
+            confirmText={failed ? t('update_retry') : t('update_download')}
+            onConfirm={failed ? onRetry : () => onDownload(state.url)}
           />
         </div>
       </div>
     </div>
-  )
-}
-
-/** M3 Button (min 40, 24/8 内边距) + SleepyTheme.Buttons.shape 16; 次级动作 secondaryContainer 色块 */
-function DialogButton({ label, onClick, secondary = false }: { label: string; onClick: () => void; secondary?: boolean }) {
-  return (
-    <button data-glass-role="tinted" data-glass-tint={secondary ? "var(--md-secondary-container)" : "var(--md-primary)"}
-      type="button"
-      onClick={onClick}
-      className="m3-label-large"
-      style={{
-        flex: 1, minWidth: 0, minHeight: 40, padding: '8px 24px', borderRadius: 16, border: 'none', cursor: 'pointer',
-        background: secondary ? 'var(--md-secondary-container)' : 'var(--md-primary)',
-        color: secondary ? 'var(--md-on-secondary-container)' : 'var(--md-on-primary)',
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}
-    >
-      {label}
-    </button>
   )
 }
 
