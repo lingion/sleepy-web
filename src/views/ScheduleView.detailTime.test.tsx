@@ -11,6 +11,8 @@ import { ScheduleView } from './ScheduleView'
 
 beforeAll(() => {
   initI18n('zh-CN')
+  // jsdom 没有 matchMedia, 课程卡判断深浅色时要用
+  window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
   if (!('ResizeObserver' in window)) {
     // @ts-expect-error 测试替身
     window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
