@@ -24,6 +24,14 @@ const GOLDEN_IV = new Uint8Array([
   0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
 ])
 
+describe('损坏的分享地址', () => {
+  it.each(['#share=abc%E3%80%82', '#/share=abc。', '#share=', '#share=ab cd'])('%s 仍识别为分享地址并解码报错', async hash => {
+    const token = shareTokenFromHash(hash)
+    expect(token).toBeTruthy()
+    await expect(decodeShareToken(token!)).rejects.toThrow('分享链接格式无效')
+  })
+})
+
 describe('shareLink codec (sleepy-share-v1)', () => {
   it('round-trips a Sleepy v1 schedule through compress + AES-128-GCM + Base64URL', async () => {
     const link = await encodeShareLink(GOLDEN_BODY)
