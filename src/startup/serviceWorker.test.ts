@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { injectServiceWorker, precacheList } from './precacheServiceWorker.mjs'
 
 const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8')
 
@@ -45,5 +46,31 @@ describe('service worker 导航缓存', () => {
 
   it('成功的页面进缓存', async () => {
     expect((await navigate(true)).put).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('service worker 预缓存', () => {
+  it('清单含脚本和样式, 不含院校目录分包与其他资产', () => {
+    expect(precacheList({
+      a: { type: 'chunk', fileName: 'assets/index.js', modules: { '/repo/src/main.tsx': {} } },
+      b: { type: 'chunk', fileName: 'assets/ImportView.js', modules: { '/repo/src/views/jw/schools.json': {} } },
+      c: { type: 'asset', fileName: 'assets/index.css' },
+      d: { type: 'asset', fileName: 'index.html' },
+    })).toEqual(['./assets/index.css', './assets/index.js'])
+  })
+
+  it('安装时缓存注入的清单和首页, 激活时清掉旧版本桶', async () => {
+    const worker = loadWorker(injectServiceWorker(source, 'abc', ['./assets/index.js']), { ok: true })
+    let done: Promise<unknown> | undefined
+    const event = { waitUntil: (value: Promise<unknown>) => { done = value } }
+    worker.listeners.install(event)
+    await done
+    expect(worker.addAll).toHaveBeenCalledWith(['./assets/index.js'])
+    expect(worker.add).toHaveBeenCalledTimes(1)
+
+    worker.caches.keys.mockResolvedValue(['sleepy-v1-assets', 'sleepy-v2-abc-assets'])
+    worker.listeners.activate(event)
+    await done
+    expect(worker.remove.mock.calls).toEqual([['sleepy-v1-assets']])
   })
 })

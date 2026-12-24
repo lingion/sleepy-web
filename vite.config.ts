@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { parallelBootstrap } from './src/startup/parallelBootstrap.mjs'
+import { precacheServiceWorker } from './src/startup/precacheServiceWorker.mjs'
 
 // GitHub Pages 子路径部署: https://lingion.github.io/sleepy-web/
 // Pages URL 由仓库名决定 → base 必须 = /sleepy-web/
@@ -12,7 +13,7 @@ const configuredBase = process.env.BASE_PATH || '/sleepy-web/'
 const BASE = configuredBase === '/' ? './' : configuredBase
 
 export default defineConfig({
-  plugins: [react(), parallelBootstrap()],
+  plugins: [react(), parallelBootstrap(), precacheServiceWorker()],
   base: BASE,
   build: { outDir: 'dist', sourcemap: false },
   test: {
