@@ -353,3 +353,13 @@ describe('sleepyNativeParser', () => {
     expect(() => parse('高数 张三 周一')).toThrow(/内部错误/)
   })
 })
+
+describe('P 区块表名以 n 或 d 开头', () => {
+  for (const name of ['new campus', 'day', 'n1', 'd']) {
+    it(`表头「${name}」不被当成节次行或预设行`, () => {
+      const r = parse(`#sleepy-v1\nP${name}|3|2\nPn1|08:00|08:45\nPn2|09:00|09:45\nC甲|1|1-2|1-16`)
+      expect(r.periodTable).toMatchObject({ name, sourceId: 3, nodesPerDay: 2 })
+      expect(r.droppedLines).toHaveLength(0)
+    })
+  }
+})

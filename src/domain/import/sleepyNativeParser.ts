@@ -195,9 +195,10 @@ export function parseSleepyV1(
     } else if (prefix === 'P') {
       // issue#40 §6: 独立时间节次表区块 — P(头) / Pd(预设) / Pn(逐节)。
       // 旧版本把 P 系行走"未知行类型"通道丢弃并上报; 本版本解析恢复共享关系。
-      if (line.length >= 2 && (line[1] === 'd' || line[1] === 'D')) {
+      // 表名也可能以 n/d 开头, 所以先按结构认表头(第 2、3 列是纯整数), 节次行这两列是钟点
+      if (line.toLowerCase() === 'pd') {
         pdSeen = true
-      } else if (line.length >= 3 && (line[1] === 'n' || line[1] === 'N') && line[2] !== '|' && line[2] !== '\\') {
+      } else if (/^p[n]/i.test(line) && !isPeriodHeaderShape(line)) {
         parsePeriodNodeLine(line.substring(2), periodNodeTimes, dropped)
       } else if (line.includes('|')) {
         parsePeriodHeader(line, periodHeaders, dropped, warnings, (originalLines[i] ?? line).trim())
@@ -462,6 +463,11 @@ function parsePeriodHeader(
     return
   }
   into.push({ sourceId: id, name, nodesPerDay: npd ?? 12 })
+}
+
+function isPeriodHeaderShape(line: string): boolean {
+  const cols = splitRespectingEscape(line.substring(1))
+  return cols.length >= 3 && cols.slice(1, 3).every((c) => /^\s*\d+\s*$/.test(c))
 }
 
 /** Pn 节次行: 同 N 行文法(node|start|end), body=line.substring(2) */
