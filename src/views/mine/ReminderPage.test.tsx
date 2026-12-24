@@ -37,4 +37,18 @@ describe('ReminderPage 通知权限', () => {
     expect(requestPermission).toHaveBeenCalled()
     expect(useReminderStore.getState().prefs.masterEnabled).toBe(true)
   })
+
+  it.each(['granted', 'denied'] as const)('权限已是 %s 时不再显示授权按钮, 可靠性区只列通知权限', (permission) => {
+    stubNotification(permission, permission)
+    render(<ReminderPage onBack={() => {}} />)
+    expect(screen.queryByRole('button', { name: i18next.t('reminder_web_notify_allow') })).toBeNull()
+    expect(screen.queryByRole('button', { name: i18next.t('reminder_fluid_go_to_settings') })).toBeNull()
+    expect(screen.queryByText(i18next.t('reminder_reliability_exact_alarm', { v1: i18next.t('reminder_reliability_not_applicable') }))).toBeNull()
+  })
+
+  it('权限未决定时给出授权按钮', () => {
+    stubNotification('default', 'granted')
+    render(<ReminderPage onBack={() => {}} />)
+    expect(screen.getByRole('button', { name: i18next.t('reminder_web_notify_allow') })).toBeTruthy()
+  })
 })

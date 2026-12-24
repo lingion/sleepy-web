@@ -80,6 +80,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "This browser has no system notification support; settings are saved locally only.",
   "reminder_web_notify_denied": "Notification permission is blocked by the browser. Re-allow it in site settings.",
+  "reminder_web_notify_allow": "Permitir notificaciones",
   "reminder_web_only": "Web reminders only fire while the page is open; nothing is pushed after the tab closes.",
   "reminder_fluid_test_button": "Live update test",
   "reminder_fluid_test_started": "Test card posted — check the top of your notification shade",

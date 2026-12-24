@@ -80,6 +80,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "目前瀏覽器不支援系統通知，設定僅儲存在本機。",
   "reminder_web_notify_denied": "通知權限已被瀏覽器拒絕，請在網站設定中重新允許。",
+  "reminder_web_notify_allow": "允許通知",
   "reminder_web_only": "網頁提醒僅在頁面開啟時觸發，關閉分頁後不會推送。",
   "reminder_fluid_test_button": "流體雲測試",
   "reminder_fluid_test_started": "流體雲測試已傳送, 查看通知欄頂部卡片",

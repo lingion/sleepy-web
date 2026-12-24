@@ -515,44 +515,28 @@ function FluidFieldItem({
   )
 }
 
+/** 网页端只有通知权限一项可检测; 仅在尚未决定时浏览器才会弹出授权框, 此时才给按钮 */
 function ReliabilityBlock({ notification, onRequestPermission }: { notification: NotifyState; onRequestPermission: () => void }) {
   const { t } = useTranslation()
   const status = notification === 'granted' ? t('reminder_reliability_ready') : notification === 'denied' ? t('reminder_reliability_missing') : t('reminder_reliability_not_applicable')
-  const row = (key: string, value: string, onClick?: () => void) => (
-    <button data-glass-plain
-      type="button"
-      onClick={onClick}
-      disabled={onClick == null}
-      className="m3-body-small"
-      style={{
-        display: 'block', width: '100%', padding: 0, border: 'none', background: 'transparent', textAlign: 'left',
-        color: onClick == null ? 'var(--md-on-surface-variant)' : 'var(--md-primary)', cursor: onClick == null ? 'default' : 'pointer',
-      }}
-    >
-      {t(key, { v1: value })}
-    </button>
-  )
   return (
     <div style={{ marginTop: 12, padding: '12px 4px 0', borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
       <div className="m3-body-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('reminder_reliability_title')}</div>
-      {row('reminder_reliability_notification', status, notification !== 'granted' ? onRequestPermission : undefined)}
-      {row('reminder_reliability_exact_alarm', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_battery', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_widget', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_vendor', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_promoted', t('reminder_reliability_not_applicable'))}
+      <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('reminder_reliability_notification', { v1: status })}</div>
       <div className="m3-body-small" style={{ marginTop: 6, color: 'var(--md-on-surface-variant)' }}>{t('reminder_web_only')}</div>
-      <button data-glass-plain
-        type="button"
-        className="m3-label-large"
-        onClick={onRequestPermission}
-        style={{
-          marginTop: 8, minHeight: 40, padding: '0 12px', border: 'none', borderRadius: 20,
-          background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)', cursor: 'pointer',
-        }}
-      >
-        {t('reminder_fluid_go_to_settings')}
-      </button>
+      {notification === 'default' && (
+        <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
+          type="button"
+          className="m3-label-large"
+          onClick={onRequestPermission}
+          style={{
+            marginTop: 8, height: 48, border: 'none', borderRadius: 16, padding: '0 16px', cursor: 'pointer',
+            background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)',
+          }}
+        >
+          {t('reminder_web_notify_allow')}
+        </button>
+      )}
     </div>
   )
 }

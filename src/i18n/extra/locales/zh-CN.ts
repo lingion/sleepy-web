@@ -80,6 +80,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "当前浏览器不支持系统通知，配置仅保存在本地。",
   "reminder_web_notify_denied": "通知权限已被浏览器拒绝，请在站点设置中重新允许。",
+  "reminder_web_notify_allow": "允许通知",
   "reminder_web_only": "网页提醒仅在页面打开时触发，关闭标签页后不会推送。",
   "reminder_fluid_test_button": "流体云测试",
   "reminder_fluid_test_started": "流体云测试已发送, 查看通知栏顶部卡片",
