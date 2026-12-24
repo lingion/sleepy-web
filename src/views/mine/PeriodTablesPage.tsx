@@ -110,7 +110,7 @@ function PeriodTablesList({
   return (
     <SettingsScaffold title={t('period_tables_title')} onBack={onBack} gap={10}>
       <div style={{ height: 2 }} />
-      {/* 每行独立 surfaceContainer extraLarge(28) 卡, spacedBy(10) — Android LazyColumn 同款 */}
+      {/* 每行独立 surfaceContainer large(16) 卡, spacedBy(10) — Android LazyColumn 同款 */}
       {periodTables.map((pt) => {
         const bound = tables.filter((tb) => tb.periodTableId === pt.id).length
         return (
@@ -118,7 +118,7 @@ function PeriodTablesList({
             key={pt.id}
             style={{
               display: 'flex', alignItems: 'center', padding: 16,
-              background: 'var(--md-surface-container)', borderRadius: 28,
+              background: 'var(--md-surface-container)', borderRadius: 16,
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
