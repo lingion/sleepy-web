@@ -1234,19 +1234,19 @@ function ColorSection({
       {!useDifferent && <GroupColorValue hex={groupColor}/>}
       {useDifferent && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* 自动 — 32dp 圆点, 选中 primaryContainer 底, 内文 t('label_from') 11px */}
+          {/* 自动 — 32dp 高胶囊, 选中 primaryContainer 底, 文字随语言加宽 */}
           <button data-glass-plain
             onClick={() => onChange({ colorMode: 1, color: '' })}
             aria-label={t('color_auto')}
             style={{
-              width: 32, height: 32, borderRadius: 16, border: 'none', cursor: 'pointer',
+              minWidth: 32, height: 32, padding: '0 8px', borderRadius: 16, border: 'none', cursor: 'pointer',
               background: block.colorMode === 1 ? 'var(--md-primary-container)' : 'var(--md-surface-variant)',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 11, fontWeight: 500,
               color: block.colorMode === 1 ? 'var(--md-on-primary-container)' : 'var(--md-on-surface-variant)',
             }}
           >
-            {t('label_from')}
+            {t('color_auto')}
           </button>
           {/* 自定义 — 32dp 圆点, 有色显该色, 无色 surfaceVariant + 「＋」 */}
           <button data-glass-plain
