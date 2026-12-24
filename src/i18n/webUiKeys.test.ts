@@ -3,6 +3,8 @@ import { resources } from './resources'
 
 const keys = [
   'close',
+  'update_check_failed_title',
+  'update_check_failed_detail',
   'color_hue',
   'color_saturation',
   'color_sv',

@@ -162,6 +162,8 @@ export const portableImportExtra: Record<string, string> = {
 }
 
 export const webUiExtra: Record<string, string> = {
+  "update_check_failed_title": "アップデートを確認できませんでした",
+  "update_check_failed_detail": "最新バージョンの情報を取得できません：{{v1}}",
   "close": "閉じる",
   "color_hue": "色相",
   "color_saturation": "彩度",

@@ -49,12 +49,12 @@ export function UpdateChangelogDialog({
         }}
       >
         <div className="m3-title-large" style={{ fontWeight: 700, color: 'var(--md-on-surface)' }}>
-          {t('update_found_title', { v1: state.version })}
+          {failed ? t('update_check_failed_title') : t('update_found_title', { v1: state.version })}
         </div>
         <div style={{ overflowY: 'auto', flex: 1, color: 'var(--md-on-surface-variant)' }}>
           {state.kind === 'failed' && (
             <div className="m3-body-medium" style={{ color: 'var(--md-error)', marginBottom: 8 }}>
-              {t('update_download_failed', { v1: state.message })}
+              {t('update_check_failed_detail', { v1: state.message })}
             </div>
           )}
           {state.changelog.trim() !== '' && <MarkdownChangelog markdown={state.changelog} />}
