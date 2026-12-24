@@ -5,7 +5,7 @@
 
 import { db, nextTableId, nextCourseId, nextPeriodTableId } from './db'
 import { undoManager } from './undoStore'
-import type { Course, ImportDraft, PeriodTable, Table } from './types'
+import type { Course, PeriodTable, Table } from './types'
 import { hydratedWith, restoredForUnbind, snapshotForBind } from './types'
 import { DEFAULT_TIME_JSON, reclaimUnusedEdgeNodes, remapCourseNodes, timeToNode } from '../domain/timeTable'
 import i18next from 'i18next'
@@ -175,28 +175,6 @@ export async function updateTableMetadataAndBind(
     })
     if (periodContent) await db.periodTables.put({ ...periodContent, updatedAt: Date.now() })
   })
-}
-
-// ---- 导入草稿 (Room v10 import_drafts 1:1) ------------------------------
-
-/** 读: 全部草稿 (updatedAt 降序 — 最近优先) */
-export async function loadImportDrafts(): Promise<ImportDraft[]> {
-  return db.importDrafts.orderBy('updatedAt').reverse().toArray()
-}
-
-/** 读: 单条草稿 */
-export async function getImportDraft(id: string): Promise<ImportDraft | undefined> {
-  return db.importDrafts.get(id)
-}
-
-/** 保存/更新草稿 — id 由导入流提供, 同 id 幂等重试 (Android ImportDraftDao.upsert 同构) */
-export async function saveImportDraft(draft: ImportDraft): Promise<void> {
-  await db.importDrafts.put(draft)
-}
-
-/** 删除草稿 (应用或放弃后清理) */
-export async function deleteImportDraft(id: string): Promise<void> {
-  await db.importDrafts.delete(id)
 }
 
 /** 19. savePeriodTableForTable — 从课表当前 timeJson 另存为新独立作息表 */export async function savePeriodTableForTable(

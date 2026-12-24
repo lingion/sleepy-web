@@ -11,7 +11,7 @@ import { MigrationPackageException } from './backupFormat'
 import { db } from '../../data/db'
 import {
   insertTable, insertCourse, insertPeriodTable, getCourses, getTable,
-  loadImportDrafts, saveImportDraft, bindPeriodTable,
+  bindPeriodTable,
 } from '../../data/repository'
 import { loadPrefs, savePrefs } from '../../data/db'
 import { DEFAULT_PREFS, type Prefs } from '../../data/types'
@@ -39,7 +39,7 @@ async function seed(): Promise<number> {
     smartConfigJson: '', createdAt: 1001, updatedAt: 1001,
   })
   await bindPeriodTable(tableId, ptId) // 绑定制 → 备份含 periodTableId, merge 侧可测 FK 重映射
-  await saveImportDraft({
+  await db.importDrafts.put({
     id: 'draft-1', sourceType: 'jw-html', sourceUrl: 'https://x/',
     payloadJson: '{"html":"<html/>"}', createdAt: 1002, updatedAt: 1002,
   })
@@ -106,7 +106,7 @@ describe('importBackup OVERWRITE 往返', () => {
     const periods = await db.periodTables.toArray()
     expect(periods).toHaveLength(1)
     expect(periods[0].name).toBe('春季作息')
-    const drafts = await loadImportDrafts()
+    const drafts = await db.importDrafts.orderBy('updatedAt').reverse().toArray()
     expect(drafts).toHaveLength(1)
     const prefs = await loadPrefs()
     expect(prefs.gridScale).toBe(1.2)
@@ -146,19 +146,19 @@ describe('importBackup MERGE', () => {
     const seededCourses = await getCourses(localTableId)
     expect(seededCourses.map((c) => c.courseName)).toEqual(['高等数学'])
     expect(await db.periodTables.toArray()).toHaveLength(2)
-    expect(await loadImportDrafts()).toHaveLength(1)
+    expect(await db.importDrafts.orderBy('updatedAt').reverse().toArray()).toHaveLength(1)
     void getTable
   })
 
   it('草稿按业务字符串 ID upsert (同 id 覆盖)', async () => {
     await seed()
     const { bytes } = await exportBackup(['database'])
-    await saveImportDraft({
+    await db.importDrafts.put({
       id: 'draft-1', sourceType: 'jw-html', sourceUrl: 'https://local/',
       payloadJson: '{"html":"<local/>"}', createdAt: 1, updatedAt: 9999,
     })
     await importBackup(bytes, 'MERGE')
-    const drafts = await loadImportDrafts()
+    const drafts = await db.importDrafts.orderBy('updatedAt').reverse().toArray()
     expect(drafts).toHaveLength(1)
     expect(drafts[0].payloadJson).toBe('{"html":"<html/>"}')
   })
