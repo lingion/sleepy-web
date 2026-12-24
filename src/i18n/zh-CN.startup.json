@@ -13,6 +13,8 @@
   "schedule_share_table": "分享课表",
   "schedule_current_week": "第 %1$d 周",
   "schedule_no_course_today": "今天没有课哦",
+  "nav_rail_label": "导航栏",
+  "nav_rail_schedule_combined": "课表·{{v1}}",
   "schedule_switch_table": "切换课表",
   "schedule_undo": "撤回",
   "schedule_undo_none": "没有可撤回的操作",

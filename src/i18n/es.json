@@ -35,6 +35,8 @@
   "current_table_week": "Actual · Semana %1$d",
   "table_start_date": "Inicio: %1$s",
   "all_tables": "Todos los horarios",
+  "nav_rail_label": "Navegación",
+  "nav_rail_schedule_combined": "Horario · {{v1}}",
   "schedule_switch_table": "Cambiar horario",
   "schedule_undo": "Deshacer",
   "schedule_undo_none": "Nada que deshacer",

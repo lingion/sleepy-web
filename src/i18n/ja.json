@@ -35,6 +35,8 @@
   "current_table_week": "現在 · 第%1$d週",
   "table_start_date": "開始日: %1$s",
   "all_tables": "すべての時間割",
+  "nav_rail_label": "ナビゲーション",
+  "nav_rail_schedule_combined": "時間割·{{v1}}",
   "schedule_switch_table": "時間割の切り替え",
   "schedule_undo": "元に戻す",
   "schedule_undo_none": "元に戻せる操作はありません",

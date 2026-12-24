@@ -35,6 +35,8 @@
   "current_table_week": "当前课表 · 第%1$d周",
   "table_start_date": "开始日期: %1$s",
   "all_tables": "所有课表",
+  "nav_rail_label": "导航栏",
+  "nav_rail_schedule_combined": "课表·{{v1}}",
   "schedule_switch_table": "切换课表",
   "schedule_undo": "撤回",
   "schedule_undo_none": "没有可撤回的操作",

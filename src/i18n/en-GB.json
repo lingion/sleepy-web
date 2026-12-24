@@ -40,6 +40,8 @@
   "current_table_week": "Current · Week %1$d",
   "table_start_date": "Start: %1$s",
   "all_tables": "All Schedules",
+  "nav_rail_label": "Navigation",
+  "nav_rail_schedule_combined": "Timetable · {{v1}}",
   "schedule_switch_table": "Switch schedule",
   "schedule_undo": "Undo",
   "schedule_undo_none": "Nothing to undo",

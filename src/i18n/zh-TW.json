@@ -35,6 +35,8 @@
   "current_table_week": "目前課表 · 第%1$d週",
   "table_start_date": "開始日期: %1$s",
   "all_tables": "所有課表",
+  "nav_rail_label": "導覽列",
+  "nav_rail_schedule_combined": "課表·{{v1}}",
   "schedule_switch_table": "切換課表",
   "schedule_undo": "撤回",
   "schedule_undo_none": "沒有可撤回的操作",
