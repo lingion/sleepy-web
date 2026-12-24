@@ -5,6 +5,7 @@
 
 import type { Course, ImportDraft, PeriodTable, Table } from '../../data/types'
 import { DEFAULT_TABLE_COLOR } from '../../data/types'
+import { MigrationPackageException } from './backupFormat'
 
 export interface CourseRow {
   id: number
@@ -167,12 +168,11 @@ export function encodeDatabase(s: DatabaseSnapshot): string {
   return JSON.stringify(s)
 }
 
+/** 两端导出恒带四个数组; 缺任何一个都视为损坏包, 不按空数组兜底 (覆盖导入会清库) */
 export function decodeDatabase(text: string): DatabaseSnapshot {
-  const raw = JSON.parse(text) as Partial<DatabaseSnapshot>
-  return {
-    periodTables: raw.periodTables ?? [],
-    timeTables: raw.timeTables ?? [],
-    courses: raw.courses ?? [],
-    importDrafts: raw.importDrafts ?? [],
+  const raw = JSON.parse(text) as Partial<Record<keyof DatabaseSnapshot, unknown>> | null
+  for (const key of ['periodTables', 'timeTables', 'courses', 'importDrafts'] as const) {
+    if (!Array.isArray(raw?.[key])) throw new MigrationPackageException(`database module is incomplete: ${key}`)
   }
+  return raw as DatabaseSnapshot
 }

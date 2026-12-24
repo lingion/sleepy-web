@@ -197,14 +197,42 @@ describe('坏包守卫', () => {
     await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/illegal zip entry/)
   })
 
-  it('重复条目 → 拒绝 (中央目录扫描)', async () => {
-    // 手工拼一个含重复名的 ZIP: 两个同名 manifest
-    const enc = new TextEncoder()
-    const a = writeZip([['manifest.json', '{"format":"sleepy-migration","version":1,"createdAt":0,"modules":[]}']])
-    void enc
-    // fflate 不产重复名; 构造两个同名单文件包拼接不合法, 用 listZipNames 直接断言读出的名字
-    expect(listZipNames(a)).toEqual(['manifest.json'])
-    await expect(Promise.resolve()).resolves.toBeUndefined()
+  it('重复条目 → 拒绝, 不写任何数据', async () => {
+    await seed()
+    const manifest = JSON.stringify({ format: 'sleepy-migration', version: 1, createdAt: 0, modules: ['database'] })
+    const empty = JSON.stringify({ periodTables: [], timeTables: [], courses: [], importDrafts: [] })
+    // fflate 不产重名条目: 先写同长度的占位名, 再把本地头和中央目录里的名字改成重名
+    const bytes = writeZip([['manifest.json', manifest], ['modules/database.json', empty], ['modules/databasf.json', empty]])
+    const needle = new TextEncoder().encode('databasf')
+    for (let i = 0; i <= bytes.length - needle.length; i++) {
+      if (needle.every((b, j) => bytes[i + j] === b)) bytes[i + needle.length - 1] = 'e'.charCodeAt(0)
+    }
+    await expect(importBackup(bytes, 'OVERWRITE')).rejects.toThrow(/duplicate zip entry/)
+    expect(await db.timetables.toArray()).toHaveLength(1)
+  })
+
+  const manifestFor = (modules: string[]) =>
+    JSON.stringify({ format: 'sleepy-migration', version: 1, createdAt: 0, modules })
+
+  it('清单声明的模块缺失 → 拒绝', async () => {
+    await seed()
+    const bad = writeZip([['manifest.json', manifestFor(['database'])]])
+    await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/declared in manifest is missing/)
+    expect(await db.timetables.toArray()).toHaveLength(1)
+  })
+
+  it.each(['{}', '{"periodTables":[],"timeTables":[],"courses":[]}', 'null'])(
+    'database 模块结构不完整 (%s) → 覆盖导入拒绝, 本机数据保留', async text => {
+      await seed()
+      const bad = writeZip([['manifest.json', manifestFor(['database'])], ['modules/database.json', text]])
+      await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/database module is incomplete/)
+      expect(await db.timetables.toArray()).toHaveLength(1)
+      expect(await db.courses.toArray()).toHaveLength(1)
+    })
+
+  it('条目超过 32MB → 拒绝而不是跳过', () => {
+    const bytes = writeZip([['modules/database.json', ' '.repeat(32 * 1024 * 1024)]])
+    expect(() => readZipEntries(bytes)).toThrow(/too large/)
   })
 })
 

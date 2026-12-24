@@ -6,6 +6,8 @@
 import { zipSync, unzipSync } from 'fflate'
 import { MigrationPackageException } from './backupFormat'
 
+const MAX_ENTRY_BYTES = 32 * 1024 * 1024
+
 function toU8(s: string): Uint8Array {
   return new TextEncoder().encode(s)
 }
@@ -53,11 +55,17 @@ export function readZipEntries(bytes: Uint8Array): Record<string, string> {
   const names = listZipNames(bytes)
   const seen = new Set<string>()
   for (const name of names) {
-    if (!seen.add(name)) throw new MigrationPackageException(`duplicate zip entry: ${name}`)
+    if (seen.has(name)) throw new MigrationPackageException(`duplicate zip entry: ${name}`)
+    seen.add(name)
   }
   const out: Record<string, string> = {}
   const files = unzipSync(bytes, {
-    filter: (f) => !f.name.endsWith('/') && f.originalSize < 32 * 1024 * 1024,
+    filter: (f) => {
+      if (f.name.endsWith('/')) return false
+      // 超限条目不能静默跳过, 否则缺了模块仍报导入成功
+      if (f.originalSize >= MAX_ENTRY_BYTES) throw new MigrationPackageException(`zip entry too large: ${f.name}`)
+      return true
+    },
   })
   for (const [name, data] of Object.entries(files)) out[name] = fromU8(data)
   return out
