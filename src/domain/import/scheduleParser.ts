@@ -175,6 +175,7 @@ interface WakeupCourseJson {
   position?: string
   room?: string
   note?: string
+  alias?: string
   day?: number
   startNode?: number
   step?: number
@@ -217,7 +218,7 @@ function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string,
     groupId: '',
     tableId,
     courseName: o.name ?? o.courseName ?? '未命名',
-    alias: '',
+    alias: typeof o.alias === 'string' ? o.alias : '',
     fixedDate: validFixedDate(o.fixedDate),
     teacher: o.teacher ?? '',
     room: o.position ?? o.room ?? '',

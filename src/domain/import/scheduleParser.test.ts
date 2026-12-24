@@ -1066,3 +1066,21 @@ describe('ICS 导出指定周次', () => {
     expect(weeks.sort((a, b) => a - b)).toEqual([1, 3, 4, 8])
   })
 })
+
+describe('JSON 与分享文本携带备注和别名', () => {
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4',
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高等数学', alias: '高数', teacher: '', room: '', note: '带计算器',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 16, type: 0, color: '#FF6750A4',
+    ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('往返后保持原值', () => {
+    for (const text of [exportWakeUpJson(table, [course]), exportWakeUpShareText(table, [course])]) {
+      expect(ok(text).courses[0]).toMatchObject({ note: '带计算器', alias: '高数' })
+    }
+  })
+})
