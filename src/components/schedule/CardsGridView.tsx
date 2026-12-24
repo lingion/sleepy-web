@@ -111,6 +111,15 @@ export function CardsGridView(props: CardsGridViewProps) {
   )
   const today = useMemo(() => new Date(), [todayKey])
   const updatePrefs = usePrefsStore((s) => s.update)
+  const previewPrefs = usePrefsStore((s) => s.preview)
+  // 缩放手势进行中只改内存, 结束时落库一次
+  const pendingRowScale = useRef(false)
+  const persistRowScale = () => {
+    if (!pendingRowScale.current) return
+    pendingRowScale.current = false
+    const { prefs: latest, update } = usePrefsStore.getState()
+    void update({ gridRowScale: latest.gridRowScale })
+  }
   const pinch = useRef<{ distance: number } | null>(null)
   // ref sleepy#287: 捏合缩放时锚定两指中点下的行, 缩放后回写滚动位置, 中点内容不漂移。
   const pinchAnchor = useRef<{
@@ -154,7 +163,8 @@ export function CardsGridView(props: CardsGridViewProps) {
     pinch.current.distance = distance
     const a = pinchAnchor.current
     const newScale = Math.min(1.8, Math.max(0.7, prefs.gridRowScale + delta))
-    void updatePrefs({ gridRowScale: newScale })
+    pendingRowScale.current = true
+    previewPrefs({ gridRowScale: newScale })
     if (a && a.scale0 > 0) {
       // 行距 = 行高 + 固定间隙: 只按比例缩放行高部分 (与 gridGeometry 的 rowH 构造一致)
       const newRowH = (a.rowH0 - geo.gapH) * (newScale / a.scale0) + geo.gapH
@@ -165,21 +175,32 @@ export function CardsGridView(props: CardsGridViewProps) {
     }
   }
   const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
-    if (event.touches.length < 2) pinch.current = null
+    if (event.touches.length < 2) {
+      pinch.current = null
+      persistRowScale()
+    }
     if (event.touches.length === 0) pinchAnchor.current = null
   }
   // React 的 onWheel 是 passive 监听, preventDefault 无效; 原生绑定才能拦住浏览器整页缩放。
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
+    let timer = 0
     const onWheel = (event: WheelEvent) => {
-      const { prefs: latest, update } = usePrefsStore.getState()
+      const { prefs: latest, preview } = usePrefsStore.getState()
       if (!latest.gridPinchZoom || !event.ctrlKey) return
       event.preventDefault()
-      void update({ gridRowScale: latest.gridRowScale - event.deltaY / 800 })
+      pendingRowScale.current = true
+      preview({ gridRowScale: latest.gridRowScale - event.deltaY / 800 })
+      window.clearTimeout(timer)
+      timer = window.setTimeout(persistRowScale, 200)
     }
     root.addEventListener('wheel', onWheel, { passive: false })
-    return () => root.removeEventListener('wheel', onWheel)
+    return () => {
+      root.removeEventListener('wheel', onWheel)
+      window.clearTimeout(timer)
+      persistRowScale()
+    }
   }, [])
 
   const maxNode = geo.slots.length
@@ -213,6 +234,7 @@ export function CardsGridView(props: CardsGridViewProps) {
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
       style={{
         touchAction: prefs.gridPinchZoom ? 'pan-x pan-y' : undefined,
         background: 'var(--md-surface-container-high)',
