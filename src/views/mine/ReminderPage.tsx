@@ -18,8 +18,7 @@ import { AlertDialog } from '../../components/AlertDialog'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { IconExpandMore, IconNotifications, IconSchedule, IconSchool } from '../../components/icons'
 import { postNotify } from '../../domain/reminders/notify'
-import { SettingsScaffold, Switch } from './shared'
-import { EntryRow } from './GeneralSettingsPage'
+import { SettingsScaffold, Switch, EntryRow } from './shared'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import {
   FLUID_PRIMARY_OPTIONS,

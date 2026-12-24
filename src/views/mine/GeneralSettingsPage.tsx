@@ -8,13 +8,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
 import { reloadAfterImport } from '../../state/reloadAfterImport'
-import { IconChevronRight } from '../../components/icons'
 import { AlertDialog } from '../../components/AlertDialog'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { LanguageMenu } from './LanguageMenu'
 import { exportBackup, importBackup, backupFileName, EXPORTABLE_MODULES } from '../../domain/migration/backupExecutor'
 import {
-  SettingsScaffold, SectionHeader, FlatCard, HDiv, Switch,
+  SettingsScaffold, SectionHeader, FlatCard, HDiv, Switch, EntryRow,
 } from './shared'
 
 const TOAST_SHORT_MS = 2000
@@ -134,17 +133,19 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
         {t('settings_migration_sub')}
       </div>
       <div style={{ borderRadius: 16, overflow: 'hidden', background: 'var(--md-surface-container)' }}>
-        <MigrationRow
+        <EntryRow
+          grouped
           title={t('settings_migration_export')}
           subtitle={t('settings_migration_export_sub')}
-          busy={busy}
+          disabled={busy}
           onClick={() => { void onMigrationExport() }}
         />
         <HDiv />
-        <MigrationRow
+        <EntryRow
+          grouped
           title={t('settings_migration_import')}
           subtitle={t('settings_migration_import_sub')}
-          busy={busy}
+          disabled={busy}
           onClick={() => { if (!busy) importInputRef.current?.click() }}
         />
       </div>
@@ -208,45 +209,5 @@ export function SingleToggleCard({ title, subtitle, checked, onChange }: { title
       </div>
       <Switch checked={checked} onChange={onChange} compact />
     </div>
-  )
-}
-
-/** 二级页入口行 — 仅标题 titleSmall + ChevronRight 20 */
-export function EntryRow({ title, onClick }: { title: string; onClick: () => void }) {
-  return (
-    <div data-glass-plain
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick()
-        }
-      }}
-      style={{
-        display: 'flex', alignItems: 'center', padding: '14px 16px', borderRadius: 16, cursor: 'pointer',
-        background: 'var(--md-surface-container)', color: 'var(--md-on-surface)',
-      }}
-    >
-      <span className="m3-title-small" style={{ flex: 1, minWidth: 0 }}>{title}</span>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={20} />
-      </span>
-    </div>
-  )
-}
-
-function MigrationRow({ title, subtitle, busy, onClick }: { title: string; subtitle: string; busy: boolean; onClick: () => void }) {
-  return (
-    <button data-glass-plain type="button" onClick={onClick} disabled={busy} style={{ display: 'flex', alignItems: 'center', width: '100%', padding: 16, border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-title-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
-      </div>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={24} />
-      </span>
-    </button>
   )
 }

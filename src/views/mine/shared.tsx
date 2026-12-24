@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconArrowBack, IconCheck, IconExpandMore } from '../../components/icons'
+import { IconArrowBack, IconCheck, IconChevronRight, IconExpandMore } from '../../components/icons'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import '../../components/IntRangeSlider.css'
 import {useGlassLens} from '../../components/glass/useGlassLens'
@@ -171,6 +171,43 @@ export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions
         {children}
       </div>
     </div>
+  )
+}
+
+/**
+ * 进入下一步的入口行, 全站唯一样式: titleSmall + ChevronRight 20, 可带副标题。
+ * grouped = 放在已有圆角容器内, 自身不画底色和圆角。
+ */
+export function EntryRow({ title, subtitle, disabled = false, grouped = false, onClick }: {
+  title: string
+  subtitle?: string
+  disabled?: boolean
+  grouped?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      data-glass-plain
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box', padding: '14px 16px',
+        border: 'none', borderRadius: grouped ? 0 : 16, textAlign: 'left', font: 'inherit', cursor: 'pointer',
+        background: grouped ? 'transparent' : 'var(--md-surface-container)', color: 'var(--md-on-surface)',
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+        <span className="m3-title-small" style={{ display: 'block' }}>{title}</span>
+        {subtitle !== undefined && (
+          <span className="m3-body-small" style={{ display: 'block', marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+        )}
+      </span>
+      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
+        <IconChevronRight size={20} />
+      </span>
+    </button>
   )
 }
 

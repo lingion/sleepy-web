@@ -10,9 +10,9 @@ import { usePrefsStore } from '../../state/prefsStore'
 import { THEME_PRESETS, resolveThemeScheme, type ThemePreset } from '../../theme/themes'
 import { deriveCustomScheme } from '../../theme/customSchemeDeriver'
 import { CUSTOM_KEY_PREFIX, getAllThemes, type CustomTheme } from '../../data/customThemeStore'
-import { IconAdd, IconAutoAwesome, IconChevronRight, IconEdit } from '../../components/icons'
+import { IconAdd, IconAutoAwesome, IconEdit } from '../../components/icons'
 import type { Prefs } from '../../data/types'
-import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey } from './shared'
+import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey, EntryRow } from './shared'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import { FlatCard, SliderRow } from './shared'
 import { refreshCourseHues } from '../../data/courseHueStore'
@@ -122,7 +122,7 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       </div>}
       <SectionHeader title={t('appearance_section_course_color', '课程配色')} />
       <CourseColorSettings />
-      <AppearanceNavigationRow title={t('appearance_section_schedule_display')} onClick={() => onOpenScheduleDisplay?.()} />
+      <EntryRow title={t('appearance_section_schedule_display')} onClick={() => onOpenScheduleDisplay?.()} />
     </SettingsScaffold>
   )
 }
@@ -294,27 +294,6 @@ function CustomThemeCard({
       <div style={{ height: 12 }} />
       <NameRow name={theme.name.trim() === '' ? t('theme_new') : theme.name} selected={selected} ellipsis />
     </ThemeSurface>
-  )
-}
-
-/** AppearanceNavigationRow.kt — surfaceContainer r12, padding 16/16, bodyLarge onSurface + ChevronRight onSurfaceVariant */
-function AppearanceNavigationRow({ title, onClick }: { title: string; onClick: () => void }) {
-  return (
-    <div data-glass-plain
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => onActivateKey(e, onClick)}
-      style={{
-        display: 'flex', alignItems: 'center', padding: 16, borderRadius: 12, cursor: 'pointer',
-        background: 'var(--md-surface-container)',
-      }}
-    >
-      <span className="m3-body-large" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface)' }}>{title}</span>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={24} />
-      </span>
-    </div>
   )
 }
 

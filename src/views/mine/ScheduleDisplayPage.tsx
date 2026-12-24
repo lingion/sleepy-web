@@ -3,9 +3,8 @@
 import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
-import { SettingsScaffold, SliderRow, SectionHeader } from './shared'
+import { SettingsScaffold, SliderRow, SectionHeader, EntryRow } from './shared'
 import { DisplayOptions } from './DisplayOptions'
-import { EntryRow } from './GeneralSettingsPage'
 
 /** ScheduleDisplayContent (ScheduleDisplayScreen.kt:35) —  Appearance 第③节与本屏共用体 */
 export function ScheduleDisplayContent({ section = 'all' }: { section?: 'all' | 'week' | 'grid' | 'conflict' } = {}) {

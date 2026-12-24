@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../data/db'
 import { hydratedWith } from '../../data/types'
 import { usePrefsStore, resolveIsDark } from '../../state/prefsStore'
-import { SettingsScaffold, SectionHeader, ToggleRow, SettingsCard } from './shared'
+import { SettingsScaffold, SectionHeader, ToggleRow, SettingsCard, EntryRow } from './shared'
 import { courseNeutralTokens } from '../../theme/themes'
 import { pickCourseColor, parseHex, rgbToHex, textColorOn } from '../../domain/courseColor'
 import { coursesForDate, dateOfWeekIso, projectWeekCourses } from '../../domain/courseOccurrence'
@@ -12,7 +12,6 @@ import { resolveWeekDisplay, formatIsoDate } from '../../domain/weekDisplayResol
 import { getHolidayTransfers } from '../../state/holidayStore'
 import { currentWeek } from '../../domain/semester'
 import { courseTimeParts } from '../../domain/timeTable'
-import { EntryRow } from './GeneralSettingsPage'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 
 export function WidgetSettingsPage({ onBack, onOpenScheduleDisplay = () => {}, onOpenManagement = () => {} }: { onOpenManagement?: () => void; onBack: () => void; onOpenScheduleDisplay?: () => void }) {
