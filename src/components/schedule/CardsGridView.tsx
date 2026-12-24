@@ -4,7 +4,7 @@ import './mealBreak.css'
  * 双层架构: 时间栏 (renderSlots 逐行) + 课程卡绝对定位 (非簇单卡 + 冲突簇整簇)。
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent, type WheelEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import type { Course } from '../../data/types'
@@ -419,6 +419,25 @@ export function SingleTimeHeadCell({
     </div>
   )
 }
+/** 可点击课程块的键盘与读屏属性 (网格卡 / 周视图行 / 折角虚线轮廓共用) */
+export function courseButtonProps(label: string, activate: () => void) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': label,
+    'data-glass-plain': true,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      activate()
+    },
+  }
+}
+
+export function courseAriaLabel(course: Course, name: string, lang: string, nodeLabel: string): string {
+  return [name, localizedDay(course.day, lang), nodeLabel, course.room, course.teacher].filter(Boolean).join(' ')
+}
+
 export function CourseOverlayCard({
   course,
   groupRows,
@@ -446,6 +465,8 @@ export function CourseOverlayCard({
   border?: string
 }) {
   const prefs = usePrefsStore((s) => s.prefs)
+  const { t, i18n } = useTranslation()
+  const lastNode = course.startNode + course.step - 1
   // CourseColorUtil.pickCourseColorComposeWithGroupRows 同源取色;
   // 统一底色 neutral/onSurface 单一事实来源 courseNeutralTokens — Android 权威源
   // = colors.secondaryContainer/onSurface (CourseTableView.kt:859,1521)。
@@ -463,6 +484,10 @@ export function CourseOverlayCard({
   return (
     <div
       onClick={onClick}
+      {...courseButtonProps(
+        courseAriaLabel(course, name, i18n.language, t('course_period_range', { v1: course.startNode, v2: lastNode, defaultValue: `${course.startNode}-${lastNode}节` })),
+        () => onClick?.(),
+      )}
       data-course-id={course.id} data-course-day={course.day} data-course-node={course.startNode} data-course-step={course.step}
       style={{
         position: 'absolute',

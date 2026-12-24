@@ -698,6 +698,8 @@ function ScheduleContent({
               <div
                 key={w}
                 data-schedule-week={w}
+                // 屏外邻周不进焦点顺序, 避免键盘聚焦把轨道滚偏
+                {...{ inert: w === currentWeek ? undefined : '' }}
                 style={{
                   width: `${100 / trackWeeks.length}%`,
                   flexShrink: 0,

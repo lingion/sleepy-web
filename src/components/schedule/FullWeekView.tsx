@@ -13,7 +13,7 @@ import { courseNeutralTokens } from '../../theme/themes'
 import { weekLaneRows } from '../../domain/conflictLayout'
 import { courseTimeParts } from '../../domain/timeTable'
 import { pickCourseColorWithGroupRows, textColorOn, parseHex } from '../../domain/courseColor'
-import { dateOfWeek, isDateToday, localizedDay, shortDateChinese } from './CardsGridView'
+import { courseAriaLabel, courseButtonProps, dateOfWeek, isDateToday, localizedDay, shortDateChinese } from './CardsGridView'
 import { estimatePeriodHeaderTextWidth } from './periodHeader'
 
 export interface FullWeekViewProps {
@@ -580,7 +580,7 @@ export function LessonRow({
   useAlias: boolean
   onClick?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   // themeMode='system' 分支同源 TodayScreen.kt:315 (resolveIsDark 统一解析)
   const isDark = resolveIsDark(prefs)
@@ -618,6 +618,7 @@ export function LessonRow({
   return (
     <div
       onClick={onClick}
+      {...courseButtonProps(courseAriaLabel(course, name, i18n.language, nodeLabel), () => onClick?.())}
       data-course-id={course.id} data-course-day={course.day} data-course-node={course.startNode} data-course-step={course.step}
       style={{
         width: '100%',

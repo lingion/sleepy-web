@@ -30,7 +30,7 @@ import {
   conflictBorderColor,
   pickCourseColorWithGroupRows,
 } from '../../domain/courseColor'
-import { CourseOverlayCard } from './CardsGridView'
+import { CourseOverlayCard, courseButtonProps } from './CardsGridView'
 import { timeToFractionalRows } from '../../domain/timeTable'
 import type { TimeSlot } from '../../domain/timeTable'
 
@@ -214,6 +214,7 @@ export function GridClusterCard(props: GridClusterCardProps) {
           <div
             key={`dash-${l.course.id}`}
             data-grid-cluster-mark={l.course.id}
+            {...courseButtonProps(l.course.courseName, onRotate)}
             onClick={(e) => {
               e.stopPropagation()
               onRotate()
