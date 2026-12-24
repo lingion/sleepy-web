@@ -113,7 +113,7 @@ export function OccurrenceEditor({ occurrence, table, startInEdit = false, onDis
   const standard = occurrence.course.startNode >= 1 && occurrence.course.startNode <= max && !occurrence.course.isIrregularNode
   const patch = (value: Partial<Course>) => { if (busy) return;setDraft((course) => ({ ...course, ...value })) }
   const run = async (action: () => Promise<void>) => { if (busy) return; setBusy(true); try { await action() } catch (e) { setError(e instanceof Error ? e.message : tr('occurrence_save_failed', '保存失败')) } finally { setBusy(false) } }
-  return <div className="occurrence-scrim" onClick={() => { if (!busy) onDismiss() }}><section data-glass-role="menu" data-glass-motion="static" ref={dialog} tabIndex={-1} className="occurrence-editor" role="dialog" aria-modal="true" aria-label={tr('occurrence_adjust', '调整本次课程')} onClick={(e) => e.stopPropagation()}>
+  return <div className="occurrence-scrim m3-sheet-scrim" onClick={() => { if (!busy) onDismiss() }}><section data-glass-role="menu" data-glass-motion="static" ref={dialog} tabIndex={-1} className="occurrence-editor" role="dialog" aria-modal="true" aria-label={tr('occurrence_adjust', '调整本次课程')} onClick={(e) => e.stopPropagation()}>
     <h2 className="m3-title-large">{draft.courseName}</h2><p>{occurrence.displayDate} · {tr('occurrence_periods', '第 {{v1}}–{{v2}} 节', { v1: occurrence.course.startNode, v2: occurrence.course.startNode+occurrence.course.step-1 })}</p>
     {editing ? <><fieldset disabled={busy} className="occurrence-fields">
     <label className="occurrence-field">{tr('occurrence_date', '日期')}<input type="date" value={date} min={dateOfWeekIso(table.startDate,1,1)} max={dateOfWeekIso(table.startDate,table.maxWeek,7)} onChange={(e) => setDate(e.target.value)} /></label>

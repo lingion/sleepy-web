@@ -356,18 +356,18 @@ export function ShareScheduleSheetView({
   }
 
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 480, borderRadius: '16px 16px 0 0',
-          background: 'var(--md-surface)', color: 'var(--md-on-surface)', paddingBottom: 24,
+          width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0',
+          background: 'var(--md-surface)', color: 'var(--md-on-surface)', paddingBottom: 'calc(24px + env(safe-area-inset-bottom))',
         }}
       >
         <div
@@ -468,10 +468,10 @@ function IcsOptionsSheet({
     </button>
   )
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.4)',
+        position: 'fixed', inset: 0, zIndex: 1000,
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
@@ -675,16 +675,16 @@ function Picker({
 }) {
   const { t } = useTranslation()
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, borderRadius: '16px 16px 0 0', padding: 16, background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
+        style={{ width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
       >
         <div style={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: 'var(--md-on-surface)', marginBottom: 12 }}>
           {t('export_pick_table', '选择要导出的课表')}

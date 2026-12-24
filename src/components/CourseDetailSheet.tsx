@@ -79,12 +79,10 @@ export function CourseDetailSheet({
 
   // i18next 未 init 时 t() 返 undefined — 全部 key 带中文 defaultValue 兜底 (zh-CN 基准)
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1100,
-        // M3 ModalBottomSheet scrim = theme scrim 色 + alpha 0.32 (Compose 默认值)
-        background: 'color-mix(in srgb, var(--md-scrim) 32%, transparent)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
@@ -96,7 +94,7 @@ export function CourseDetailSheet({
         className="m3-card"
         style={{
           width: '100%', maxWidth: 560, borderRadius: '28px 28px 0 0',
-          paddingBottom: 24, maxHeight: '85vh', overflow: 'auto',
+          paddingBottom: 'calc(24px + env(safe-area-inset-bottom))', maxHeight: '85vh', overflow: 'auto',
         }}
       >
         {/* Header */}

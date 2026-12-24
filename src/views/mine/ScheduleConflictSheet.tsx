@@ -35,10 +35,10 @@ export function ScheduleConflictBottomSheet({
     : t('schedule_conflict_option_sync_sub_other', { v1: otherCount })
 
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onCancel}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.4)',
+        position: 'fixed', inset: 0, zIndex: 1000,
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >

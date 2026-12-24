@@ -1,4 +1,4 @@
-.occurrence-scrim { position: fixed; inset: 0; z-index: 1140; background: #0005; display: flex; justify-content: center; align-items: flex-end; padding: 16px; }
+.occurrence-scrim { position: fixed; inset: 0; z-index: 1140; display: flex; justify-content: center; align-items: flex-end; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 .occurrence-editor { width: min(100%,560px); max-height: 90dvh; overflow: auto; padding: 20px; border-radius: 28px; background: var(--md-surface-container); display: flex; flex-direction: column; gap: 12px; }
 .occurrence-editor h2,.occurrence-editor p { margin: 0; }
 .occurrence-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
