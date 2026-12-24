@@ -11,6 +11,7 @@ import { db } from '../data/db'
 import { getTable, getCourses } from '../data/repository'
 import { parseSchedule, type ParseResult, type ParsedCourse } from '../domain/import/scheduleParser'
 import { looksLikeWakeupShareCode, resolveWakeupShare } from '../domain/import/wakeupShare'
+import { decodeShareToken, extractShareToken } from '../domain/share/shareLink'
 import { applyPortableImport, applyPeriodTableImport, effectiveImportTable } from '../domain/import/importApplication'
 import { coursesConflict, firstMissingCourseNode, importCourseGroupKey, timeJsonForAppend } from '../domain/import/courseImportPolicy'
 import { validFixedDate } from '../domain/import/sleepyNativeParser'
@@ -138,7 +139,10 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
     controller.current = request
     try {
       if (addingCourses && !await getTable(targetTableId)) throw Error(t('import_target_missing'))
-      const payload = looksLikeWakeupShareCode(text) ? await resolveWakeupShare(text, globalThis.fetch, {signal:request.signal}) : text
+      // 本应用自己生成的网页分享链接: 本地解密出正文, 不发网络请求
+      const shareToken = extractShareToken(text)
+      const payload = shareToken ? await decodeShareToken(shareToken)
+        : looksLikeWakeupShareCode(text) ? await resolveWakeupShare(text, globalThis.fetch, {signal:request.signal}) : text
       if (request.signal.aborted) return
       const result = parseSchedule(payload, addingCourses ? targetTableId : 0)
       if (!result.ok) throw result.error
