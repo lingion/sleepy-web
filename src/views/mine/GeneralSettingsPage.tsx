@@ -7,6 +7,7 @@ import { Toast } from '../../components/Toast'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
+import { reloadAfterImport } from '../../state/reloadAfterImport'
 import { IconChevronRight } from '../../components/icons'
 import { AlertDialog, TextButton } from '../../components/AlertDialog'
 import { LanguageMenu } from './LanguageMenu'
@@ -111,8 +112,12 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
     setBusy(true)
     try {
       const report = await importBackup(bytes, mode)
+      // 重读失败不改变导入结果的提示 (数据已经落库)
+      await reloadAfterImport().catch(() => {})
       showToast(t('settings_migration_import_done', { v1: report.counts.timeTables, v2: report.counts.courses }), TOAST_LONG_MS)
     } catch {
+      // 数据库与偏好分两步写入, 中途失败时已写入的部分同样要重读
+      await reloadAfterImport().catch(() => {})
       showToast(t('settings_migration_import_fail'), TOAST_LONG_MS)
     } finally {
       setBusy(false)

@@ -105,6 +105,11 @@ export function restoreHolidayTransfers(tableId: number, transfers: HolidayTrans
   useHolidayStore.setState((s) => ({ transferRevision: s.transferRevision + 1 }))
 }
 
+/** 备份导入改写了本地键: 重读覆盖段, 并通知订阅方重读调休映射 */
+export function reloadHolidayLocalState(): void {
+  useHolidayStore.setState((s) => ({ overrides: loadOverrides(), transferRevision: s.transferRevision + 1 }))
+}
+
 /** AppPrefs.clearHolidayTransfers: 删表时清掉该表映射 */
 export function clearHolidayTransfers(tableId: number): void {
   try {
