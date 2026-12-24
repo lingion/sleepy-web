@@ -20,6 +20,7 @@ import { Toast } from '../../components/Toast'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import type { Table } from '../../data/types'
 import { SettingsScaffold } from './shared'
+import { FilledTextField } from '../../components/FilledTextField'
 
 
 export function AllTablesPage({ onBack }: { onBack: () => void }) {
@@ -66,7 +67,7 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
         if (!copyName.trim()) { setCopyError(t('table_name_required', '请输入课表名称')); return }
         void duplicateTable(copying.id, copyName).then(() => setCopying(null)).catch(() => setCopyError(t('save_failed', '保存失败，请重试')))
       }} />}>
-        <input aria-label={t('table_name', '课表名称')} value={copyName} autoFocus onChange={e => setCopyName(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 12, background: 'var(--md-surface-container)', color: 'var(--md-on-surface)', border: '1px solid var(--md-outline)' }} />
+        <FilledTextField label={t('table_name', '课表名称')} value={copyName} autoFocus onChange={setCopyName} />
         {copyError && <p role="alert">{copyError}</p>}
       </AlertDialog>}
       <div style={{ height: 4 }} />

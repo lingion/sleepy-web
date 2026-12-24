@@ -45,6 +45,7 @@ import { normalizeStartDateToMonday } from './importExportUtils'
 import { TimeSlotSection } from './mine/TimeSlotSection'
 import { resolveAutoPeriodConfig } from '../domain/periodEditor'
 import { SubPageHeader } from '../components/SubPageHeader'
+import { FilledTextField } from '../components/FilledTextField'
 import { useDiscardGuard } from '../components/useDiscardGuard'
 
 /** 总周数上限, 与原生格式导入的钳制范围一致 */
@@ -368,25 +369,22 @@ export function EditTableView({
       {/* 基础信息 — 圆角与下方作息表卡一致 (Android EditTableScreen 为 extraLarge 28) */}
       <div className="m3-card" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('edit_table_basic_info')}</div>
-        <Field label={t('edit_table_name')} value={name} onChange={setName} />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {t('edit_table_start_date')}
-          </span>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            style={fieldStyle}
+        <FilledTextField label={t('edit_table_name')} value={name} onChange={setName} />
+        <FilledTextField type="date" label={t('edit_table_start_date')} value={startDate} onChange={setStartDate} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <FilledTextField
+            label={t('edit_table_max_week')}
+            value={maxWeekText}
+            onChange={(v) => setMaxWeekText(v.replace(/\D/g, ''))}
+            inputMode="numeric"
+            isError={maxWeekInvalid}
           />
-        </label>
-        <Field
-          label={t('edit_table_max_week')}
-          value={maxWeekText}
-          onChange={(v) => setMaxWeekText(v.replace(/\D/g, ''))}
-          inputMode="numeric"
-          error={maxWeekInvalid ? t('edit_table_max_week_error', { v1: MAX_WEEK_LIMIT }) : undefined}
-        />
+          {maxWeekInvalid && (
+            <span role="alert" className="m3-body-small" style={{ color: 'var(--md-error)' }}>
+              {t('edit_table_max_week_error', { v1: MAX_WEEK_LIMIT })}
+            </span>
+          )}
+        </div>
         {/* 每表独立提醒开关: 关闭后本表不发课前提醒/每日摘要/流体云(全局开关仍总控) — Android EditTableScreen 同位 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -564,41 +562,5 @@ export function EditTableView({
         />
       )}
     </div>
-  )
-}
-
-// ── 基础组件 ─────────────────────────────────────────────────────────────
-
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-high)',
-  color: 'var(--md-on-surface)',
-  border: '1px solid var(--md-outline)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  fontSize: 14,
-}
-
-
-function Field({
-  label, value, onChange, inputMode, error,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  inputMode?: 'numeric' | 'text'
-  error?: string
-}) {
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{label}</span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        inputMode={inputMode}
-        aria-invalid={error ? true : undefined}
-        style={fieldStyle}
-      />
-      {error && <span role="alert" className="m3-body-small" style={{ color: 'var(--md-error)' }}>{error}</span>}
-    </label>
   )
 }

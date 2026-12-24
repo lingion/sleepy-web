@@ -4,10 +4,10 @@
  * 否则顶部 bodySmall), 标签色 onSurfaceVariant / 聚焦 primary / isError error。
  */
 
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type Ref } from 'react'
 
 export function FilledTextField({
-  label, value, onChange, isError = false, inputMode, readOnly = false, style,
+  label, value, onChange, isError = false, inputMode, readOnly = false, style, type, autoFocus, inputRef,
 }: {
   label: string
   value: string
@@ -17,10 +17,14 @@ export function FilledTextField({
   /** enabled = false + fieldColors (disabled 色与常态同值): 不可聚焦、不可输入 */
   readOnly?: boolean
   style?: CSSProperties
+  /** 日期框自带占位格式, 标签固定在上方 */
+  type?: 'date'
+  autoFocus?: boolean
+  inputRef?: Ref<HTMLInputElement>
 }) {
   const [focusedState, setFocused] = useState(false)
   const focused = focusedState && !readOnly
-  const floated = focused || value !== ''
+  const floated = focused || value !== '' || type === 'date'
   const labelColor = isError ? 'var(--md-error)' : focused ? 'var(--md-primary)' : 'var(--md-on-surface-variant)'
   return (
     <label
@@ -43,6 +47,9 @@ export function FilledTextField({
         {label}
       </span>
       <input
+        ref={inputRef}
+        type={type}
+        autoFocus={autoFocus}
         value={value}
         inputMode={inputMode}
         readOnly={readOnly}

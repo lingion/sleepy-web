@@ -2,7 +2,7 @@
  * 时间节次编辑共用件 — EditTableView / PeriodTableEditPage 共用 (issue#40 T6 同构)。
  * 从 EditTableView.tsx 原样抽出: TimeSlotSection (折叠壳+手动/自动 Tab) 及
  * ManualTimeSlotEditor / SmartPeriodEditor / BreakGroupSection / PreviewList /
- * AddBreakChip / NumberField 子组件与 fieldStyle 等本地样式。
+ * AddBreakChip / NumberField 子组件等本地样式。
  * 语义不变 — Android 两侧共用 TimeSlotEditor 同款交互。
  */
 
@@ -22,6 +22,7 @@ import {
 } from '../../domain/smartPeriod'
 import { appendEmptyRow, removeAndRenumber, type TimeSlotRow } from '../../domain/timeTable'
 import { mergeAutoRows, resolveAutoPeriodConfig } from '../../domain/periodEditor'
+import { compactFieldStyle } from '../../components/fieldStyle'
 
 // ── 节次时间表折叠节 — TimeSlotEditor.kt 1:1 (手动/自动 Tab + 智慧节次) ─────
 
@@ -246,7 +247,7 @@ function ManualTimeSlotEditor({
                 next[i] = { ...r, start: e.target.value }
                 onRowsChange(next)
               }}
-              style={{ ...fieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
+              style={{ ...compactFieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
             />
             <input
               type="time"
@@ -257,7 +258,7 @@ function ManualTimeSlotEditor({
                 next[i] = { ...r, end: e.target.value }
                 onRowsChange(next)
               }}
-              style={{ ...fieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
+              style={{ ...compactFieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
             />
             {rows.length > 1 ? (
               <button data-glass-role="regular" data-glass-icon="true"
@@ -321,7 +322,7 @@ function SmartPeriodEditor({
           type="time"
           value={config.startTime}
           onChange={(e) => set({ startTime: e.target.value })}
-          style={fieldStyle}
+          style={compactFieldStyle}
         />
       </label>
 
@@ -571,7 +572,7 @@ function NumberField({
               if (!Number.isNaN(p)) onChange(p)
             }
           }}
-          style={{ ...fieldStyle, width: '100%', paddingInlineEnd: unit !== '' ? 40 : undefined }}
+          style={{ ...compactFieldStyle, width: '100%', paddingInlineEnd: unit !== '' ? 40 : undefined }}
         />
         {unit !== '' && (
           <span
@@ -586,15 +587,6 @@ function NumberField({
   )
 }
 
-
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-high)',
-  color: 'var(--md-on-surface)',
-  border: '1px solid var(--md-outline)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  fontSize: 14,
-}
 
 function ChevronDownIcon() {
   return (

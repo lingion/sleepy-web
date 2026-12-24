@@ -42,6 +42,8 @@ import { groupSourceColorHex,parseHex,rgbToHex,SENTINEL_COLOR } from '../domain/
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
 import { SubPageHeader } from '../components/SubPageHeader'
 import { useDiscardGuard } from '../components/useDiscardGuard'
+import { FilledTextField } from '../components/FilledTextField'
+import { compactFieldStyle } from '../components/fieldStyle'
 import {
   groupSlotsForEdit,
   findTargetBlockIndex,
@@ -1293,14 +1295,7 @@ function ColorSection({
 
 // ── 通用 UI ─────────────────────────────────────────────────────────────
 
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-highest)',
-  color: 'var(--md-on-surface)',
-  border: 'none',
-  borderRadius: 12,
-  padding: '10px 12px',
-  fontSize: 14,
-}
+const fieldStyle = compactFieldStyle
 
 const ghostStyle: React.CSSProperties = {
   padding: '8px 14px',
@@ -1313,10 +1308,11 @@ const ghostStyle: React.CSSProperties = {
 }
 
 function Field({ label, value, onChange, multiline = false, inputRef }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; inputRef?: React.RefObject<HTMLInputElement> }) {
+  if (!multiline) return <FilledTextField inputRef={inputRef} label={label} value={value} onChange={onChange} style={{ flexShrink: 0 }} />
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{label}</span>
-      {multiline ? <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} /> : <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} style={fieldStyle} />}
+      <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} />
     </label>
   )
 }
