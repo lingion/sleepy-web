@@ -799,6 +799,8 @@
   "holiday_transfer_pick_other": "其他日期…",
   "holiday_transfer_orphan_title": "失效的映射",
   "holiday_transfer_orphan_hint": "对应的放假日已不存在（改年份或删除假期段后残留），可手动清除。",
+  "holiday_transfer_unverified_title": "已设置的调休",
+  "holiday_transfer_unverified_hint": "这一年的节假日数据不可用，暂时无法核对放假日。这些调休仍然生效，可手动清除。",
   "appearance_period_header": "节次表头",
   "appearance_header_layout": "布局",
   "appearance_layout_legacy": "旧式表头",

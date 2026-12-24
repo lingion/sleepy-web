@@ -819,6 +819,8 @@
   "holiday_transfer_pick_other": "Other date…",
   "holiday_transfer_orphan_title": "Expired mappings",
   "holiday_transfer_orphan_hint": "The holiday day no longer exists (left over after a year switch or segment deletion). Clear manually.",
+  "holiday_transfer_unverified_title": "Saved make-up days",
+  "holiday_transfer_unverified_hint": "Holiday data for that year is unavailable, so these cannot be checked. They still apply. Clear manually.",
   "appearance_period_header": "Period headers",
   "appearance_header_layout": "Layout",
   "appearance_layout_legacy": "Legacy header",

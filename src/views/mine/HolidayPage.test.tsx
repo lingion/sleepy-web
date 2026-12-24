@@ -156,4 +156,22 @@ describe('HolidayPage 1:1', () => {
     expect(screen.getByRole('button', { name: '添加自定义日期' })).toBeTruthy()
     vi.unstubAllGlobals()
   })
+
+  it('lists and clears existing mappings when holiday data for their year cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const later = year + 2
+    const id = await addTable('当前表', 1, 1)
+    localStorage.setItem(
+      `sleepy_holiday_transfers_${id}`,
+      JSON.stringify([{ sourceDate: `${later}-10-01`, targetDate: `${later}-10-11`, segmentId: 'a' }]),
+    )
+    render(<HolidayPage onBack={() => {}} />)
+    await waitFor(() => expect(screen.getByText('已设置的调休')).toBeTruthy())
+    expect(screen.getByText(/^10\/1 → 10\/11 /)).toBeTruthy()
+    expect(screen.queryByText('失效的映射')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '清除' }))
+    await waitFor(() => expect(screen.queryByText(/^10\/1 → /)).toBeNull())
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${id}`)).toBe('[]')
+    vi.unstubAllGlobals()
+  })
 })

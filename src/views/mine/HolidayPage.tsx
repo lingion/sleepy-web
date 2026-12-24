@@ -141,6 +141,14 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
       )
     })
     .sort((a, b) => a.sourceDate.localeCompare(b.sourceDate))
+  // 该年数据拉取失败时无法判定是否失效, 但映射仍在生效: 没有对应假期段行的单独列出供查看和清除
+  const unverifiedEntries = transfers
+    .filter(
+      (e) =>
+        status[Number(e.sourceDate.slice(0, 4))] === 'failed' &&
+        !holidaySegments.some((s) => s.startDate <= e.sourceDate && e.sourceDate <= s.endDate),
+    )
+    .sort((a, b) => a.sourceDate.localeCompare(b.sourceDate))
 
   /** 设/清某放假日的"调到哪天上课"; 表 id 为空不落盘 */
   const saveTransfer = (sourceDate: string, targetDate: string | null, segmentId: string) => {
@@ -219,8 +227,19 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
           onEditSegment={() => setEditing(resolveEditTarget(seg, userRangeIds))}
         />
       ))}
+      {unverifiedEntries.length > 0 && (
+        <HolidayMappingCard
+          title={t('holiday_transfer_unverified_title')}
+          hint={t('holiday_transfer_unverified_hint')}
+          entries={unverifiedEntries}
+          dayNames={dayNames}
+          onClear={(source) => saveTransfer(source, null, 'unverified')}
+        />
+      )}
       {orphanEntries.length > 0 && (
-        <HolidayOrphanCard
+        <HolidayMappingCard
+          title={t('holiday_transfer_orphan_title')}
+          hint={t('holiday_transfer_orphan_hint')}
           entries={orphanEntries}
           dayNames={dayNames}
           onClear={(source) => saveTransfer(source, null, 'orphan')}
@@ -362,10 +381,12 @@ function HolidayTransferCard({
   )
 }
 
-/** 失效映射卡: sourceDate 已不在其所属年份的任何放假日段里; 不自动删, 行尾"清除"手动处理 */
-function HolidayOrphanCard({
-  entries, dayNames, onClear,
+/** 映射列表卡 (失效 / 暂无法核对): 不自动删, 行尾"清除"手动处理 */
+function HolidayMappingCard({
+  title, hint, entries, dayNames, onClear,
 }: {
+  title: string
+  hint: string
   entries: HolidayTransferEntry[]
   dayNames: string[]
   onClear: (source: string) => void
@@ -373,8 +394,8 @@ function HolidayOrphanCard({
   const { t } = useTranslation()
   return (
     <div style={{ ...cardStyle, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>{t('holiday_transfer_orphan_title')}</span>
-      <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('holiday_transfer_orphan_hint')}</span>
+      <span className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>{title}</span>
+      <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{hint}</span>
       {entries.map((entry) => (
         <div key={entry.sourceDate} style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}>
           <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface-variant)' }}>

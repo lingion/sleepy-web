@@ -3,6 +3,8 @@ import { resources } from './resources'
 
 const keys = [
   'close',
+  'holiday_transfer_unverified_title',
+  'holiday_transfer_unverified_hint',
   'settings_group_appearance_display',
   'settings_group_schedule_reminders',
   'settings_group_general_data',

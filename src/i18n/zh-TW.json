@@ -798,6 +798,8 @@
   "holiday_transfer_pick_other": "其他日期…",
   "holiday_transfer_orphan_title": "失效的對應",
   "holiday_transfer_orphan_hint": "對應的放假日已不存在（改年份或刪除假期段後殘留），可手動清除。",
+  "holiday_transfer_unverified_title": "已設定的調休",
+  "holiday_transfer_unverified_hint": "這一年的節假日資料無法取得，暫時無法核對放假日。這些調休仍然生效，可手動清除。",
   "holiday_transfer_clear": "清除",
   "appearance_period_header": "節次表頭",
   "appearance_header_layout": "佈局",
