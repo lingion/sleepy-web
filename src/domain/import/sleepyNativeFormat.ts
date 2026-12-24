@@ -187,22 +187,12 @@ export function todayMonday(): string {
   return toMondayISO(local)
 }
 
-/** `S` / `S-E` → [startNode, endNode]; 形状非法 → null */
+/** `S` / `S-E`(短横线 – 等同 -) → [startNode, endNode]; 整段不匹配 → null */
 export function parseNodeSpan(s: string): [number, number] | null {
-  const t = s.trim()
-  if (t === '') return null
-  const parts = t.split('-')
-  if (parts.length === 1) {
-    const n = parseInt(parts[0], 10)
-    return Number.isNaN(n) ? null : [n, n]
-  }
-  if (parts.length === 2) {
-    const a = parseInt(parts[0], 10)
-    const b = parseInt(parts[1], 10)
-    if (Number.isNaN(a) || Number.isNaN(b)) return null
-    return [a, b]
-  }
-  return null
+  const m = /^(\d+)(?:[-–](\d+))?$/.exec(s.trim())
+  if (!m) return null
+  const start = parseInt(m[1], 10)
+  return [start, m[2] === undefined ? start : parseInt(m[2], 10)]
 }
 
 export interface WeekSpec { start: number; end: number; type: number; selected?: Set<number> }
