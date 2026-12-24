@@ -514,7 +514,7 @@ export function CourseOverlayCard({
           alignItems: 'center',
           cursor: 'pointer',
           overflow: 'hidden',
-          textDecoration: isGrey ? 'line-through' : undefined,
+          textDecoration: isGrey && prefs.holidayStyle === 'strikethrough' ? 'line-through' : undefined,
           border,
         }}
       >

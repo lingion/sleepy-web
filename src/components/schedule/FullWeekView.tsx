@@ -630,7 +630,7 @@ export function LessonRow({
         gap: 8 * effScale,
         cursor: 'pointer',
         boxSizing: 'border-box',
-        textDecoration: isGrey ? 'line-through' : undefined,
+        textDecoration: isGrey && prefs.holidayStyle === 'strikethrough' ? 'line-through' : undefined,
       }}
     >
       {!hideSideLabel && (

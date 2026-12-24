@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CourseOverlayCard } from './CardsGridView'
 import { LessonRow } from './FullWeekView'
 import { initI18n } from '../../i18n'
+import { usePrefsStore } from '../../state/prefsStore'
 import type { Course } from '../../data/types'
 
 const COURSE = {
@@ -33,4 +34,16 @@ it.each([
   fireEvent.keyDown(button, { key: 'Enter' })
   fireEvent.keyDown(button, { key: ' ' })
   expect(onClick).toHaveBeenCalledTimes(2)
+})
+
+it('strikes through holiday courses only when the preference asks for it', () => {
+  const struck = (holidayStyle: 'grey' | 'strikethrough') => {
+    usePrefsStore.setState({ prefs: { ...usePrefsStore.getState().prefs, holidayStyle } })
+    const { container } = render(<LessonRow course={COURSE} displayMode="node" timeJson="" isGrey scale={1} cornerRatio={1} groupRows={[COURSE]} useAlias={false} />)
+    const value = container.innerHTML.includes('line-through')
+    cleanup()
+    return value
+  }
+  expect(struck('grey')).toBe(false)
+  expect(struck('strikethrough')).toBe(true)
 })
