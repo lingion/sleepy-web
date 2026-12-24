@@ -6,7 +6,7 @@
  *  - 何时用   format_*_when       (string)
  *  - 识别要求 @format_*_spec       (string-array → 主 JSON 里以 @ 前缀存数组)
  *  - 示例     format_*_example    (string, \n \t 是字面两字符; format_plain_example 例外, 存最终文字)
- * 纯文本独有 "AI 截图转换" 区: ai_prompt_title / ai_prompt_hint / ai_prompt_text / copy_prompt。
+ * 纯文本独有 "AI 转换课表" 区: ai_prompt_title / ai_prompt_hint / ai_prompt_text / copy_prompt。
  * ai_prompt_text 存最终文字, 展示与复制都原样使用, 不得再解码。
  *
  * 本文件只做无副作用的取值与解码, 便于单测; 渲染在 FormatDetailDialog.tsx。
@@ -84,7 +84,7 @@ export const FORMAT_KEYS: Record<ImportFormat, FormatKeys> = {
   },
 }
 
-/** 只有纯文本格式带 "AI 截图转换" 区 (ImportSheet.kt:653) */
+/** 只有纯文本格式带 "AI 转换课表" 区 (ImportSheet.kt:653) */
 export function hasAiPromptSection(format: ImportFormat): boolean {
   return format === 'PLAIN'
 }

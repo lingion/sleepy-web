@@ -57,10 +57,14 @@ describe('FORMAT_KEYS — 与 Android 资源键一一对应', () => {
       for (const key of ['ai_prompt_title', 'ai_prompt_hint', 'ai_prompt_text', 'copy_prompt']) {
         expect((tr[key] as string) ?? '', `${lang}/${key}`).toBeTruthy()
       }
+      for (const form of ['PDF', 'HTML', 'CSV', 'ICS']) {
+        expect(tr.ai_prompt_hint as string, `${lang}/${form}`).toContain(form)
+        expect(tr.ai_prompt_text as string, `${lang}/${form}`).toContain(form)
+      }
     }
   })
 
-  it('只有纯文本格式带 AI 截图转换区', () => {
+  it('只有纯文本格式带 AI 转换课表区', () => {
     expect(hasAiPromptSection('PLAIN')).toBe(true)
     for (const fmt of IMPORT_FORMATS.filter((f) => f !== 'PLAIN')) {
       expect(hasAiPromptSection(fmt)).toBe(false)

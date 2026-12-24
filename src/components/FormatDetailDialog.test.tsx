@@ -32,10 +32,10 @@ describe('FormatDetailDialog', () => {
     expect(screen.queryByText('复制 Prompt')).toBeNull()
   })
 
-  it('纯文本: 额外渲染 AI 截图转换区与复制按钮', () => {
+  it('纯文本: 额外渲染 AI 转换课表区与复制按钮', () => {
     render(<FormatDetailDialog format="PLAIN" onDismiss={() => {}} />)
 
-    expect(screen.getByText('让 AI 帮你转换截图（Sleepy 原生格式）')).toBeTruthy()
+    expect(screen.getByText('让 AI 帮你转换课表（Sleepy 原生格式）')).toBeTruthy()
     expect(screen.getByText(/把下面的 Prompt 复制给豆包/)).toBeTruthy()
     expect(screen.getByText('复制 Prompt')).toBeTruthy()
   })
@@ -80,11 +80,11 @@ it('剪贴板拒绝时保留复制按钮并显示失败', async () => {
 
 describe('AI 提示词 — 用户实际复制到的文字', () => {
   const PHRASE: Record<Lang, string> = {
-    'zh-CN': '把接下来发给你的课表',
-    'zh-TW': '把接下來傳給你的課表',
-    en: 'convert the timetable I send next',
-    'en-GB': 'convert the timetable I send next',
-    ja: 'これから送る時間割',
+    'zh-CN': '把我发给你的课表',
+    'zh-TW': '把我傳給你的課表',
+    en: 'convert the timetable I send you',
+    'en-GB': 'convert the timetable I send you',
+    ja: '私が送る時間割',
     es: 'convierte el horario que te enviaré',
   }
 
