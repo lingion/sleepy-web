@@ -207,7 +207,7 @@ npx wrangler deploy --config site/wrangler.toml
 
 #### CI 自动部署
 
-仓库自带 `.github/workflows/deploy-worker.yml`，push 到 `main` 自动构建部署。**上游仓库没有私人课表文件时会显示 notice 并干净跳过**，只有你自己的仓库才会真正部署。
+仓库自带 `.github/workflows/deploy-worker.yml`，push 到 `main` 自动构建部署。仓库里有 `public/schedule.sleepy`（或设置了 `PUBLIC_SCHEDULE_B64`）时部署只读公开版；**没有课表时不会跳过，而是照常构建并部署普通 Web 版**。流程还会运行 `npm test`，并部署 `worker/` 下的 WakeUp 分享中转；没有配置 `CLOUDFLARE_API_TOKEN` 时部署步骤会失败。
 
 Secrets 配置：
 
