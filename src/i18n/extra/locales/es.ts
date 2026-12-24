@@ -167,7 +167,7 @@ export const webUiExtra: Record<string, string> = {
   "color_sv": "Saturación y brillo",
   "color_value": "Brillo",
   "export_web_link_copied": "Enlace de vista previa copiado",
-  "export_web_link_subtitle": "Crea un enlace cifrado que muestra el horario en Sleepy Web",
+  "export_web_link_subtitle": "Muestra el horario en Sleepy Web. Cualquiera con el enlace puede verlo y no se puede revocar",
   "export_web_link_title": "Compartir enlace de vista previa",
   "no_courses": "No hay clases",
   "reset_group_color": "Restablecer",

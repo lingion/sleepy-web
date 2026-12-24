@@ -167,7 +167,7 @@ export const webUiExtra: Record<string, string> = {
   "color_sv": "Saturation and brightness",
   "color_value": "Brightness",
   "export_web_link_copied": "Web preview link copied",
-  "export_web_link_subtitle": "Create an encrypted link that previews the timetable in Sleepy Web",
+  "export_web_link_subtitle": "Previews the timetable in Sleepy Web. Anyone with the link can view it, and it cannot be revoked",
   "export_web_link_title": "Share Web Preview Link",
   "no_courses": "No courses",
   "reset_group_color": "Reset to Default",

@@ -235,7 +235,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             <ExportItem
               icon={<IconLink size={24} />}
               title={t('export_web_link_title', '分享网页预览链接')}
-              subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+              subtitle={t('export_web_link_subtitle', '打开即在 Sleepy Web 预览课表；拿到链接的人都能查看，发出后无法撤回')}
               onClick={() => { void handleWebShareLink() }}
             />
             <Hairline />
@@ -370,7 +370,7 @@ export function ShareScheduleSheetView({
         <ExportItem
           icon={<IconLink size={24} />}
           title={t('export_web_link_title', '分享网页预览链接')}
-          subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+          subtitle={t('export_web_link_subtitle', '打开即在 Sleepy Web 预览课表；拿到链接的人都能查看，发出后无法撤回')}
           onClick={guard(handleWebShareLink)}
         />
         <Hairline />

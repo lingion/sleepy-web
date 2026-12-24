@@ -167,7 +167,7 @@ export const webUiExtra: Record<string, string> = {
   "color_sv": "彩度と明度",
   "color_value": "明度",
   "export_web_link_copied": "Webプレビューのリンクをコピーしました",
-  "export_web_link_subtitle": "開くと Sleepy Web で時間割をプレビューできる暗号化リンクを作成します",
+  "export_web_link_subtitle": "開くと Sleepy Web で時間割をプレビューできます。リンクを知っている人は誰でも閲覧でき、送信後は取り消せません",
   "export_web_link_title": "Webプレビューのリンクを共有",
   "no_courses": "授業はありません",
   "reset_group_color": "デフォルトに戻す",

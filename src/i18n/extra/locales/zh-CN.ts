@@ -167,7 +167,7 @@ export const webUiExtra: Record<string, string> = {
   "color_sv": "饱和度和明度",
   "color_value": "明度",
   "export_web_link_copied": "已复制网页预览链接",
-  "export_web_link_subtitle": "生成加密链接，打开即在 Sleepy Web 预览课表",
+  "export_web_link_subtitle": "打开即在 Sleepy Web 预览课表；拿到链接的人都能查看，发出后无法撤回",
   "export_web_link_title": "分享网页预览链接",
   "no_courses": "暂无课程",
   "reset_group_color": "恢复默认",
