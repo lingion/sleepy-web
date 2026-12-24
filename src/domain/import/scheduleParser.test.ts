@@ -947,3 +947,26 @@ describe('JSON 导入的数值字段校验', () => {
     expect(r.warnings).toHaveLength(0)
   })
 })
+
+describe('纯文本 / CSV / HTML 的课程自定义时间', () => {
+  const own = { ownTime: true, startTime: '20:50', endTime: '22:00' }
+  const header = '课程,星期,节次,周次,自定义时间,开始时间,结束时间'
+
+  it('纯文本第 8、9 列或单列区间', () => {
+    const r = ok('晚课 张三 A101 周一 9-10 1-16 0 20:50 22:00\n实验 李四 B202 周二 9-10 1-16 0 20:50-22:00')
+    expect(r.courses[0]).toMatchObject(own)
+    expect(r.courses[1]).toMatchObject(own)
+  })
+
+  it('CSV 自定义时间行恢复起止, 且不进公共作息', () => {
+    const r = ok(`${header}\n晚课,1,9-10,1-16,是,20:50,22:00`)
+    expect(r.courses[0]).toMatchObject(own)
+    expect(r.timeJson).toBe('')
+  })
+
+  it('HTML 自定义时间列', () => {
+    const tr = (cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`
+    const r = ok(`<table>${tr(header.split(','))}${tr(['晚课', '1', '9-10', '1-16', '是', '20:50', '22:00'])}</table>`)
+    expect(r.courses[0]).toMatchObject(own)
+  })
+})

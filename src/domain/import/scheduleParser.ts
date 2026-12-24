@@ -860,12 +860,17 @@ function parseSimpleText(text: string, defaultTableId: number, defaultColor: str
     }
     const [sw, ew] = sortRange(weekRange)
     const type = parts[6] !== undefined ? parseType(parts[6]) : 3
+    // 类型列之后再跟钟点 = 该课程的自定义起止: "20:50 22:00" 两列或 "20:50-22:00" 一列
+    const clock1 = parts[7] ?? ''
+    const clock2 = parts[8] ?? ''
+    const own = (clock2 !== '' ? parseTimeRange(`${clock1}-${clock2}`) : null)
+      ?? (clock1.includes(':') ? parseTimeRange(clock1) : null)
 
     courses.push({
       groupId: '', tableId: defaultTableId, courseName: name, alias: '',
       teacher, room, note: '', day,
       startNode: ns, step, startWeek: sw, endWeek: ew, type, color: defaultColor,
-      ownTime: false, startTime: '', endTime: '',
+      ...ownTimeFields(own),
     })
   }
 
@@ -1043,8 +1048,9 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
   if (nameIdx === null) throw new Error('找不到课程名列')
   const teacherIdx = findCol('教师', '老师', 'teacher')
   const roomIdx = findCol('教室', '位置', '地点', 'room', 'position')
-  const timeStartIdx = findCol('开始时间', '上课时间', 'start time', 'starttime')
-  const timeEndIdx = findCol('结束时间', '下课时间', 'end time', 'endtime')
+  const timeStartIdx = findCol(...TIME_START_COLS)
+  const timeEndIdx = findCol(...TIME_END_COLS)
+  const ownTimeIdx = findCol(...OWN_TIME_COLS)
   const dayIdx = findCol('星期', '周几', 'day')
   if (dayIdx === null) throw new Error('找不到星期列')
   const nodeStartIdx = findCol('开始节数', '开始节次', '起节', '节次起', 'start node')
@@ -1090,8 +1096,10 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     }
     const step = Math.max(1, nodeEnd - nodeStart + 1)
 
-    // 时间列收割: 该行真实起止钟点 → 首末节边界作息
-    if (timeStartIdx !== null && timeEndIdx !== null) {
+    // 时间列收割: 该行真实起止钟点 → 首末节边界作息; 自定义时间行的钟点只属于本课程, 不进作息
+    const ownRow = ownTimeIdx !== null && isOwnTimeMark(cell(ownTimeIdx))
+    const own = ownRow ? parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`) : null
+    if (!ownRow && timeStartIdx !== null && timeEndIdx !== null) {
       const tr = parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`)
       if (tr !== null) {
         const [st, et] = tr
@@ -1117,7 +1125,7 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
         groupId: '', tableId: defaultTableId, courseName: name, alias: '',
         teacher, room, note, day,
         startNode: nodeStart, step, startWeek, endWeek, type, color: defaultColor,
-        ownTime: false, startTime: '', endTime: '',
+        ...ownTimeFields(own),
       })
     }
   }
@@ -1138,6 +1146,21 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     groupIdsAuthoritative: false,
     periodTable: null,
   }
+}
+
+/** 表头里的"自定义时间"列别名, 与安卓一致 */
+const OWN_TIME_COLS = ['自定义时间', '非标准时间', '自訂時間', '非標準時間', '自定義時間', 'own time', 'owntime', 'custom time']
+const TIME_START_COLS = ['开始时间', '上课时间', '開始時間', 'start time', 'starttime', 'hora inicio']
+const TIME_END_COLS = ['结束时间', '下课时间', '結束時間', 'end time', 'endtime', 'hora fin']
+
+function isOwnTimeMark(cell: string): boolean {
+  return cell === '是' || cell === '1' || ['true', 'yes'].includes(cell.toLowerCase())
+}
+
+function ownTimeFields(range: [Clock, Clock] | null) {
+  return range === null
+    ? { ownTime: false, startTime: '', endTime: '' }
+    : { ownTime: true, startTime: fmtT(range[0]), endTime: fmtT(range[1]) }
 }
 
 /** "08:00-09:35" / "08:00~09:35" → Clock 对; 非法/逆序 null */
@@ -1238,6 +1261,9 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
   const weekIdx = findCol('周次', '周数', 'weeks', 'week')
   const typeIdx = findCol('类型', 'type')
   const noteIdx = findCol('备注', 'note')
+  const ownTimeIdx = findCol(...OWN_TIME_COLS)
+  const timeStartIdx = findCol(...TIME_START_COLS)
+  const timeEndIdx = findCol(...TIME_END_COLS)
 
   if (nodeStartIdx === null && nodeEndIdx === null && nodeIdx === null) return []
   if (weekIdx === null) return []
@@ -1275,13 +1301,16 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
     const teacher = cell(teacherIdx)
     const room = cell(roomIdx)
     const note = cell(noteIdx)
+    const own = ownTimeIdx !== null && isOwnTimeMark(cell(ownTimeIdx))
+      ? parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`)
+      : null
 
     for (const [startWeek, endWeek] of weekRanges) {
       courses.push({
         groupId: '', tableId: defaultTableId, courseName: name, alias: '',
         teacher, room, note, day,
         startNode: nodeStart, step, startWeek, endWeek, type, color: defaultColor,
-        ownTime: false, startTime: '', endTime: '',
+        ...ownTimeFields(own),
       })
     }
   }
