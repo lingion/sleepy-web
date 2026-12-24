@@ -292,6 +292,21 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     expect(imported.reminderOverride).toBe(true)
   })
 
+  it('MERGE: 调休映射改挂新表 ID, 映射不到的丢弃', async () => {
+    const localId = await seed()
+    const transfers = JSON.stringify([{ sourceDate: '2026-10-01', targetDate: '2026-10-10' }])
+    localStorage.setItem(`sleepy_holiday_transfers_${localId}`, transfers)
+    localStorage.setItem('sleepy_holiday_transfers_999', transfers)
+    const { bytes } = await exportBackup(['database', 'preferences'])
+    localStorage.clear()
+
+    await importBackup(bytes, 'MERGE')
+    const imported = (await db.timetables.toArray()).find((t) => t.id !== localId)!
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${imported.id}`)).toBe(transfers)
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${localId}`)).toBeNull()
+    expect(localStorage.getItem('sleepy_holiday_transfers_999')).toBeNull()
+  })
+
   it('导入数据库后清空撤销栈', async () => {
     await seed()
     const { bytes } = await exportBackup(['database'])
