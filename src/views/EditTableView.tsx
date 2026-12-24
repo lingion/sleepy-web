@@ -157,14 +157,14 @@ export function EditTableView({
   }
 
   if (!table || name === null || startDate === null || maxWeekText === null || rowsDraft === null || smartConfig === null) {
-    if (tables.length > 0 && !table) {
-      return (
-        <div style={{ padding: 24 }}>
-          <p className="m3-body-medium">{t('edit_table_not_found')}</p>
-        </div>
-      )
-    }
-    return <div style={{ padding: 24 }} />
+    return (
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
+        <p className="m3-body-medium" role="status">
+          {tables.length > 0 && !table ? t('edit_table_not_found') : t('loading')}
+        </p>
+      </div>
+    )
   }
 
   const slotRows: TimeSlotRow[] = rowsDraft
