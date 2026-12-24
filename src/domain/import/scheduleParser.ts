@@ -57,7 +57,7 @@ function parseDispatch(rawText: string, defaultTableId: number, defaultColor: st
   // 防呆: 先统一全角字符(AI 常输出 １－２ / ～), 再提取标识, 再分派
   const normalized = normalizeFullWidth(raw)
   const trimmed = extractMarkedBody(normalized)
-  // 归一化是逐字符一换一, 同样的下标就能切出原文; 结构和数字看 trimmed, 文本字段取 original
+  // 归一化是逐字符一换一, 同样的下标就能切出原文; 结构和数字看归一化结果, 文本字段取原文
   const at = normalized.indexOf(trimmed)
   const original = raw.substring(at, at + trimmed.length)
   const originalBody = !trimmed.startsWith('{') && trimmed.includes('{') ? original.substring(trimmed.indexOf('{')) : original
@@ -165,6 +165,35 @@ export function normalizeFullWidth(s: string): string {
 
 // ---- WakeUp 分享文本 / JSON ----
 
+/** 这些键的字符串值是自由文本或原样透传的数据, 保留原文 */
+const JSON_TEXT_KEYS = new Set([
+  'name', 'courseName', 'teacher', 'position', 'room', 'note', 'alias',
+  'courseDetailJson', 'importSourceJson', 'jwSchoolSourceJson',
+])
+
+/** 结构、数值和日期按归一化文本解析, 自由文本字段取原文 */
+function parseJsonKeepingText(text: string): unknown {
+  const normalized = normalizeFullWidth(text)
+  const root: unknown = JSON.parse(normalized)
+  // 归一化逐字符一换一且不产生引号和反斜杠, 字符串字面量两边下标一致;
+  // 字面量内用原文、其余用归一化结果, 全角空格缩进的原文才能解析
+  const hybrid = normalized.replace(
+    /"[^"\\]*(?:\\.[^"\\]*)*"/g,
+    (literal: string, at: number) => text.substring(at, at + literal.length),
+  )
+  return restoreText(root, JSON.parse(hybrid))
+}
+
+function restoreText(normalized: unknown, original: unknown, key = ''): unknown {
+  if (typeof normalized === 'string') {
+    return JSON_TEXT_KEYS.has(key) && typeof original === 'string' ? original : normalized
+  }
+  if (normalized === null || typeof normalized !== 'object') return normalized
+  const source = original as Record<string, unknown> | undefined
+  if (Array.isArray(normalized)) return normalized.map((v, i) => restoreText(v, source?.[i]))
+  return Object.fromEntries(Object.entries(normalized).map(([k, v]) => [k, restoreText(v, source?.[k], k)]))
+}
+
 interface WakeupCourseJson {
   fixedDate?: string | null
   startTime?: string
@@ -243,7 +272,7 @@ function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult
   const jsonStart = text.indexOf('{')
   if (jsonStart < 0) throw new Error('找不到 JSON')
   const jsonStr = text.substring(jsonStart)
-  const root = JSON.parse(jsonStr) as Record<string, unknown>
+  const root = parseJsonKeepingText(jsonStr) as Record<string, unknown>
   const name = (root['name'] as string) ?? '导入的课表'
   const tableInfo = root['tableInfo'] as Record<string, unknown> | undefined
   const startDate = (root['startDate'] as string)
@@ -256,7 +285,7 @@ function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult
   if (courseDetailJsonStr !== undefined && courseDetailJsonStr !== '') {
     // courseDetailJson 是 URL-encoded JSON 字符串 (application/x-www-form-urlencoded: + → 空格)
     const decoded = decodeURIComponent(courseDetailJsonStr.replace(/\+/g, ' '))
-    const arr = JSON.parse(decoded) as WakeupCourseJson[]
+    const arr = parseJsonKeepingText(decoded) as WakeupCourseJson[]
     courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', '', warnings))
   } else {
     const arr = (root['courses'] ?? tableInfo?.['courses']) as WakeupCourseJson[] | undefined
@@ -275,7 +304,7 @@ function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult
 }
 
 function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: string): ParseResult {
-  const root = JSON.parse(text) as Record<string, unknown>
+  const root = parseJsonKeepingText(text) as Record<string, unknown>
   const name = (root['name'] as string) ?? '导入的课表'
   const startDate = (root['startDate'] as string) ?? todayISO()
   // v1.0.56 T11: 纯作息 JSON(只有 tableInfo.timeList, 无 courses)是合法形态 —

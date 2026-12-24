@@ -1016,6 +1016,26 @@ describe('全角字符只归一结构和数字, 文本字段保留原文', () =>
     expect(r.courses[0]).toMatchObject({ ...expected, note })
   })
 
+  it('JSON 用全角空格缩进仍可解析', () => {
+    const r = ok(`{\n\u3000"name":"表Ａ",\n\u3000"courses":[{"name":"${name}","position":"${room}","day":1,"startNode":1,"step":2}]}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
+  it('JSON 的日期和数值字段仍做归一化', () => {
+    const r = ok(`{"startDate":"２０２６－０９－０７","courses":[{"name":"${name}","day":"３","startNode":１,"step":"２"}]}`)
+    expect(r.startDate).toBe('2026-09-07')
+    expect(r.courses[0]).toMatchObject({ courseName: name, day: 3, startNode: 1, step: 2 })
+    expect(r.warnings).toHaveLength(0)
+  })
+
+  it('WakeUp 分享文本用全角空格缩进仍可解析', () => {
+    const detail = encodeURIComponent(JSON.stringify([{ name, room, day: 1, startNode: 1, step: 2 }]))
+    const r = ok(`课程分享\n{\n\u3000"name":"表Ａ",\n\u3000"courseDetailJson":"${detail}"}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
   it('sleepy-v1', () => {
     const r = ok(`#sleepy-v1\nT表Ａ\nC${name}|1|１－２|1-16||${room}||${note}`)
     expect(r.tableName).toBe('表Ａ')
