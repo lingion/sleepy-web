@@ -34,6 +34,8 @@ export const timeslotExtra: Record<string, string> = {
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "网页暂不支持教务导入，请使用安卓版导入",
+  "jw_custom_school": "自定义教务",
   "jw_import_view_title": "教务导入",
   "jw_err_dismiss": "知道了",
   "jw_diag_session_expired": "{{v1}} 的会话已过期或未登录。请重新登录后停留到「个人课表」页再点抓取",

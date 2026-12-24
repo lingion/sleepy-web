@@ -34,6 +34,8 @@ export const timeslotExtra: Record<string, string> = {
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "網頁暫不支援教務匯入，請使用 Android 版匯入",
+  "jw_custom_school": "自訂教務",
   "jw_import_view_title": "教務匯入",
   "jw_err_dismiss": "知道了",
   "jw_diag_session_expired": "{{v1}} 的會話已過期或未登入。請重新登入後停留到「個人課表」頁再點抓取",

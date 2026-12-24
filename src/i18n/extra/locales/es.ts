@@ -34,6 +34,8 @@ export const timeslotExtra: Record<string, string> = {
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "La versión web no admite la importación académica. Usa la aplicación de Android.",
+  "jw_custom_school": "Sistema académico personalizado",
   "jw_import_view_title": "Academic Import",
   "jw_err_dismiss": "Dismiss",
   "jw_diag_session_expired": "The session for {{v1}} has expired or you are not signed in. Sign in again and stay on the \"My Timetable\" page before capturing.",

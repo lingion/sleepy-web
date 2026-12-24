@@ -3,7 +3,7 @@ import { beforeAll, afterEach, it, expect, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { JwCapturePage } from './JwCapturePage'
 import { JwImportView } from './JwImportView'
-import { initI18n } from '../../i18n'
+import { initI18n, prepareI18n } from '../../i18n'
 import { SCHOOLS } from './schools'
 import { JW_WEB_UNSUPPORTED } from '../../domain/jw/webPolicy'
 import { db } from '../../data/db'
@@ -36,4 +36,18 @@ it('旧捕获组件直接挂载也没有登录、抓取或写库入口',()=>{
   expect(screen.getByRole('alert').textContent).toBe('网页暂不支持教务导入，请使用安卓版导入')
   expect(screen.queryByRole('button')).toBeNull();expect(screen.queryByRole('link')).toBeNull()
   expect(fetcher).not.toHaveBeenCalled();expect(onHtml).not.toHaveBeenCalled();expect(open).not.toHaveBeenCalled()
+})
+
+it('不支持说明、对话框名称和按钮跟随界面语言', async () => {
+  await prepareI18n('en')
+  try {
+    render(<JwImportView onBack={()=>{}}/>)
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'https://jw.example.edu.cn/login'}})
+    fireEvent.click(document.querySelector('[role="option"]')!)
+    const dialog = screen.getByRole('alertdialog', { name: 'Academic Import' })
+    expect(dialog.textContent).toContain('Academic import is not supported on the web')
+    expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy()
+  } finally {
+    await prepareI18n('zh-CN')
+  }
 })

@@ -6,6 +6,7 @@ import { CityRecommendations } from './schoolLocation'
 import { detectProtocolFromUrl, looksLikeUrl, matchSchoolByDomain, normalizeUrl } from './protocol'
 import { SCHOOLS, groupByLetter, isSelectable, type SchoolInfo } from './schools'
 import { CustomUrlEntryRow, SchoolDivider, SchoolRow, UrlDirectRow } from './SchoolRows'
+import { tr } from '../../i18n/tr'
 import './SchoolSelectPage.css'
 
 export interface UrlPick {
@@ -177,5 +178,5 @@ function MeasuredRow({ rowKey, top, onMeasure, children }: { rowKey: string; top
 
 export function urlPickToSchool(pick: UrlPick): SchoolInfo {
   if (pick.matched) return { ...pick.matched, url: pick.url, type: pick.protocol ?? pick.matched.type }
-  return { sortKey: '', name: '自定义教务', url: pick.url, type: pick.protocol, aliases: [], sortKeyFull: '', status: 'supported' }
+  return { sortKey: '', name: tr('jw_custom_school', '自定义教务'), url: pick.url, type: pick.protocol, aliases: [], sortKeyFull: '', status: 'supported' }
 }
