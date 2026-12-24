@@ -96,6 +96,6 @@ export function WidgetSettingsPage({ onBack, onOpenScheduleDisplay = () => {}, o
       <ToggleRow label={t('settings_widget_colorless')} subtitle={t('settings_widget_colorless_sub')} checked={prefs.widgetColorless} onChange={v => void update({ widgetColorless: v })} />
       <ToggleRow label={t('settings_widget_separator')} subtitle={t('settings_widget_separator_sub')} checked={prefs.widgetSeparator} onChange={v => void update({ widgetSeparator: v })} />
     </SettingsCard>
-    <EntryRow title={t('settings_widget_shared_display')} onClick={onOpenScheduleDisplay} />
+    <EntryRow title={t('settings_widget_shared_display')} subtitle={t('settings_widget_shared_display_sub')} onClick={onOpenScheduleDisplay} />
   </SettingsScaffold>
 }
