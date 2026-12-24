@@ -261,9 +261,9 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     expect(tables[0].reminderEnabled).toBe(0)
   })
 
-  it('MERGE 追加: 新表携带备份中的开关值', async () => {
+  it('MERGE 追加: 本机已有表时新表不带默认标记与提醒选择', async () => {
     const localId = await seed()
-    await db.timetables.update(localId, { reminderEnabled: 0 })
+    await db.timetables.update(localId, { reminderEnabled: 1, reminderOverride: true })
     const { bytes } = await exportBackup(['database'])
 
     await insertTable({
@@ -274,6 +274,22 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     const tables = await db.timetables.toArray()
     const imported = tables.find((t) => t.name === '主表' && t.id !== localId)!
     expect(imported.reminderEnabled).toBe(0)
+    expect(imported.isDefault).toBe(0)
+    expect(imported.reminderOverride).toBeNull()
+  })
+
+  it('MERGE 到空库: 保留备份中的默认标记与提醒选择', async () => {
+    const localId = await seed()
+    await db.timetables.update(localId, { reminderEnabled: 1, reminderOverride: true })
+    const { bytes } = await exportBackup(['database'])
+    await db.delete()
+    await db.open()
+
+    await importBackup(bytes, 'MERGE')
+    const [imported] = await db.timetables.toArray()
+    expect(imported.isDefault).toBe(1)
+    expect(imported.reminderEnabled).toBe(1)
+    expect(imported.reminderOverride).toBe(true)
   })
 
   it('导入数据库后清空撤销栈', async () => {

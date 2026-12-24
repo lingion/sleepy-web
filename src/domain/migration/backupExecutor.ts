@@ -165,6 +165,8 @@ async function applyDatabaseOverwrite(snapshot: DatabaseSnapshot): Promise<void>
  */
 async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<void> {
   await db.transaction('rw', db.periodTables, db.timetables, db.courses, db.importDrafts, async () => {
+    // 本机已有课表时, 追加进来的表不得抢占默认表和提醒选择
+    const hasLocalTables = (await db.timetables.count()) > 0
     const periodMap = new Map<number, number>()
     for (const r of snapshot.periodTables) {
       const newId = nextIdFrom(await db.periodTables.toArray())
@@ -176,6 +178,7 @@ async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<void> {
       const newId = nextIdFrom(await db.timetables.toArray())
       await db.timetables.add({
         ...rowToTable(r),
+        ...(hasLocalTables ? { isDefault: 0, reminderEnabled: 0, reminderOverride: null } as const : {}),
         id: newId,
         periodTableId: r.periodTableId != null ? periodMap.get(r.periodTableId) ?? null : null,
       })
