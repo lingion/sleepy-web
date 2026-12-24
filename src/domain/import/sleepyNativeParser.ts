@@ -7,7 +7,8 @@ import {
 } from './sleepyNativeFormat'
 
 /**
- * sleepy-v1 解析器 — Kotlin SleepyNativeParser.kt 1:1 移植 (规范 §3/§4/§5/§7)
+ * sleepy-v1 解析器 — Kotlin SleepyNativeParser.kt 1:1 移植
+ * 规范: lingion/sleepy 仓库 docs/sleepy-v1.md。
  *
  * 三态处置: 空=默认(不上报; C 行星期/节次为空另加 warning) · 形状合法但越界=钳制+上报 · 形状非法=整行丢弃+上报。
  * 上报双通道: droppedLines(行级) + warnings(表级)。

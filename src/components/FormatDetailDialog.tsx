@@ -11,9 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { IconContentCopy } from './icons'
 import {
   FORMAT_KEYS,
-  decodeExampleBlock,
-  decodePromptForClipboard,
-  decodePromptForDisplay,
+  exampleText,
   hasAiPromptSection,
   toSpecItems,
   type ImportFormat,
@@ -57,9 +55,9 @@ export function FormatDetailDialog({
   const [copyError, setCopyError] = useState<string | null>(null)
 
   const specItems = toSpecItems(t(keys.spec, { returnObjects: true }) as unknown)
-  const example = decodeExampleBlock(t(keys.example))
+  const example = exampleText(format, t(keys.example))
   const showAi = hasAiPromptSection(format)
-  const promptRaw = showAi ? t('ai_prompt_text') : ''
+  const prompt = showAi ? t('ai_prompt_text') : ''
 
   useEffect(() => {
     if (!copied) return
@@ -71,7 +69,7 @@ export function FormatDetailDialog({
     setCopied(false)
     setCopyError(null)
     try {
-      await writeClipboard(decodePromptForClipboard(promptRaw))
+      await writeClipboard(prompt)
       setCopied(true)
     } catch {
       setCopyError(t('copy_failed', '复制失败，请检查浏览器权限或手动选择文本。'))
@@ -179,7 +177,7 @@ export function FormatDetailDialog({
                 wordBreak: 'break-word',
               }}
             >
-              {decodePromptForDisplay(promptRaw)}
+              {prompt}
             </pre>
             <button data-glass-role="tinted" data-glass-tint="var(--md-primary-container)"
               type="button"
