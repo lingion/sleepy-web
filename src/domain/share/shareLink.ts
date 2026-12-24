@@ -1,6 +1,7 @@
 import { deflateSync, inflateSync } from 'fflate'
 import type { Course, Table } from '../../data/types'
 import { parseSchedule, type ParseResult } from '../import/scheduleParser'
+import { toCourseRows } from '../import/courseRows'
 import { shareTokenFromHash } from './shareHash'
 export { shareTokenFromHash } from './shareHash'
 
@@ -210,32 +211,6 @@ export async function decodeSharedSchedule(token: string): Promise<SharedSchedul
     createdAt: Date.now(),
     periodTableId: null,
   }
-  const courses: Course[] = result.courses.map((course, index) => ({
-    id: index + 1,
-    groupId: course.groupId,
-    tableId: SHARED_PREVIEW_TABLE_ID,
-    fixedDate: course.fixedDate ?? null,
-    courseName: course.courseName,
-    teacher: course.teacher,
-    room: course.room,
-    note: course.note,
-    alias: course.alias,
-    day: course.day,
-    startNode: course.startNode,
-    step: course.step,
-    startWeek: course.startWeek,
-    endWeek: course.endWeek,
-    type: course.type as Course['type'],
-    selectedWeeks: course.selectedWeeks ?? '',
-    color: course.color,
-    colorMode: 0,
-    ownTime: course.ownTime,
-    isIrregularNode: false,
-    isIrregularTime: course.ownTime,
-    startTime: course.startTime,
-    endTime: course.endTime,
-    credit: 0,
-    level: 0,
-  }))
+  const courses = toCourseRows(result.courses, SHARED_PREVIEW_TABLE_ID)
   return { token, table, courses, parseResult: result }
 }

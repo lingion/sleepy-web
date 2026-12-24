@@ -20,6 +20,15 @@ it('loads a real checksummed public timetable with its period table before repor
   expect(await db.courses.where('tableId').equals(1).first()).toMatchObject({ courseName:'Math', room:'A101' })
 })
 
+it('keeps the fixed date of a one-off course', async () => {
+  vi.stubEnv('VITE_PUBLIC_SCHEDULE_PATH', '/public.sleepy')
+  const course = { groupId:'exam', courseName:'Exam', alias:'', teacher:'', room:'', note:'', day:3, startNode:1, step:1, startWeek:1, endWeek:1, type:0, color:'#ff6750a4', ownTime:false, startTime:'', endTime:'', fixedDate:'2026-09-09' }
+  const file = exportSleepyV1File('Public schedule', '2026-09-07', 20, 1, '[{"node":1,"start":"08:00","end":"08:45"}]', [course])
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok:true, text:async () => file }))
+  await loadPublicSchedule()
+  expect(await db.courses.where('tableId').equals(1).first()).toMatchObject({ fixedDate:'2026-09-09' })
+})
+
 it('rejects an unsupported public file before replacing persisted tables', async () => {
   vi.stubEnv('VITE_PUBLIC_SCHEDULE_PATH', '/public.sleepy')
   await db.prefs.put({ key:'publicScheduleLoaded', value:'untouched' })
