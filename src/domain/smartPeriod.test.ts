@@ -1,3 +1,4 @@
+import { initI18n } from '../i18n'
 import { describe, expect, it } from 'vitest'
 import {
   breakDisplayLabel,
@@ -88,8 +89,14 @@ describe('deriveRows', () => {
 
 describe('breakDisplayLabel', () => {
   it('默认前缀+分钟', () => {
+    initI18n('zh-CN')
     expect(breakDisplayLabel({ minutes: 10, isLong: false })).toBe('小课间 10 分钟')
     expect(breakDisplayLabel({ minutes: 30, isLong: true })).toBe('大课间 30 分钟')
+  })
+  it('默认名跟随界面语言', () => {
+    initI18n('en')
+    expect(breakDisplayLabel({ minutes: 10, isLong: false })).toBe('Short break 10 minutes')
+    initI18n('zh-CN')
   })
   it('自定义名优先', () => {
     expect(breakDisplayLabel({ minutes: 10, isLong: false, label: '眼保健操' })).toBe('眼保健操')

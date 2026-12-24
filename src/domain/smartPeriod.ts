@@ -5,6 +5,7 @@
  * 推导: 第 i 节开始 = startTime + i×periodMinutes + Σbreaks_before_i
  * transition i = 第 i 节与第 i+1 节之间的课间; null = 0 分钟连续
  */
+import i18next from 'i18next'
 import type { TimeSlotRow } from './timeTable'
 
 export interface BreakOption {
@@ -110,10 +111,10 @@ export function deriveRows(cfg: SmartPeriodConfig): TimeSlotRow[] {
   return rows
 }
 
-/** BreakOption.displayLabel — 自定义名优先, 否则 "大课间/小课间 X 分钟" */
+/** BreakOption.displayLabel — 自定义名优先, 否则按界面语言拼 "大课间/小课间 X 分钟" */
 export function breakDisplayLabel(br: BreakOption): string {
   if (br.label != null && br.label.trim() !== '') return br.label
-  return `${br.isLong ? '大课间' : '小课间'} ${br.minutes} 分钟`
+  return `${i18next.t(br.isLong ? 'long_break' : 'short_break')} ${br.minutes} ${i18next.t('unit_minutes')}`
 }
 
 /** 从现有节次行推断初始配置 — EditTableScreen.kt smartConfig remember 分支 1:1 */

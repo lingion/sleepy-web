@@ -30,6 +30,7 @@ export const holidayExtra: Record<string, string> = {
 }
 
 export const timeslotExtra: Record<string, string> = {
+  "timeslot_duration_groups_title": "每節時長分組",
   "timeslot_editor_title": "節次時間"
 }
 

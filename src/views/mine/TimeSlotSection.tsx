@@ -400,15 +400,15 @@ function DurationGroupSection({
   )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>每节时长分组</div>
+      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>{t('timeslot_duration_groups_title')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <AddBreakChip label="+ 短课时" color="var(--md-on-tertiary-container)" bg="var(--md-tertiary-container)" onAdd={() => addDuration(false)} />
-        <AddBreakChip label="+ 长课时" color="var(--md-on-primary-container)" bg="var(--md-primary-container)" onAdd={() => addDuration(true)} />
+        <AddBreakChip label={t('short_duration')} color="var(--md-on-tertiary-container)" bg="var(--md-tertiary-container)" onAdd={() => addDuration(false)} />
+        <AddBreakChip label={t('long_duration')} color="var(--md-on-primary-container)" bg="var(--md-primary-container)" onAdd={() => addDuration(true)} />
       </div>
       {durations.map((duration, groupIdx) => (
         <div key={groupIdx} style={{ background: 'var(--md-surface-container)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ flex: 1 }} className="m3-label-large">{duration.isLong ? '长课时' : '短课时'} {duration.minutes} 分钟</span>
+            <span style={{ flex: 1 }} className="m3-label-large">{t(duration.isLong ? 'long_duration' : 'short_duration')} {duration.minutes} {t('unit_minutes')}</span>
             <NumberField label="" unit={t('unit_minutes')} value={duration.minutes} onChange={(minutes) => onChange(durations.map((d, i) => i === groupIdx ? { ...d, minutes } : d), assignments)} style={{ width: 110 }} />
             <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t('delete')} onClick={() => onChange(durations.filter((_, i) => i !== groupIdx), assignments.map((value) => value === groupIdx ? null : value != null && value > groupIdx ? value - 1 : value))} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, width: 48, height: 48, borderRadius: 24, flexShrink: 0, color: 'var(--md-on-surface-variant)' }}><IconClose size={18} /></button>
           </div>
