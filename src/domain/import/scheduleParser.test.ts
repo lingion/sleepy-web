@@ -795,7 +795,7 @@ describe('IcsWakeUpImportTest: WakeUp ICS', () => {
     expect(r.nodesPerDay).toBe(10)
   })
 
-  it('裸 DTSTART 稀疏文件不收割不炸', () => {
+  it('只有裸 DTSTART 的文件明确报错, 不返回空课表', () => {
     const sparse = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -806,7 +806,7 @@ describe('IcsWakeUpImportTest: WakeUp ICS', () => {
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\n')
-    expect(ok(sparse, 999).timeJson).toBe('')
+    expect(() => ok(sparse, 999)).toThrow('没有可导入的课程事件')
   })
 })
 
