@@ -666,7 +666,8 @@ function textColorOnHex(bg: string, isDark: boolean, onSurface: string): string 
   return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-export function localizedDay(day: number, lang: string): string {
+// i18n 未初始化时 useTranslation 给出的 language 是 undefined, 按默认语言兜底
+export function localizedDay(day: number, lang: string = 'zh-CN'): string {
   const zh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
   const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const ja = ['月', '火', '水', '木', '金', '土', '日']

@@ -1,10 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { CardsGridView } from './CardsGridView'
+import { CardsGridView, localizedDay } from './CardsGridView'
 import { usePrefsStore } from '../../state/prefsStore'
 import { DEFAULT_TIME_JSON } from '../../domain/timeTable'
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
+
+it('falls back to the default language when i18n is not initialized', () => {
+  expect(localizedDay(1, undefined)).toBe('周一')
+})
 
 it('moves the today highlight when the day key changes', () => {
   vi.useFakeTimers()
