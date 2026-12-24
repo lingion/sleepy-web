@@ -256,6 +256,7 @@
   "settings_pill_week_scale": "Zoom de la vista semanal",
   "settings_pill_corner": "Esquinas de tarjetas",
   "settings_week_two_column": "Vista semanal en dos columnas",
+  "settings_week_two_column_mode": "Reparto en columnas",
   "settings_week_two_column_days": "Reparto fijo de días",
   "settings_week_two_column_balance": "Equilibrar por cursos",
   "settings_week_hide_empty": "Ocultar días vacíos en la vista semanal",

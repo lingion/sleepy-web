@@ -296,6 +296,7 @@
   "settings_pill_week_scale": "Week view zoom",
   "settings_pill_corner": "Card corners",
   "settings_week_two_column": "Two-column week view",
+  "settings_week_two_column_mode": "Column split",
   "settings_week_two_column_days": "Split days evenly",
   "settings_week_two_column_balance": "Balance by course count",
   "settings_week_hide_empty": "Hide empty days in week view",

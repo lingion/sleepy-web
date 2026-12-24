@@ -256,6 +256,7 @@
   "settings_pill_week_scale": "週檢視縮放",
   "settings_pill_corner": "卡片圓角",
   "settings_week_two_column": "週視圖兩欄顯示",
+  "settings_week_two_column_mode": "分欄方式",
   "settings_week_two_column_days": "按天對半分",
   "settings_week_two_column_balance": "按課程數平衡",
   "settings_week_hide_empty": "週視圖隱藏無課日",

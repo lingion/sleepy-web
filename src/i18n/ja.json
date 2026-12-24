@@ -256,6 +256,7 @@
   "settings_pill_week_scale": "週表示の拡大率",
   "settings_pill_corner": "カードの角丸",
   "settings_week_two_column": "週ビュー2列表示",
+  "settings_week_two_column_mode": "2列の分け方",
   "settings_week_two_column_days": "日数で半分ずつ",
   "settings_week_two_column_balance": "コマ数でバランス",
   "settings_week_hide_empty": "週ビューで空き日を隠す",

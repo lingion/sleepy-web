@@ -37,7 +37,7 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
     </>}
     {section === 'week' && <>
       {toggle('weekTwoColumn', 'settings_week_two_column')}
-      {prefs.weekTwoColumn && card('weekTwoColumnMode', 'settings_week_two_column', ['settings_week_two_column_days', 'settings_week_two_column_balance'], ['days', 'balance'])}
+      {prefs.weekTwoColumn && card('weekTwoColumnMode', 'settings_week_two_column_mode', ['settings_week_two_column_days', 'settings_week_two_column_balance'], ['days', 'balance'])}
       {toggle('weekHideEmptyDays', 'settings_week_hide_empty')}
       {toggle('weekUseAlias', 'settings_week_alias')}
     </>}
