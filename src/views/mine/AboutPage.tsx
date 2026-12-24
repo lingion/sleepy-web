@@ -325,16 +325,26 @@ function CardRow({
   trailing?: ReactNode
   onClick?: () => void
 }) {
+  const body = (
+    <>
+      {icon && <span style={{ color: 'var(--md-primary)', display: 'inline-flex', marginRight: 12, flexShrink: 0 }}>{icon}</span>}
+      <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+        <span className="m3-body-large" style={{ display: 'block', fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</span>
+        <span className={detailClass} style={{ display: 'block', color: 'var(--md-on-surface-variant)' }}>{detail}</span>
+      </span>
+    </>
+  )
   return (
     <div
       onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', cursor: onClick ? 'pointer' : undefined }}
     >
-      {icon && <span style={{ color: 'var(--md-primary)', display: 'inline-flex', marginRight: 12, flexShrink: 0 }}>{icon}</span>}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-body-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className={detailClass} style={{ color: 'var(--md-on-surface-variant)' }}>{detail}</div>
-      </div>
+      {onClick ? (
+        // 键盘触发的 click 冒泡到外层行处理; 尾部按钮是兄弟节点, 不嵌套交互控件
+        <button data-glass-plain type="button" style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0, border: 'none', padding: 0, background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+          {body}
+        </button>
+      ) : body}
       {trailing}
     </div>
   )

@@ -47,6 +47,7 @@
   "schedule_undo_none": "Nothing to undo",
   "all_tables_new": "New Schedule",
   "all_tables_duplicate": "Duplicate",
+  "all_tables_set_current_done": "%1$s is now the current timetable",
   "table_created_at": "Imported %1$s",
   "edit_table_title": "Edit Schedule",
   "edit_table_basic_info": "Basic Info",

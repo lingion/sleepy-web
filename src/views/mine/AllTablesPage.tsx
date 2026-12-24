@@ -16,6 +16,7 @@ import { EditTableView } from '../EditTableView'
 import { duplicateTable, setDefault } from '../../data/repository'
 import { IconCheckCircle, IconContentCopy, IconSettings, IconAdd } from '../../components/icons'
 import { AlertDialog } from '../../components/AlertDialog'
+import { Toast } from '../../components/Toast'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import type { Table } from '../../data/types'
 import { SettingsScaffold } from './shared'
@@ -32,6 +33,13 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
   const push = useBackStack((s) => s.push)
   const back = useBackStack((s) => s.pop)
   const pendingId = usePendingTable((s) => s.pendingId)
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    if (toast === '') return
+    const id = window.setTimeout(() => setToast(''), TOAST_MS)
+    return () => window.clearTimeout(id)
+  }, [toast])
 
   // EditTable 走返回栈 (MainActivity:317 pushOverlay(EditTable)) — 此前 editingId 是纯局部态,
   // 浏览器返回只弹历史不收回页面, 且底栏在编辑页仍露出来 (违反 overlay 不变量)。
@@ -68,29 +76,31 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
           <div
             key={tb.id}
             onClick={() => {
-              if (!isCurrent) void setDefault(tb.id)
+              if (!isCurrent) void setDefault(tb.id).then(() => setToast(t('all_tables_set_current_done', { v1: tb.name })))
             }}
             style={{
               display: 'flex', alignItems: 'center', gap: 12, padding: 14, cursor: 'pointer', borderRadius: 16,
               background: isCurrent ? 'var(--md-primary-container)' : 'var(--md-surface-container)',
             }}
           >
-            {isCurrent ? (
-              <span style={{ color: 'var(--md-primary)', flexShrink: 0 }}><IconCheckCircle size={24} /></span>
-            ) : (
-              <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--md-outline-variant)', flexShrink: 0 }} />
-            )}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="m3-title-small" style={{ fontWeight: 600, color: isCurrent ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)' }}>{tb.name}</div>
-              <div className="m3-body-small" style={{ color: isCurrent ? 'color-mix(in srgb, var(--md-on-primary-container) 70%, transparent)' : 'var(--md-on-surface-variant)' }}>
-                {isCurrent ? formatWeekLine(tb) : startDateLine(tb)}
-              </div>
-              {tb.createdAt > 0 && (
-                <div className="m3-body-small" style={{ color: isCurrent ? 'color-mix(in srgb, var(--md-on-primary-container) 70%, transparent)' : 'var(--md-on-surface-variant)' }}>
-                  {formatCreatedAt(tb.createdAt)}
-                </div>
+            <button data-glass-plain type="button" aria-current={isCurrent ? 'true' : undefined} style={rowMainStyle}>
+              {isCurrent ? (
+                <span style={{ color: 'var(--md-primary)', flexShrink: 0 }}><IconCheckCircle size={24} /></span>
+              ) : (
+                <span style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--md-outline-variant)', flexShrink: 0 }} />
               )}
-            </div>
+              <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+                <span className="m3-title-small" style={{ display: 'block', fontWeight: 600, color: isCurrent ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)' }}>{tb.name}</span>
+                <span className="m3-body-small" style={{ display: 'block', color: isCurrent ? 'color-mix(in srgb, var(--md-on-primary-container) 70%, transparent)' : 'var(--md-on-surface-variant)' }}>
+                  {isCurrent ? formatWeekLine(tb) : startDateLine(tb)}
+                </span>
+                {tb.createdAt > 0 && (
+                  <span className="m3-body-small" style={{ display: 'block', color: isCurrent ? 'color-mix(in srgb, var(--md-on-primary-container) 70%, transparent)' : 'var(--md-on-surface-variant)' }}>
+                    {formatCreatedAt(tb.createdAt)}
+                  </span>
+                )}
+              </span>
+            </button>
             <button data-glass-role="regular" data-glass-icon="true"
               onClick={(e) => { e.stopPropagation(); setCopying(tb); setCopyError(''); let suffix = 2; while (tables.some(t => t.name === `${tb.name}${suffix}`)) suffix++; setCopyName(`${tb.name}${suffix}`) }}
               aria-label={t('all_tables_duplicate')}
@@ -122,8 +132,17 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
         <IconAdd size={20} />
         <span className="m3-label-large">{t('all_tables_new')}</span>
       </button>
+      {toast !== '' && <Toast>{toast}</Toast>}
     </SettingsScaffold>
   )
+}
+
+const TOAST_MS = 2000
+
+/** 行主体按钮: 只提供焦点与读屏语义, 点击冒泡给整行处理 */
+const rowMainStyle: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, border: 'none', padding: 0,
+  background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer',
 }
 
 const iconBtnStyle: React.CSSProperties = {

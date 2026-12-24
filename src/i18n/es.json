@@ -42,6 +42,7 @@
   "schedule_undo_none": "Nada que deshacer",
   "all_tables_new": "Nuevo horario",
   "all_tables_duplicate": "Duplicar",
+  "all_tables_set_current_done": "%1$s es ahora el horario actual",
   "table_created_at": "Importado %1$s",
   "edit_table_title": "Editar horario",
   "edit_table_basic_info": "Información básica",

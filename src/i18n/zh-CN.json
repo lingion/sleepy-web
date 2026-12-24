@@ -42,6 +42,7 @@
   "schedule_undo_none": "没有可撤回的操作",
   "all_tables_new": "新建课表",
   "all_tables_duplicate": "创建副本",
+  "all_tables_set_current_done": "已将「%1$s」设为当前课表",
   "table_created_at": "导入于 %1$s",
   "edit_table_title": "编辑课表",
   "edit_table_basic_info": "基础信息",

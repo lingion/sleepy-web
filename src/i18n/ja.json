@@ -42,6 +42,7 @@
   "schedule_undo_none": "元に戻せる操作はありません",
   "all_tables_new": "新規作成",
   "all_tables_duplicate": "複製を作成",
+  "all_tables_set_current_done": "「%1$s」を現在の時間割にしました",
   "table_created_at": "インポート日時 %1$s",
   "edit_table_title": "時間割を編集",
   "edit_table_basic_info": "基本情報",
