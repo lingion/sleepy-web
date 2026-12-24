@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { CardsGridView } from './CardsGridView'
+import { usePrefsStore } from '../../state/prefsStore'
 import { DEFAULT_TIME_JSON } from '../../domain/timeTable'
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -21,4 +22,14 @@ it('moves the today highlight when the day key changes', () => {
   rerender(view(new Date().toDateString()))
   expect(head(1)).not.toContain('primary-container')
   expect(head(2)).toContain('primary-container')
+})
+
+it('cancels the browser zoom for ctrl wheel over the grid', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  usePrefsStore.setState({ prefs: { ...usePrefsStore.getState().prefs, gridPinchZoom: true }, update: async () => {} })
+  const { container } = render(<CardsGridView courses={[]} timeJson={DEFAULT_TIME_JSON} startDate="" currentWeek={1} containerWidth={800} />)
+  const wheel = new WheelEvent('wheel', { ctrlKey: true, deltaY: 40, bubbles: true, cancelable: true })
+  container.firstElementChild!.dispatchEvent(wheel)
+  expect(wheel.defaultPrevented).toBe(true)
 })

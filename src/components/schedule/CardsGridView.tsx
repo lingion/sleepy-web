@@ -4,7 +4,7 @@ import './mealBreak.css'
  * 双层架构: 时间栏 (renderSlots 逐行) + 课程卡绝对定位 (非簇单卡 + 冲突簇整簇)。
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent, type WheelEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import type { Course } from '../../data/types'
@@ -168,11 +168,19 @@ export function CardsGridView(props: CardsGridViewProps) {
     if (event.touches.length < 2) pinch.current = null
     if (event.touches.length === 0) pinchAnchor.current = null
   }
-  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (!prefs.gridPinchZoom || !event.ctrlKey) return
-    event.preventDefault()
-    void updatePrefs({ gridRowScale: prefs.gridRowScale - event.deltaY / 800 })
-  }
+  // React 的 onWheel 是 passive 监听, preventDefault 无效; 原生绑定才能拦住浏览器整页缩放。
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const onWheel = (event: WheelEvent) => {
+      const { prefs: latest, update } = usePrefsStore.getState()
+      if (!latest.gridPinchZoom || !event.ctrlKey) return
+      event.preventDefault()
+      void update({ gridRowScale: latest.gridRowScale - event.deltaY / 800 })
+    }
+    root.addEventListener('wheel', onWheel, { passive: false })
+    return () => root.removeEventListener('wheel', onWheel)
+  }, [])
 
   const maxNode = geo.slots.length
 
@@ -205,7 +213,6 @@ export function CardsGridView(props: CardsGridViewProps) {
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      onWheel={onWheel}
       style={{
         touchAction: prefs.gridPinchZoom ? 'pan-x pan-y' : undefined,
         background: 'var(--md-surface-container-high)',
