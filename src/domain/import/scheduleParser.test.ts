@@ -919,3 +919,14 @@ describe('NeuRoundTripIcsTest: NEU 往返闭环(issue #28)', () => {
     expect(parseTimeSlotRows(second.timeJson).some((r) => r.edgeClass === null)).toBe(true)
   })
 })
+
+describe('没有课程事件的 ICS', () => {
+  it('返回解析错误, 不生成空课表', () => {
+    for (const ics of [
+      'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR',
+      'BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:待办\nEND:VTODO\nEND:VCALENDAR',
+    ]) {
+      expect(parseOrNull(ics)).toBeInstanceOf(Error)
+    }
+  })
+})

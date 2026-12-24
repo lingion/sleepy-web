@@ -466,20 +466,7 @@ function parseIcs(text: string, defaultTableId: number, defaultColor: string): P
     events.push({ fixedDate:validFixedDate(extractIcsField(block, 'X-SLEEPY-FIXED-DATE')), ownTime, startTime:ownTime ? clock('DTSTART') : '', endTime:ownTime ? clock('DTEND') : '', note:unescapeIcs(extractIcsField(block, 'X-SLEEPY-NOTE') ?? ''), name: summary, day, startNode, step, teacher, room, firstDate: dtstart, lastDate: lastOccurrence, interval })
   }
 
-  if (events.length === 0) {
-    return {
-      tableName: '导入的 ICS 课表',
-      startDate: todayISO(),
-      courses: [],
-      timeJson: '',
-      nodesPerDay: 0,
-      droppedLines: [],
-      warnings: [],
-      maxWeek: 0,
-      groupIdsAuthoritative: false,
-      periodTable: null,
-    }
-  }
+  if (events.length === 0) throw new Error('ICS 里没有可导入的课程事件')
 
   // 锚点 = 最早 DTSTART 所在周的周一
   const declaredStart = validFixedDate(extractIcsField(text.split('BEGIN:VEVENT')[0], 'X-SLEEPY-START-DATE'))
