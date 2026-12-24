@@ -103,7 +103,8 @@ export function parseSleepyV1(
     if (!tSeen && line.toUpperCase().startsWith('T') && !line.toUpperCase().startsWith('ND')) {
       tSeen = true
       const cols = splitRespectingEscape(line.substring(1))
-      tableName = unescape((cols[0] ?? '').trim())
+      const originalName = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1))[0]
+      tableName = unescape((originalName ?? cols[0] ?? '').trim())
       startDateStr = (cols[1] ?? '').trim()
       maxWeekRaw = toIntOrNull((cols[2] ?? '').trim())
       nodesPerDayRaw = toIntOrNull((cols[3] ?? '').trim())
@@ -199,7 +200,7 @@ export function parseSleepyV1(
       } else if (line.length >= 3 && (line[1] === 'n' || line[1] === 'N') && line[2] !== '|' && line[2] !== '\\') {
         parsePeriodNodeLine(line.substring(2), periodNodeTimes, dropped)
       } else if (line.includes('|')) {
-        parsePeriodHeader(line, periodHeaders, dropped, warnings)
+        parsePeriodHeader(line, periodHeaders, dropped, warnings, (originalLines[i] ?? line).trim())
       } else {
         // 裸 P / Pd 变体残缺 — 上报不硬拒
         dropped.push(shorten(line))
@@ -207,7 +208,7 @@ export function parseSleepyV1(
     } else if (prefix === 'C') {
       seenCourseLines = true
       seenExactLines.add(line)
-      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens)
+      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens, (originalLines[i] ?? line).trim())
     } else {
       // 未知行类型(v2 信号)或无前缀垃圾 → dropped(诚实上报)
       dropped.push(shorten(line))
@@ -444,6 +445,7 @@ function parsePeriodHeader(
   into: PeriodHeaderInfo[],
   dropped: string[],
   warnings: string[],
+  originalLine: string,
 ): void {
   // into 最多收一条 — 二次 P 头 = 形状异常, 丢弃上报
   if (into.length > 0) {
@@ -451,7 +453,7 @@ function parsePeriodHeader(
     return
   }
   const cols = splitRespectingEscape(line.substring(1))
-  const name = unescape((cols[0] ?? '').trim())
+  const name = unescape((splitRespectingEscape(originalLine.substring(1))[0] ?? cols[0] ?? '').trim())
   const id = toIntOrNull((cols[1] ?? '').trim())
   const npd = toIntOrNull((cols[2] ?? '').trim())
   if (name === '' || id === null || id < 1) {
@@ -493,18 +495,24 @@ function parseCourseLine(
   courses: ParsedCourseV1[],
   dropped: string[],
   tokens: string[],
+  originalLine: string,
 ): void {
   void tableName
   let cols = splitRespectingEscape(line.substring(1))
+  let originalCols = splitRespectingEscape(originalLine.substring(1))
   // 全角｜次级分隔符: 仅当半角切分 < 10 列且全角重切恰好落在 {10,11} 时(§7.6)
   if (cols.length < 10 && !cols.some((c) => c.includes('|'))) {
     const alt = splitRespectingEscape(line.substring(1).replace(/｜/g, '|'))
     // 精确重切仅在 alt.size ∈ {10, 11} 时采纳
-    if (alt.length === 10 || alt.length === 11) cols = alt
+    if (alt.length === 10 || alt.length === 11) {
+      cols = alt
+      originalCols = splitRespectingEscape(originalLine.substring(1).replace(/｜/g, '|'))
+    }
   }
 
   const col = (i: number): string => (cols[i] ?? '').trim()
-  const text = (i: number): string => unescape(col(i))
+  // 自由文本取全角归一化之前的原文, 数字与时间仍看归一化后的列
+  const text = (i: number): string => unescape((originalCols[i] ?? cols[i] ?? '').trim())
 
   const name = text(0)
   if (name === '') {
@@ -629,7 +637,7 @@ function parseCourseLine(
   }
 
   // group(10)
-  const token = text(9)
+  const token = unescape(col(9))
 
   // issue#26: 可选第 11 列 = 课程别名。缺列/空值 → ""(向后兼容 v1); 形状宽容。
   const alias = cols.length >= 11 ? text(10) : ''
@@ -639,7 +647,7 @@ function parseCourseLine(
     tableId: defaultTableId,
     courseName: name,
     alias,
-    fixedDate: validFixedDate(text(11)),
+    fixedDate: validFixedDate(unescape(col(11))),
     teacher,
     room,
     note,

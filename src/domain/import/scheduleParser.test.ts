@@ -985,3 +985,37 @@ describe('CSV 坏行', () => {
     expect(r.droppedLines).toHaveLength(4)
   })
 })
+
+describe('全角字符只归一结构和数字, 文本字段保留原文', () => {
+  const name = '高数Ａ'
+  const room = 'Ａ座１０１'
+  const note = '甲——乙～丙'
+  const expected = { courseName: name, room, startNode: 1, step: 2 }
+
+  it('纯文本', () => {
+    expect(ok(`${name} 张三 ${room} 周一 １－２ 1-16`).courses[0]).toMatchObject(expected)
+  })
+
+  it('CSV', () => {
+    const r = ok(`课程,星期,节次,周次,教室,备注\n${name},1,１－２,1-16,${room},${note}`)
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+
+  it('HTML', () => {
+    const tr = (cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`
+    const r = ok(`<table>${tr(['课程', '星期', '节次', '周次', '教室'])}${tr([name, '1', '１－２', '1-16', room])}</table>`)
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
+  it('JSON', () => {
+    const r = ok(`{"name":"表Ａ","courses":[{"name":"${name}","position":"${room}","note":"${note}","day":1,"startNode":1,"step":2}]}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+
+  it('sleepy-v1', () => {
+    const r = ok(`#sleepy-v1\nT表Ａ\nC${name}|1|１－２|1-16||${room}||${note}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+})
