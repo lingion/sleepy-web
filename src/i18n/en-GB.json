@@ -437,7 +437,7 @@
   "about_title": "About",
   "about_update": "Check for Updates",
   "about_update_checking": "Checking for updates…",
-  "about_update_detail": "If GitHub is unavailable, the app will fall back to the mirror automatically",
+  "about_update_detail": "Checks the latest version on GitHub; downloading opens the Releases page",
   "about_version": "Version",
   "about_version_detail": "Version %1$s (Build %2$d)",
   "action_cancel": "Cancel",

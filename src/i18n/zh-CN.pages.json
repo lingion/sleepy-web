@@ -435,7 +435,7 @@
   "about_version": "版本信息",
   "about_version_detail": "版本 %1$s（构建 %2$d）",
   "about_update": "获取更新",
-  "about_update_detail": "GitHub 主站不可用时，自动回退镜像下载",
+  "about_update_detail": "查询 GitHub 上的最新版本，下载时打开 Releases 页面",
   "about_update_checking": "正在检查更新…",
   "about_update_latest": "当前已是最新版本 v%1$s",
   "update_found_title": "发现新版本 v%1$s",

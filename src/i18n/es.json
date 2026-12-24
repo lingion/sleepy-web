@@ -431,7 +431,7 @@
   "about_title": "Acerca de",
   "about_update": "Buscar actualizaciones",
   "about_update_checking": "Comprobando actualizaciones…",
-  "about_update_detail": "Si GitHub no está disponible, la app recurrirá automáticamente al espejo",
+  "about_update_detail": "Consulta la última versión en GitHub; la descarga abre la página de Releases",
   "about_version": "Versión",
   "about_version_detail": "Versión %1$s (Compilación %2$d)",
   "action_cancel": "Cancelar",
