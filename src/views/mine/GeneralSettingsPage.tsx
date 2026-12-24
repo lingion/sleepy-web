@@ -135,7 +135,7 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
       <div style={{ borderRadius: 16, overflow: 'hidden', background: 'var(--md-surface-container)' }}>
         <EntryRow
           grouped
-          title={t('settings_migration_export')}
+          title={t('settings_backup_create')}
           subtitle={t('settings_migration_export_sub')}
           disabled={busy}
           onClick={() => { void onMigrationExport() }}
@@ -143,7 +143,7 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
         <HDiv />
         <EntryRow
           grouped
-          title={t('settings_migration_import')}
+          title={t('settings_backup_restore')}
           subtitle={t('settings_migration_import_sub')}
           disabled={busy}
           onClick={() => { if (!busy) importInputRef.current?.click() }}
