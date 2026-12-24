@@ -109,9 +109,8 @@ function BlockButton({
       style={{
         height: 48, borderRadius: 16, border: 'none',
         cursor: enabled ? 'pointer' : 'not-allowed',
-        background: enabled ? container : 'var(--md-on-surface)',
-        color: enabled ? content : 'var(--md-on-surface)',
-        opacity: enabled ? 1 : 0.12,
+        background: enabled ? container : 'color-mix(in srgb, var(--md-on-surface) 12%, transparent)',
+        color: enabled ? content : 'color-mix(in srgb, var(--md-on-surface) 38%, transparent)',
         fontWeight: 500, whiteSpace: 'nowrap',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         padding: '0 16px', ...style,
