@@ -26,7 +26,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 function cardOf(title: string): HTMLElement {
-  return screen.getByText(title).closest('div[style*="border-radius: 20px"]') as HTMLElement
+  return screen.getByText(title).closest('div[style*="border-radius: 16px"]') as HTMLElement
 }
 
 describe('LicensePage', () => {
