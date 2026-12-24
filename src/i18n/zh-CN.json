@@ -1292,5 +1292,8 @@
   "course_same_name_rename": "改名",
   "course_same_name_edit_existing": "在同名课程基础上修改",
   "course_weeks_pick_individual": "按周次点选",
-  "course_weeks_selected_count": "已选 {{v1}} 周"
+  "course_weeks_selected_count": "已选 {{v1}} 周",
+  "meal_lunch": "午餐",
+  "meal_dinner": "晚餐",
+  "public_readonly": "只读分享"
 }

@@ -404,7 +404,7 @@ export function App() {
         ))}
       {publicSchedule && (
         <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 950, padding: '6px 10px', borderRadius: 999, background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)' }}>
-          <span className="m3-label-small">只读分享</span>
+          <span className="m3-label-small">{t('public_readonly', { defaultValue: '只读分享' })}</span>
         </div>
       )}
       </main>

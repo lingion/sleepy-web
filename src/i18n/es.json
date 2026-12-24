@@ -1292,5 +1292,8 @@
   "course_same_name_rename": "Cambiar nombre",
   "course_same_name_edit_existing": "Editar la existente",
   "course_weeks_pick_individual": "Elegir semanas individuales",
-  "course_weeks_selected_count": "{{v1}} semanas seleccionadas"
+  "course_weeks_selected_count": "{{v1}} semanas seleccionadas",
+  "meal_lunch": "Almuerzo",
+  "meal_dinner": "Cena",
+  "public_readonly": "Compartido de solo lectura"
 }

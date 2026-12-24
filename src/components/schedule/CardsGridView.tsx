@@ -249,7 +249,7 @@ export function CardsGridView(props: CardsGridViewProps) {
           data-grid-rows={JSON.stringify(geo.slots.filter((slot) => !slot.isPlaceholder).map((slot) => { const i=geo.slots.indexOf(slot); return { node:slot.nodeStart,y:yOfRows(geo.plan,i,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra),height:rowHeightAt(geo.plan,i,geo.rowH)-geo.gapH } }))}
           style={{ position: 'relative', height: geo.gridH }}>
           {prefs.gridShowSeparators && <GridSeparators geo={geo} dayCount={dayCount} />}
-          {[...geo.mealBreakAfterRows].map((row) => <div key={`meal-${row}`} className="meal-break-band" style={{ position: 'absolute', top: yOfRows(geo.plan,row+1,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra)-geo.mealGapExtra, height:geo.mealGapExtra,left:0,right:0 }}><span>{Number(geo.slots[row].end.slice(0,2)) < 15 ? '午餐' : '晚餐'}</span><i /></div>)}
+          {[...geo.mealBreakAfterRows].map((row) => <div key={`meal-${row}`} className="meal-break-band" style={{ position: 'absolute', top: yOfRows(geo.plan,row+1,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra)-geo.mealGapExtra, height:geo.mealGapExtra,left:0,right:0 }}><span>{Number(geo.slots[row].end.slice(0,2)) < 15 ? t('meal_lunch', { defaultValue: '午餐' }) : t('meal_dinner', { defaultValue: '晚餐' })}</span><i /></div>)}
           {/* 时间栏 */}
           {geo.slots.map((slot, i) => (
             <div
@@ -671,6 +671,7 @@ export function localizedDay(day: number, lang: string): string {
   const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const ja = ['月', '火', '水', '木', '金', '土', '日']
   const es = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+  if (/^zh-(TW|HK|MO|Hant)/.test(lang)) return zh[day - 1].replace('周', '週')
   if (lang.startsWith('zh')) return zh[day - 1]
   if (lang.startsWith('ja')) return ja[day - 1]
   if (lang.startsWith('es')) return es[day - 1]

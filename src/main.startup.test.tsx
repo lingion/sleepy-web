@@ -51,6 +51,7 @@ function deferred() {
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('zh-CN')
   Object.assign(control, { public: false, gated: false, uiStyle: 'classic', language: Promise.resolve(), data: Promise.resolve(), route: Promise.resolve(), colors: Promise.resolve(), snapshot: Promise.resolve(), optics: Promise.resolve() })
 })
 afterEach(cleanup)

@@ -33,14 +33,6 @@ import { semesterStatus, currentWeek, type SemesterStatus } from '../domain/seme
 
 export { semesterStatus }
 
-/** zh-TW 繁体星期名 (values-zh-rTW/strings.xml day_names) — localizedDay 共享函数 zh 一律简体, 此处细分 */
-const DAY_NAMES_ZH_TW = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
-
-function dayName(day: number, lang: string): string {
-  if (lang === 'zh-TW') return DAY_NAMES_ZH_TW[day - 1]
-  return localizedDay(day, lang)
-}
-
 export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   const { t, i18n } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
@@ -303,7 +295,7 @@ function TodayHeader({
           className="m3-title-medium"
           style={{ color: 'var(--md-on-surface-variant)', paddingBottom: 4 }}
         >
-          {dayName(date.getDay() === 0 ? 7 : date.getDay(), lang)}
+          {localizedDay(date.getDay() === 0 ? 7 : date.getDay(), lang)}
         </span>
       </div>
       <div style={{ height: 8 }} />

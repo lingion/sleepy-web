@@ -1292,5 +1292,8 @@
   "course_same_name_rename": "名前を変更",
   "course_same_name_edit_existing": "既存の授業を編集",
   "course_weeks_pick_individual": "週を個別に選択",
-  "course_weeks_selected_count": "{{v1}}週を選択"
+  "course_weeks_selected_count": "{{v1}}週を選択",
+  "meal_lunch": "昼食",
+  "meal_dinner": "夕食",
+  "public_readonly": "閲覧専用の共有"
 }

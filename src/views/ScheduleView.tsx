@@ -904,6 +904,7 @@ function UndoRedoCapsule({
 }) {
   const half = 32
   const busy = useUndoStore((s) => s.busy)
+  const { t } = useTranslation()
   return (
     <div
       data-glass-role="regular" data-glass-group="true"
@@ -919,7 +920,7 @@ function UndoRedoCapsule({
       <button
         type="button"
         data-glass-plain
-        aria-label="撤回"
+        aria-label={t('schedule_undo', { defaultValue: '撤回' })}
         disabled={!showUndo || busy}
         onClick={onUndo}
         style={{
@@ -941,7 +942,7 @@ function UndoRedoCapsule({
       <button
         type="button"
         data-glass-plain
-        aria-label="取消撤回"
+        aria-label={t('schedule_redo', { defaultValue: '取消撤回' })}
         disabled={!showRedo || busy}
         onClick={onRedo}
         style={{

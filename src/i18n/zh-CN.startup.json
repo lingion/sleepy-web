@@ -88,5 +88,8 @@
   "agenda_source_count": "%1$d 张课表",
   "notif_before_class_compact": "%1$s 开始 · %2$s",
   "notif_date_title": "%1$s · %2$d 次课",
-  "notif_date_no_course": "%1$s 没有课"
+  "notif_date_no_course": "%1$s 没有课",
+  "meal_lunch": "午餐",
+  "meal_dinner": "晚餐",
+  "public_readonly": "只读分享"
 }
