@@ -126,9 +126,22 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
   const holidaySegments = merged.active.filter((s) => s.type === TYPE_PUBLIC_HOLIDAY)
   const workdaySegments = merged.active.filter((s) => s.type === TYPE_TRANSFER_WORKDAY)
   const workdayDates = [...new Set(workdaySegments.flatMap((s) => datesInRange(s.startDate, s.endDate)))].sort()
-  const yearDates = new Set(holidaySegments.flatMap((s) => datesInRange(s.startDate, s.endDate)))
+  const transferYears = useMemo(
+    () => [...new Set(transfers.map((e) => Number(e.sourceDate.slice(0, 4))))],
+    [transfers],
+  )
+  useEffect(() => {
+    transferYears.forEach((y) => void load(y))
+  }, [transferYears, load])
+  // 失效按映射自身日期所在年份判定; 该年数据未加载时不判定, 避免把其他年份的有效映射当失效清掉
   const orphanEntries = transfers
-    .filter((e) => !yearDates.has(e.sourceDate))
+    .filter((e) => {
+      const y = Number(e.sourceDate.slice(0, 4))
+      if (status[y] !== 'loaded') return false
+      return !mergeSegments(entries[y] ?? [], overrides).active.some(
+        (s) => s.type === TYPE_PUBLIC_HOLIDAY && s.startDate <= e.sourceDate && e.sourceDate <= s.endDate,
+      )
+    })
     .sort((a, b) => a.sourceDate.localeCompare(b.sourceDate))
 
   /** 设/清某放假日的"调到哪天上课"; 表 id 为空不落盘 */
@@ -391,7 +404,7 @@ function HolidayTransferCard({
   )
 }
 
-/** 失效映射卡: sourceDate 已不在今年任何放假日段里; 不自动删, 行尾"清除"手动处理 */
+/** 失效映射卡: sourceDate 已不在其所属年份的任何放假日段里; 不自动删, 行尾"清除"手动处理 */
 function HolidayOrphanCard({
   entries, dayNames, onClear,
 }: {

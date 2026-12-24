@@ -122,4 +122,23 @@ describe('HolidayPage 1:1', () => {
     await waitFor(() => expect(screen.queryByText('失效的映射')).toBeNull())
     expect(localStorage.getItem(`sleepy_holiday_transfers_${id}`)).toBe('[]')
   })
+
+  it('judges orphan mappings by the year of the mapped date, not the selected year', async () => {
+    const last = year - 1
+    localStorage.setItem(
+      `sleepy_holiday_cn_${last}`,
+      JSON.stringify({ dates: [{ date: `${last}-10-01`, name: '国庆节', type: 'public_holiday' }] }),
+    )
+    const id = await addTable('当前表', 1, 1)
+    localStorage.setItem(
+      `sleepy_holiday_transfers_${id}`,
+      JSON.stringify([
+        { sourceDate: `${last}-10-01`, targetDate: `${last}-10-11`, segmentId: 'a' },
+        { sourceDate: `${last}-03-03`, targetDate: `${last}-03-08`, segmentId: 'b' },
+      ]),
+    )
+    render(<HolidayPage onBack={() => {}} />)
+    await waitFor(() => expect(screen.getByText(/^3\/3 → /)).toBeTruthy())
+    expect(screen.queryByText(/^10\/1 → /)).toBeNull()
+  })
 })
