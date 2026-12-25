@@ -241,6 +241,7 @@ function ManualTimeSlotEditor({
             </span>
             <input
               type="time"
+              className="time-field-compact"
               value={r.start}
               aria-label={`${t('start_label')} ${t('course_node_format', { v1: r.node })}`}
               onChange={(e) => {
@@ -252,6 +253,7 @@ function ManualTimeSlotEditor({
             />
             <input
               type="time"
+              className="time-field-compact"
               value={r.end}
               aria-label={`${t('end_label')} ${t('course_node_format', { v1: r.node })}`}
               onChange={(e) => {

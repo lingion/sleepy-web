@@ -109,6 +109,7 @@ function ManualPeriodEditor({
           </span>
           <input
             type="time"
+            className="time-field-compact"
             aria-label={`${t('course_node_format', { v1: String(row.node) })} ${t('start_label')}`}
             value={row.start}
             onChange={(e) => setTime(row.node, 'start', e.target.value)}
@@ -116,6 +117,7 @@ function ManualPeriodEditor({
           />
           <input
             type="time"
+            className="time-field-compact"
             aria-label={`${t('course_node_format', { v1: String(row.node) })} ${t('end_label')}`}
             value={row.end}
             onChange={(e) => setTime(row.node, 'end', e.target.value)}
