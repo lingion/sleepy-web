@@ -4,7 +4,8 @@
  * containerColor=surfaceContainerHighest 降一级); 单个 thumb (secondaryContainer r12) 在轨道上滑动
  * (SleepyThumbSpring NoBouncy/StiffnessHigh ≈150ms 收束); 字 labelLarge, 选中 SemiBold onSecondaryContainer,
  * 其余 Medium onSurfaceVariant, thumb 越过段中点即换色 (thumbXState 取整同语义)。
- * 宽: 默认撑满 (各调用点 fillMaxWidth); fit = SettingsFlatCard 测宽 n × (最宽段 SemiBold 字宽 + 32) + 8。
+ * 宽: 撑满且各段等宽。最宽段 (SemiBold 实测 +12) × n + 8 超过实际可用宽时, 整组按原顺序改为上下排的单选行,
+ * 不缩字号、不截断 (同位 SettingsChoiceControl)。测不到宽度时按放得下处理。
  */
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
@@ -16,14 +17,17 @@ import {LensLabels} from './glass/LensLabels'
 const THUMB_TRANSITION = '150ms cubic-bezier(0.2, 0, 0, 1)'
 
 export function SegmentedSwitcher({
-  options, selected, onSelect, containerColor, height = 42, fit = false, style,
+  options, selected, onSelect, containerColor, height = 42, onPage = false, stackable = true, style,
 }: {
   options: string[]
   selected: number
   onSelect: (index: number) => void
   containerColor?: string
   height?: number
-  fit?: boolean
+  /** 直接铺在页面上 (不在卡片内): 改单选行时自带分组底色 */
+  onPage?: boolean
+  /** 顶部工具栏等固定高度处传 false, 保持横排 */
+  stackable?: boolean
   style?: CSSProperties
 }) {
   const [held, setHeld] = useState(false)
@@ -33,9 +37,47 @@ export function SegmentedSwitcher({
   const count = Math.max(1, options.length)
   const index = Math.min(Math.max(0, selected), count - 1)
   const rootRef = useRef<HTMLDivElement>(null)
-  const lens=useGlassLens(rootRef,{kind:'segment',index,count,inset:4,onSelect})
-  const segmentWidth = useMeasuredSegmentWidth(rootRef, fit ? options : null)
-  const width = fit ? (segmentWidth === null ? 'max-content' : segmentWidth * count + 8) : '100%'
+  const stacked = !useSegmentsFit(rootRef, stackable ? options : null)
+  const lens=useGlassLens(rootRef,{enabled:!stacked,kind:'segment',index,count,inset:4,onSelect})
+
+  if (stacked) {
+    return (
+      <div
+        ref={rootRef}
+        role="radiogroup"
+        data-stacked="true"
+        style={{
+          width: '100%', flexShrink: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
+          ...(onPage ? { padding: '0 16px', borderRadius: 16, background: 'var(--md-surface-container)' } : null),
+          ...style,
+          height: 'auto',
+        }}
+      >
+        {options.map((label, i) => (
+          <button
+            key={i}
+            type="button"
+            role="radio"
+            aria-checked={i === index}
+            onClick={() => { haptic(); onSelect(i) }}
+            className="m3-body-medium"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 52,
+              padding: '12px 0', textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
+              background: 'transparent', border: 'none',
+              borderTop: i > 0 ? '1px solid var(--md-outline-variant)' : 'none',
+              color: i === index ? 'var(--md-primary)' : 'var(--md-on-surface)',
+            }}
+          >
+            <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style={{ flexShrink: 0, visibility: i === index ? 'visible' : 'hidden' }}>
+              <path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+            </svg>
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <div
@@ -48,7 +90,7 @@ export function SegmentedSwitcher({
       style={{
         '--segment-backing':containerColor,
         position: 'relative', display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr',
-        width, height, flexShrink: 0, boxSizing: 'border-box', padding: 4, borderRadius: 14,
+        width: '100%', height, flexShrink: 0, boxSizing: 'border-box', padding: 4, borderRadius: 14,
         background: containerColor ?? 'var(--md-surface-container)',
         ...style,
       } as CSSProperties}
@@ -72,9 +114,9 @@ export function SegmentedSwitcher({
             onClick={() => lens.click(i)}
             className="m3-label-large segment-button"
             style={{
-              position: 'relative', minWidth: 0, padding: fit && segmentWidth === null ? '0 16px' : 0,
+              position: 'relative', minWidth: 0, padding: 0,
               border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
-              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
               fontWeight: sel ? 600 : 500,
               color: sel ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
               transition: `color ${THUMB_TRANSITION}`,
@@ -89,17 +131,21 @@ export function SegmentedSwitcher({
   )
 }
 
-/** TextMeasurer 同位: 以 SemiBold labelLarge 实测最宽段 (+32 段内边距); 选中态字重变化不改宽; 测不到 (无布局) 返回 null */
-function useMeasuredSegmentWidth(rootRef: RefObject<HTMLDivElement | null>, labels: string[] | null): number | null {
-  const [width, setWidth] = useState<number | null>(null)
+/** TextMeasurer 同位: SemiBold labelLarge 实测最宽段 (+12), 与轨道实际宽比较; 尺寸变化时重测; 测不到 (无布局) 视为放得下 */
+function useSegmentsFit(rootRef: RefObject<HTMLDivElement | null>, labels: string[] | null): boolean {
+  const [fits, setFits] = useState(true)
   const key = labels === null ? null : JSON.stringify(labels)
   useLayoutEffect(() => {
     const root = rootRef.current
-    if (key === null || root === null) return
+    if (key === null || root === null) {
+      setFits(true)
+      return
+    }
     const texts = JSON.parse(key) as string[]
     let cancelled = false
     const measure = () => {
       if (cancelled) return
+      const available = root.offsetWidth
       const probe = document.createElement('span')
       probe.className = 'm3-label-large'
       probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-weight:600;left:0;top:0'
@@ -110,13 +156,16 @@ function useMeasuredSegmentWidth(rootRef: RefObject<HTMLDivElement | null>, labe
         max = Math.max(max, probe.getBoundingClientRect().width)
       }
       probe.remove()
-      setWidth(max > 0 ? Math.ceil(max) + 32 : null)
+      setFits(!available || max <= 0 || (Math.ceil(max) + 12) * texts.length + 8 <= available)
     }
     measure()
     void document.fonts?.ready.then(measure)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    observer?.observe(root)
     return () => {
       cancelled = true
+      observer?.disconnect()
     }
   }, [rootRef, key])
-  return width
+  return fits
 }

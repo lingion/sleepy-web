@@ -66,7 +66,7 @@ export function onActivateKey(e: KeyboardEvent, action: () => void) {
  * + ExpandMore 20 onSurfaceVariant 随展开转 180°; 内容 AnimatedVisibility, 与标题行间距 4 + Spacer 4。
  * 平台差异: Android 内容区未被子项消费的点击也会收起卡片; web 静态内容同样冒泡, 交互控件自身点击不触发卡片。
  */
-export function SettingsCard({ title, expanded, onToggle, children }: { title: string; expanded: boolean; onToggle: () => void; children: ReactNode }) {
+export function SettingsCard({ title, expanded, onToggle, embedded = false, children }: { title: string; expanded: boolean; onToggle: () => void; embedded?: boolean; children: ReactNode }) {
   return (
     <div
       onClick={(event) => {
@@ -74,7 +74,7 @@ export function SettingsCard({ title, expanded, onToggle, children }: { title: s
         if (target instanceof Element && target.closest('a, button, input, select, textarea, [role="button"], [role="switch"], [role="radio"], [role="checkbox"], [data-settings-card-action]')) return
         onToggle()
       }}
-      style={{ padding: 16, borderRadius: 16, background: 'var(--md-surface-container)', color: 'var(--md-on-surface)', cursor: 'pointer' }}
+      style={{ padding: embedded ? '16px 0' : 16, borderRadius: 16, background: embedded ? 'transparent' : 'var(--md-surface-container)', color: 'var(--md-on-surface)', cursor: 'pointer' }}
     >
       <div
         role="button"
@@ -84,7 +84,7 @@ export function SettingsCard({ title, expanded, onToggle, children }: { title: s
         onKeyDown={(e) => onActivateKey(e, onToggle)}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
       >
-        <span className="m3-title-small" style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{title}</span>
+        <span className="m3-card-title" style={{ flex: 1, minWidth: 0 }}>{title}</span>
         <span
           style={{
             display: 'inline-flex', color: 'var(--md-on-surface-variant)',
@@ -103,7 +103,7 @@ export function SettingsCard({ title, expanded, onToggle, children }: { title: s
   )
 }
 
-/** DisplayModeOption — 行内边距 10×4, bodyLarge (选中 primary), 可选副标题 bodySmall, 选中尾随 Check 20 primary */
+/** DisplayModeOption — 行高至少 52, 上下 12, 选项名 bodyMedium (选中 primary), 可选说明 bodySmall (间 4), 选中尾随 Check 20 primary */
 export function DisplayModeOption({ label, subtitle, selected, onClick }: { label: string; subtitle?: string; selected: boolean; onClick: () => void }) {
   return (
     <div
@@ -112,11 +112,11 @@ export function DisplayModeOption({ label, subtitle, selected, onClick }: { labe
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => onActivateKey(e, onClick)}
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 4px', cursor: 'pointer' }}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, boxSizing: 'border-box', padding: '12px 0', cursor: 'pointer' }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-body-large" style={{ color: selected ? 'var(--md-primary)' : 'var(--md-on-surface)' }}>{label}</div>
-        {subtitle ? <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div> : null}
+        <div className="m3-body-medium" style={{ color: selected ? 'var(--md-primary)' : 'var(--md-on-surface)' }}>{label}</div>
+        {subtitle ? <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div> : null}
       </div>
       {selected && <CheckIcon />}
     </div>
@@ -125,10 +125,10 @@ export function DisplayModeOption({ label, subtitle, selected, onClick }: { labe
 
 /**
  * 子页骨架 — Scaffold(containerColor=background) + 小型 TopAppBar (高 64, 导航钮 48 起始 4dp,
- * ArrowBack 24 onBackground, 标题 titleLarge 起 56) + 内容 PaddingValues(16) / spacedBy(16)。
+ * ArrowBack 24 onBackground, 标题 titleLarge 起 56) + 内容 PaddingValues(16) / spacedBy(8) (分组间 24 由 SectionHeader 上距补足)。
  * bg: 内容区底色 (TopAppBar 下方, Android Column.background 同位); 内容区撑满剩余高度
  */
-export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions,glassNavigation = true }: { title: string; onBack: () => void; children: ReactNode; bg?: string; gap?: number;actions?:ReactNode;glassNavigation?:boolean }) {
+export function SettingsScaffold({ title, onBack, children, bg, gap = 8,actions,glassNavigation = true }: { title: string; onBack: () => void; children: ReactNode; bg?: string; gap?: number;actions?:ReactNode;glassNavigation?:boolean }) {
   const { t } = useTranslation()
   const [scrolled, setScrolled] = useState(false)
   return (
@@ -180,7 +180,7 @@ export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions
 }
 
 /**
- * 进入下一步的入口行, 全站唯一样式: titleSmall + ChevronRight 20, 可带副标题。
+ * 进入下一步的入口行, 全站唯一样式: 行标题 bodyMedium + ChevronRight 20, 可带说明。
  * grouped = 放在已有圆角容器内, 自身不画底色和圆角。
  */
 export function EntryRow({ title, subtitle, disabled = false, grouped = false, onClick }: {
@@ -197,16 +197,16 @@ export function EntryRow({ title, subtitle, disabled = false, grouped = false, o
       disabled={disabled}
       onClick={onClick}
       style={{
-        display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box', padding: '14px 16px',
+        display: 'flex', alignItems: 'center', width: '100%', minHeight: 52, boxSizing: 'border-box', padding: '12px 16px',
         border: 'none', borderRadius: grouped ? 0 : 16, textAlign: 'left', font: 'inherit', cursor: 'pointer',
         background: grouped ? 'transparent' : 'var(--md-surface-container)', color: 'var(--md-on-surface)',
         opacity: disabled ? 0.5 : 1,
       }}
     >
       <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
-        <span className="m3-title-small" style={{ display: 'block' }}>{title}</span>
+        <span className="m3-body-medium" style={{ display: 'block' }}>{title}</span>
         {subtitle !== undefined && (
-          <span className="m3-body-small" style={{ display: 'block', marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+          <span className="m3-body-small" style={{ display: 'block', marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
         )}
       </span>
       <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
@@ -216,53 +216,52 @@ export function EntryRow({ title, subtitle, disabled = false, grouped = false, o
   )
 }
 
-/** SectionHeader: titleSmall SemiBold onBackground + 上距 8; 可选副标题 bodySmall onSurfaceVariant (间 2) */
+/** SectionHeader: 分组标题 14 次要色 (经典半粗 / 玻璃中等), 左右 16 与卡内文字对齐, 上距 16 (加列间距 8 = 分组间 24); 说明 bodySmall (间 4) */
 export function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div style={{ paddingTop: 8 }}>
-      <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-background)' }}>{title}</div>
+    <div style={{ padding: '16px 16px 0' }}>
+      <div className="m3-section-title">{title}</div>
       {subtitle !== undefined && (
-        <div className="m3-body-small" style={{ marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
+        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
       )}
     </div>
   )
 }
 
 /**
- * SettingsFlatCard (options 形态) — r16 surfaceContainer, 内边距 16×14, 竖向间距 4;
- * 标题行 gap 12: 标题 weight 1 + 测宽 SegmentedSwitcher (高 36, surfaceContainerHighest)。
+ * SettingsFlatCard (options 形态) — r16 surfaceContainer, 内边距 16×12;
+ * 顺序固定为标题、说明 (间 4)、切换栏 (间 12, 独占一行撑满, 放不下时改单选行)。
+ * embedded = 已在带内边距的卡片内, 自身不再画底色和左右内边距。
  */
 export function FlatCard({
-  title, subtitle, options, selectedKey, onSelect,
+  title, subtitle, options, selectedKey, onSelect, embedded = false,
 }: {
   title: string
   subtitle?: string
   options: string[]
   selectedKey: number
   onSelect: (i: number) => void
+  embedded?: boolean
 }) {
   return (
     <div
       style={{
-        display: 'flex', flexDirection: 'column', gap: 4, padding: '14px 16px', borderRadius: 16,
-        background: 'var(--md-surface-container)', color: 'var(--md-on-surface)',
+        display: 'flex', flexDirection: 'column', gap: 12, padding: embedded ? '12px 0' : '12px 16px', borderRadius: 16,
+        background: embedded ? 'transparent' : 'var(--md-surface-container)', color: 'var(--md-on-surface)',
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-        <span className="m3-title-small" style={{ fontWeight: 600, flex: '1 1 auto', minWidth: 0 }}>{title}</span>
-        <SegmentedSwitcher
-          options={options}
-          selected={selectedKey}
-          onSelect={onSelect}
-          fit
-          height={36}
-          containerColor="var(--md-surface-container-highest)"
-          style={{ marginLeft: 'auto', maxWidth: '100%' }}
-        />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <span className="m3-body-medium">{title}</span>
+        {subtitle !== undefined && (
+          <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+        )}
       </div>
-      {subtitle !== undefined && (
-        <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
-      )}
+      <SegmentedSwitcher
+        options={options}
+        selected={selectedKey}
+        onSelect={onSelect}
+        containerColor="var(--md-surface-container-highest)"
+      />
     </div>
   )
 }
@@ -342,12 +341,12 @@ export function ToggleRow({
   onChange: (v: boolean) => void
 }) {
   return (
-    <div onClick={(event)=>{ if(!(event.target as Element).closest('button')) onChange(!checked) }} style={{ display: 'flex', alignItems: 'center', gap:12, padding: '4px 4px',cursor:'pointer' }}>
+    <div onClick={(event)=>{ if(!(event.target as Element).closest('button')) onChange(!checked) }} style={{ display: 'flex', alignItems: 'center', gap:12, minHeight: 52, boxSizing: 'border-box', padding: '12px 0',cursor:'pointer' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-body-large" style={{ color: 'var(--md-on-surface)' }}>{label}</div>
-        {subtitle && <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{label}</div>
+        {subtitle && <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
       </div>
-      <Switch checked={checked} onChange={onChange} label={label} />
+      <Switch checked={checked} onChange={onChange} label={label} compact />
     </div>
   )
 }
