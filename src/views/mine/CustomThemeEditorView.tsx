@@ -276,9 +276,9 @@ function DraftPreview({ scheme }: { scheme: ReturnType<typeof deriveCustomScheme
         <div style={{ alignSelf: 'flex-start', borderRadius: 999, background: scheme.primary, padding: '4px 12px' }}>
           <span className="m3-label-medium" style={{ color: scheme.onPrimary }}>{t('schedule_week_prefix', { v1: 8, defaultValue: '' })}</span>
         </div>
-        <div style={{ borderRadius: 12, background: scheme.secondaryContainer, padding: 10 }}>
+        <div style={{ borderRadius: 12, background: scheme.secondaryContainer, padding: 12 }}>
           <div className="m3-title-small" style={{ color: scheme.onSecondaryContainer }}>{t('theme_editor_preview_card_title')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <span style={{ borderRadius: 999, background: scheme.tertiary, color: scheme.onTertiary, padding: '1px 8px', fontSize: 11 }}>1-2</span>
             <span className="m3-body-small" style={{ color: scheme.onSecondaryContainer }}>{t('theme_editor_preview_card_room')}</span>
           </div>

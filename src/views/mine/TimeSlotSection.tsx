@@ -127,7 +127,7 @@ function PeriodTableBindTab({
   return (
     <div
       style={{
-        display: 'flex', flexDirection: 'column', gap: 6,
+        display: 'flex', flexDirection: 'column', gap: 8,
         maxHeight: 240, overflowY: 'auto',
       }}
     >
@@ -503,7 +503,7 @@ function PreviewList({ config }: { config: SmartPeriodConfig }) {
     <div
       style={{
         background: 'var(--md-surface-container)', borderRadius: 12, padding: 12,
-        display: 'flex', flexDirection: 'column', gap: 2,
+        display: 'flex', flexDirection: 'column', gap: 4,
       }}
     >
       {rows.map((slot, i) => {

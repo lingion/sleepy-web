@@ -191,7 +191,7 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
         paddingBottom: 16 + navExtraBottom,
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        gap: 24,
         background: 'var(--md-background)',
       }}
     >
