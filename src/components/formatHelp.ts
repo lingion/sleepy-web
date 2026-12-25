@@ -5,8 +5,9 @@
  *  - 标题     format_*            (string)
  *  - 何时用   format_*_when       (string)
  *  - 识别要求 @format_*_spec       (string-array → 主 JSON 里以 @ 前缀存数组)
- *  - 示例     format_*_example    (string, formatted="false" → \n \t 是字面两字符)
- * 纯文本独有 "AI 截图转换" 区: ai_prompt_title / ai_prompt_hint / ai_prompt_text / copy_prompt。
+ *  - 示例     format_*_example    (string, \n \t 是字面两字符; format_plain_example 例外, 存最终文字)
+ * 纯文本独有 "AI 转换课表" 区: ai_prompt_title / ai_prompt_hint / ai_prompt_text / copy_prompt。
+ * ai_prompt_text 存最终文字, 展示与复制都原样使用, 不得再解码。
  *
  * 本文件只做无副作用的取值与解码, 便于单测; 渲染在 FormatDetailDialog.tsx。
  */
@@ -83,7 +84,7 @@ export const FORMAT_KEYS: Record<ImportFormat, FormatKeys> = {
   },
 }
 
-/** 只有纯文本格式带 "AI 截图转换" 区 (ImportSheet.kt:653) */
+/** 只有纯文本格式带 "AI 转换课表" 区 (ImportSheet.kt:653) */
 export function hasAiPromptSection(format: ImportFormat): boolean {
   return format === 'PLAIN'
 }
@@ -96,24 +97,9 @@ export function decodeExampleBlock(raw: string): string {
   return raw.replace(/\\n/g, '\n').replace(/\\t/g, '\t')
 }
 
-/**
- * Prompt 展示解码 — Android 展示路径只做 \n 还原 (ImportSheet.kt:690),
- * 故意不动 \t: Prompt 正文里「制表符写成 \t」讲的是字面两字符, 还原成真制表符反而误导。
- */
-export function decodePromptForDisplay(raw: string): string {
-  return raw.replace(/\\n/g, '\n')
-}
-
-/**
- * Prompt 复制解码 — Android 复制路径 (ImportSheet.kt:700-706) 在展示解码之上
- * 再还原 XML 实体 &lt; &gt; &amp;, 顺序不可调换 (&amp; 必须最后, 否则 &amp;lt; 会被二次解码)。
- */
-export function decodePromptForClipboard(raw: string): string {
-  return decodePromptForDisplay(raw)
-    .replace(/\\t/g, '\t')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
+/** 纯文本示例在资源里已是最终文字; 其余格式仍存字面转义。 */
+export function exampleText(format: ImportFormat, raw: string): string {
+  return format === 'PLAIN' ? raw : decodeExampleBlock(raw)
 }
 
 /**

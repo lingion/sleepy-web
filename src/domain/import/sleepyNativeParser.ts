@@ -7,9 +7,10 @@ import {
 } from './sleepyNativeFormat'
 
 /**
- * sleepy-v1 解析器 — Kotlin SleepyNativeParser.kt 1:1 移植 (规范 §3/§4/§5/§7)
+ * sleepy-v1 解析器 — Kotlin SleepyNativeParser.kt 1:1 移植
+ * 规范: lingion/sleepy 仓库 docs/sleepy-v1.md。
  *
- * 三态处置: 空=默认(不上报) · 形状合法但越界=钳制+上报 · 形状非法=整行丢弃+上报。
+ * 三态处置: 空=默认(不上报; C 行星期/节次为空另加 warning) · 形状合法但越界=钳制+上报 · 形状非法=整行丢弃+上报。
  * 上报双通道: droppedLines(行级) + warnings(表级)。
  * groupId 分区: 非空 token 按分区; 空 token 按归一化课名; UUID.nameUUIDFromBytes 语义
  * (MD5-based v3) 保证与 Android 端逐字节一致 — §3.4 契约一跨端兼容。
@@ -66,6 +67,9 @@ export interface ParseResultV1 {
 }
 
 const MAGIC_WINDOW = 32
+
+/** AI 回复常带的代码围栏行 */
+const CODE_FENCE_RE = /^`{3,}\s*[^\s`|]*$/
 
 /** 两遍解析: pass1 扫 T 行(表级), pass2 正文行 */
 export function parseSleepyV1(
@@ -164,6 +168,7 @@ export function parseSleepyV1(
       }
       continue
     }
+    if (CODE_FENCE_RE.test(line)) continue
     if (isMagicLine(line)) {
       // 二次 magic: 不硬拒, 整行上报 + warning(§6.3-P)
       dropped.push(shorten(line))
@@ -207,7 +212,7 @@ export function parseSleepyV1(
     } else if (prefix === 'C') {
       seenCourseLines = true
       seenExactLines.add(line)
-      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, tokens)
+      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, warnings, tokens)
     } else {
       // 未知行类型(v2 信号)或无前缀垃圾 → dropped(诚实上报)
       dropped.push(shorten(line))
@@ -492,6 +497,7 @@ function parseCourseLine(
   tableName: string,
   courses: ParsedCourseV1[],
   dropped: string[],
+  warnings: string[],
   tokens: string[],
 ): void {
   void tableName
@@ -634,12 +640,17 @@ function parseCourseLine(
   // issue#26: 可选第 11 列 = 课程别名。缺列/空值 → ""(向后兼容 v1); 形状宽容。
   const alias = cols.length >= 11 ? text(10) : ''
 
+  // 可选第 12 列 = 单次日期; 无效日期按周次导入并上报
+  const fixedDateRaw = text(11)
+  const fixedDate = validFixedDate(fixedDateRaw)
+  if (fixedDateRaw !== '' && fixedDate === null) markClamped(line, dropped)
+
   courses.push({
     groupId: '', // 分区在 pass 结束后统一分配
     tableId: defaultTableId,
     courseName: name,
     alias,
-    fixedDate: validFixedDate(text(11)),
+    fixedDate,
     teacher,
     room,
     note,
@@ -655,6 +666,13 @@ function parseCourseLine(
     startTime,
     endTime,
   })
+  if (dayRaw === '' && spanRaw === '') {
+    warnings.push(`课程「${name}」没有写星期和节次，已放到周一第 1 节，请核对`)
+  } else if (dayRaw === '') {
+    warnings.push(`课程「${name}」没有写星期，已放到周一，请核对`)
+  } else if (spanRaw === '') {
+    warnings.push(`课程「${name}」没有写节次，已放到第 1 节，请核对`)
+  }
   // token 临时通道 — 与 courses 下标对齐
   tokens.push(token)
 }
