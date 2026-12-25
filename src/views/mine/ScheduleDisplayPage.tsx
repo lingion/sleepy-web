@@ -48,7 +48,6 @@ export function ScheduleDisplayContent({ section = 'all' }: { section?: 'all' | 
         {t('settings_conflict_style')}
       </div>}
       <SegmentedSwitcher
-        onPage
         containerColor="var(--md-surface-container-highest)"
         options={[t('settings_conflict_stack'), t('settings_conflict_fold'), t('settings_conflict_rail')]}
         selected={['stack', 'fold', 'rail'].indexOf(prefs.conflictStyle)}
