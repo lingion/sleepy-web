@@ -7,9 +7,9 @@
 
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { App } from './App'
-import { initI18n } from './i18n'
+import { initI18n, i18next } from './i18n'
 import { usePrefsStore } from './state/prefsStore'
 import { useBackStack } from './state/backStack'
 import { setViewport } from './testUtils/viewport'
@@ -82,5 +82,87 @@ describe('平板横屏 Master-Detail', () => {
     render(<App />)
     expect(rail()).toBeNull()
     expect(bottomBars()).toHaveLength(1)
+  })
+})
+
+/**
+ * 子页保留契约: 从任一栏打开子页回落单栏时, 发起子页的视图实例不得卸载重挂
+ * (子页开关是视图本地状态, 重挂即丢, 表现为「入口点了打不开」)。
+ */
+describe('宽屏打开子页', () => {
+  const SLOW = { timeout: 5000 }
+  const button = (key: string) => screen.findByRole('button', { name: i18next.t(key) }, SLOW)
+  const heading = (key: string) => screen.findByRole('heading', { name: i18next.t(key) }, SLOW)
+  const railTo = (key: string) => act(() => {
+    Array.from(rail()!.querySelectorAll('button'))
+      .find((b) => b.getAttribute('aria-label') === i18next.t(key))!
+      .click()
+  })
+  /** 站内返回并等 history.back() 的异步 popstate 落地, 避免串到下一条用例 */
+  const goBack = async (hash: string) => {
+    fireEvent.click(await button('back'))
+    await waitFor(() => expect(decodeURIComponent(window.location.hash)).toBe(hash), SLOW)
+    await waitFor(() => expect(rail()).not.toBeNull())
+  }
+
+  it('课表管理 → 导入: 子页可见, 返回恢复双栏', async () => {
+    render(<App />)
+    railTo('tab_manage')
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(i18next.t('manage_import')) }, SLOW))
+    expect(await heading('import_title')).toBeTruthy()
+    expect(rail()).toBeNull()
+    expect(bottomBars()).toHaveLength(0)
+    await goBack('#/管理')
+    expect(await heading('tab_manage')).toBeTruthy()
+  })
+
+  it('左栏课表 → 导入 (rail 停在课表管理): 显示的是课表栏的子页', async () => {
+    render(<App />)
+    railTo('tab_manage')
+    await heading('tab_manage')
+    fireEvent.click(await button('schedule_empty_import'))
+    expect(await heading('import_title')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: i18next.t('tab_manage') })).toBeNull()
+    await goBack('#/管理')
+    expect(await heading('tab_manage')).toBeTruthy()
+    expect(await button('schedule_empty_import')).toBeTruthy()
+  })
+
+  it('我的 → 所有课表: 子页可见, 返回恢复双栏', async () => {
+    render(<App />)
+    railTo('tab_mine')
+    fireEvent.click(await button('all_tables'))
+    expect(await screen.findByText(i18next.t('all_tables_new'), {}, SLOW)).toBeTruthy()
+    expect(rail()).toBeNull()
+    await goBack('#/我的')
+    expect(await heading('tab_mine')).toBeTruthy()
+  })
+
+  it('跨断点缩放: 正在填写的子页是同一个节点, 内容不丢', async () => {
+    render(<App />)
+    railTo('tab_manage')
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(i18next.t('manage_import')) }, SLOW))
+    await heading('import_title')
+    const paste = await screen.findByRole('button', { name: new RegExp(i18next.t('import_paste')) })
+    await waitFor(() => expect(paste.hasAttribute('disabled')).toBe(false), SLOW)
+    fireEvent.click(paste)
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: i18next.t('import_paste') })
+    fireEvent.change(box, { target: { value: '填到一半' } })
+    for (const [width, height] of [[390, 844], [1280, 800]]) {
+      act(() => setViewport(width, height))
+      expect(screen.getByRole('textbox', { name: i18next.t('import_paste') })).toBe(box)
+      expect(box.value).toBe('填到一半')
+    }
+    await goBack('#/管理')
+  })
+
+  it('缩放跨越断点 (无子页): 当前栏视图实例保留', async () => {
+    render(<App />)
+    railTo('tab_manage')
+    const title = await heading('tab_manage')
+    act(() => setViewport(390, 844))
+    expect(screen.getByRole('heading', { name: i18next.t('tab_manage') })).toBe(title)
+    act(() => setViewport(1280, 800))
+    expect(screen.getByRole('heading', { name: i18next.t('tab_manage') })).toBe(title)
   })
 })

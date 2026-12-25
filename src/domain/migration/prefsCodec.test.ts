@@ -108,3 +108,33 @@ describe('Android undo depth and period header alignment preferences', () => {
     expect(await loadPrefs()).toMatchObject({ themeMode: 'dark', undoDepth: 5, periodHeaderTimeAlignment: 'dash' })
   })
 })
+
+// visible_days 是 Android AppPrefs 的逗号连接字符串 (joinToString(","))。
+describe('visible days preference', () => {
+  it.each<ImportMode>(['OVERWRITE', 'MERGE'])('keeps Monday and Sunday through a ZIP round-trip in %s mode', async mode => {
+    for (const visibleDays of [[1, 2, 3, 4, 5, 6, 7], [1, 3, 7], [7], []]) {
+      await savePrefs({ ...DEFAULT_PREFS, visibleDays })
+      const { bytes } = await exportBackup(['preferences'], 1700000000000)
+      const snapshot = JSON.parse(readZipEntries(bytes)['modules/preferences.json']) as PrefsSnapshot
+      expect(snapshot.files.sleepy_prefs.entries.visible_days).toEqual({ type: 'STRING', string: visibleDays.join(',') })
+      await savePrefs({ ...DEFAULT_PREFS, visibleDays: [2] })
+
+      await importBackup(bytes, mode)
+
+      expect((await loadPrefs()).visibleDays).toEqual(visibleDays)
+    }
+  })
+
+  it.each([
+    ['[1,2,3,4,5,6,7]', [1, 2, 3, 4, 5, 6, 7]],
+    ['[1,7]', [1, 7]],
+    ['[]', []],
+    ['1,2,3,4,5,6,7', [1, 2, 3, 4, 5, 6, 7]],
+  ])('imports the stored form %s', async (string, expected) => {
+    await savePrefs({ ...DEFAULT_PREFS, visibleDays: [2] })
+
+    await importBackup(nativePreferencesBackup({ visible_days: { type: 'STRING', string } }), 'OVERWRITE')
+
+    expect((await loadPrefs()).visibleDays).toEqual(expected)
+  })
+})
