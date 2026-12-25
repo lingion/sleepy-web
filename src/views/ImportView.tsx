@@ -281,7 +281,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
               style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}
             >
               <span aria-hidden style={{ color: 'var(--md-primary)', marginTop: 2 }}>•</span>
-              <span className="m3-body-small" style={{ width: 110, flexShrink: 0, fontWeight: 600 }}>
+              <span className="m3-body-medium" style={{ width: 110, flexShrink: 0 }}>
                 {t(keys.title)}
               </span>
               <span className="m3-body-small" style={{ flex: 1, color: 'var(--md-on-surface-variant)' }}>

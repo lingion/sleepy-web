@@ -518,7 +518,7 @@ function FluidFieldItem({
         // M3 RadioButton: selected=primary / unselected=onSurfaceVariant
         style={{ accentColor: 'var(--md-primary)', width: 20, height: 20, pointerEvents: 'none', flexShrink: 0 }}
       />
-      <span className="m3-body-large">{label}</span>
+      <span className="m3-body-medium">{label}</span>
     </button>
   )
 }
