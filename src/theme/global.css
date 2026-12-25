@@ -351,6 +351,8 @@ button:focus-visible, [role="button"]:focus-visible, [role="slider"]:focus-visib
 .schedule-toolbar[data-grouped="true"] .week-controls > button {width:32px !important;height:32px !important;border-radius:16px !important;}
 .schedule-toolbar[data-grouped="true"] .week-label {min-height:32px;padding:4px 8px !important;border-radius:0;}
 .schedule-toolbar[data-grouped="true"] .week-controls > div {border-inline:1px solid var(--md-outline-variant);}
-/* 窄时间框: 时钟图标透明铺满, 点哪里都能打开选择器, 时间文字不再被图标挤掉 */
+/* 触屏窄时间框: 时钟图标透明铺满, 点哪里都能打开选择器, 时间文字不再被图标挤掉; 鼠标仍可点选时或分直接输入 */
 .time-field-compact { position: relative; }
-.time-field-compact::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+@media (pointer: coarse) { .time-field-compact::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; } }
+/* 鼠标加窄窗口: 图标会挤掉分钟, 只留直接输入 */
+@media (pointer: fine) and (max-width: 480px) { .time-field-compact::-webkit-calendar-picker-indicator { display: none; } }
