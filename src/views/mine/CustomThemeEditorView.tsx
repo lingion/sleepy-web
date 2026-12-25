@@ -156,7 +156,7 @@ export function CustomThemeEditorView({
       />
 
       {/* ── 实时预览: 迷你课表样例(顶栏条 + 胶囊 + 卡片), 用草稿派生 scheme 渲染 ── */}
-      <div className="m3-section-title" style={{ paddingInline: 16 }}>{t('theme_editor_preview')}</div>
+      <div className="m3-section-title" style={{ paddingInline: 16, marginTop: 16 }}>{t('theme_editor_preview')}</div>
       <DraftPreview scheme={scheme} />
 
       {/* ── 三动作区 ── */}

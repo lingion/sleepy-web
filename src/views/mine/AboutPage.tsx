@@ -127,7 +127,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
 
   return (
     <SettingsScaffold title={t('about_title')} onBack={onBack} bg={noticeBg}>
-      <div style={{ margin: '-16px 4px 0', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ margin: '-16px 0 0', display: 'flex', flexDirection: 'column' }}>
         {updateAvailable && (
           <>
             <div style={{ height: 12 }} />

@@ -178,7 +178,7 @@ export function PeriodHeaderSettingsPage({ onBack }: { onBack: () => void }) {
     </div>
 
     {/* 布局: 行标题 + SegmentedSwitcher 高40 surfaceContainerHighest */}
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}>
       <span className="m3-body-medium" style={{ paddingInline: 16 }}>
         {t('appearance_header_layout', '布局')}
       </span>
