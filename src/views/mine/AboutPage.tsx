@@ -127,7 +127,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
 
   return (
     <SettingsScaffold title={t('about_title')} onBack={onBack} bg={noticeBg}>
-      <div style={{ margin: '-16px 4px 0', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ margin: '-16px 0 0', display: 'flex', flexDirection: 'column' }}>
         {updateAvailable && (
           <>
             <div style={{ height: 12 }} />
@@ -153,7 +153,6 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
               icon={<IconNewReleases size={24} />}
               title={t('about_version')}
               detail={t('about_version_detail', { v1: version, v2: versionCode })}
-              detailClass="m3-body-medium"
             />
           </InfoCard>
 
@@ -215,7 +214,6 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
               icon={<IconPerson size={24} />}
               title={t('about_author')}
               detail={t('about_author_name')}
-              detailClass="m3-body-medium"
               trailing={<IconBtn onClick={() => openExternal('https://github.com/lingion')}><IconOpenInNew size={20} /></IconBtn>}
             />
           </InfoCard>
@@ -227,7 +225,6 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
               detail={
                 <span style={{ color: 'var(--md-primary)', textDecoration: 'underline' }}>{t('about_source_url')}</span>
               }
-              detailClass="m3-body-medium"
               trailing={<IconBtn onClick={() => openExternal('https://github.com/lingion/sleepy')}><IconOpenInNew size={20} /></IconBtn>}
             />
           </InfoCard>
@@ -239,7 +236,6 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
               detail={
                 <span style={{ color: 'var(--md-primary)', textDecoration: 'underline' }}>{t('about_privacy_url')}</span>
               }
-              detailClass="m3-body-medium"
               trailing={<IconBtn onClick={() => openExternal(PRIVACY_URL)}><IconOpenInNew size={20} /></IconBtn>}
             />
           </InfoCard>
@@ -273,11 +269,11 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
                     onClick={() => setAbi(a)}
                     className="m3-label-medium"
                     style={{
-                      flex: 1, padding: '7px 0', borderRadius: 16, cursor: 'pointer',
+                      flex: 1, padding: '8px 0', borderRadius: 16, cursor: 'pointer',
                       border: a === abi ? 'none' : '1px solid var(--md-outline)',
                       background: a === abi ? 'var(--md-secondary-container)' : 'transparent',
                       color: a === abi ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface-variant)',
-                      fontFamily: 'monospace', fontSize: 11,
+                      fontFamily: 'monospace', fontSize: 12,
                     }}
                   >
                     {a}
@@ -305,10 +301,10 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
   )
 }
 
-/** InfoCard — surfaceContainer + shapes.large(16) + padding 20 */
+/** InfoCard — surfaceContainer + shapes.large(16) + padding 16 */
 function InfoCard({ children }: { children: ReactNode }) {
   return (
-    <div style={{ borderRadius: 16, background: 'var(--md-surface-container)', padding: 20 }}>
+    <div style={{ borderRadius: 16, background: 'var(--md-surface-container)', padding: 16 }}>
       {children}
     </div>
   )
@@ -316,12 +312,11 @@ function InfoCard({ children }: { children: ReactNode }) {
 
 /** 卡内行: 24dp primary 图标 + 12 间距 + 标题 bodyLarge SemiBold / 副文 (默认 bodySmall) + 尾部动作 */
 function CardRow({
-  icon, title, detail, detailClass = 'm3-body-small', trailing, onClick,
+  icon, title, detail, trailing, onClick,
 }: {
   icon?: ReactNode
   title: string
   detail: ReactNode
-  detailClass?: string
   trailing?: ReactNode
   onClick?: () => void
 }) {
@@ -329,8 +324,8 @@ function CardRow({
     <>
       {icon && <span style={{ color: 'var(--md-primary)', display: 'inline-flex', marginRight: 12, flexShrink: 0 }}>{icon}</span>}
       <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
-        <span className="m3-body-large" style={{ display: 'block', fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</span>
-        <span className={detailClass} style={{ display: 'block', color: 'var(--md-on-surface-variant)' }}>{detail}</span>
+        <span className="m3-body-medium" style={{ display: 'block', color: 'var(--md-on-surface)' }}>{title}</span>
+        <span className="m3-body-small" style={{ display: 'block', marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{detail}</span>
       </span>
     </>
   )
@@ -412,7 +407,7 @@ function UpdateBanner({
         }}
       >
         <IconNewReleases size={20} />
-        <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, marginLeft: 10, fontWeight: 600 }}>{text}</span>
+        <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, marginLeft: 12 }}>{text}</span>
         <IconOpenInNew size={18} />
       </button>
       <IconBtn label={dismissLabel} onClick={onDismiss}><IconClose size={24} /></IconBtn>

@@ -106,7 +106,7 @@ export function FormatDetailDialog({
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
-          padding: 20,
+          padding: 24,
         }}
       >
         <h2 className="m3-title-large" style={{ margin: 0 }}>{t(keys.title)}</h2>
@@ -119,8 +119,8 @@ export function FormatDetailDialog({
         </p>}
         {copyError && <p role="alert" style={{color:'var(--md-error)'}}>{copyError}</p>}
 
-        <div className="m3-title-small" style={{ fontWeight: 600 }}>{t('format_help_spec')}</div>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="m3-card-title">{t('format_help_spec')}</div>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {specItems.map((item, idx) => (
             <li key={`${idx}-${item}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <span aria-hidden style={{ color: 'var(--md-primary)', lineHeight: '20px' }}>•</span>
@@ -131,7 +131,7 @@ export function FormatDetailDialog({
           ))}
         </ul>
 
-        <div className="m3-title-small" style={{ fontWeight: 600 }}>{t('format_help_example')}</div>
+        <div className="m3-card-title">{t('format_help_example')}</div>
         <pre
           style={{
             margin: 0,
@@ -155,13 +155,13 @@ export function FormatDetailDialog({
               background: 'var(--md-primary-container)',
               color: 'var(--md-on-primary-container)',
               borderRadius: 16,
-              padding: 14,
+              padding: 16,
               display: 'flex',
               flexDirection: 'column',
-              gap: 10,
+              gap: 8,
             }}
           >
-            <div className="m3-title-small" style={{ fontWeight: 600 }}>{t('ai_prompt_title')}</div>
+            <div className="m3-card-title">{t('ai_prompt_title')}</div>
             <div className="m3-body-small">{t('ai_prompt_hint')}</div>
             <pre
               style={{
@@ -171,7 +171,7 @@ export function FormatDetailDialog({
                 background: 'var(--md-surface-container)',
                 color: 'var(--md-on-primary-container)',
                 borderRadius: 12,
-                padding: 10,
+                padding: 12,
                 fontSize: 11,
                 lineHeight: 1.5,
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -188,7 +188,7 @@ export function FormatDetailDialog({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
+                gap: 8,
                 width: '100%',
                 padding: 12,
                 borderRadius: 12,
@@ -196,7 +196,7 @@ export function FormatDetailDialog({
                 cursor: 'pointer',
                 background: 'var(--md-primary)',
                 color: 'var(--md-on-primary)',
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: 600,
               }}
             >
@@ -211,7 +211,7 @@ export function FormatDetailDialog({
             type="button"
             onClick={onDismiss}
             style={{
-              padding: '10px 16px',
+              padding: '12px 16px',
               borderRadius: 12,
               border: 'none',
               cursor: 'pointer',

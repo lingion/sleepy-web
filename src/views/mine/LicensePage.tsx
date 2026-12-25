@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconExpandLess, IconExpandMore } from '../../components/icons'
-import { SettingsScaffold } from './shared'
+import { SectionHeader, SettingsScaffold } from './shared'
 import androidLicense from '../../data/androidLicense.json'
 const { contributors: CONTRIBUTOR_ENTRIES, attributions: ATTRIBUTION_ENTRIES, schools: PER_SCHOOL_ENTRIES } = androidLicense
 
@@ -20,19 +20,19 @@ export function LicensePage({ onBack }: { onBack: () => void }) {
   return (
     <SettingsScaffold title={t('license_page_title')} onBack={onBack}>
       {/* LazyColumn contentPadding 16 + spacedBy 12 */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: -16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: -16 }}>
         <LicenseCard>
-          <div className="m3-body-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('license_gpl_section')}</div>
-          <div style={{ height: 8 }} />
+          <div className="m3-card-title">{t('license_gpl_section')}</div>
+          <div style={{ height: 4 }} />
           <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>{t('license_gpl_body')}</div>
         </LicenseCard>
 
-        <SectionHeader text={t('license_contributor_section')} />
+        <SectionHeader title={t('license_contributor_section')} />
         {CONTRIBUTOR_ENTRIES.map((e) => (
           <AttributionCard key={e.id} title={e.title} subtitle={e.meta} description={e.usage} />
         ))}
 
-        <SectionHeader text={t('license_recent_section')} />
+        <SectionHeader title={t('license_recent_section')} />
         <LicenseCard>
           <p className="m3-body-medium" style={{ margin: 0 }}>{t('license_recent_source_notice')}</p>
           <p className="m3-body-small">{t('license_recent_intro')}</p>
@@ -42,8 +42,8 @@ export function LicensePage({ onBack }: { onBack: () => void }) {
         <LicenseCard>
           <div onClick={() => toggle('__body__')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="m3-body-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('license_attribution_section')}</div>
-              <div style={{ height: 8 }} />
+              <div className="m3-card-title">{t('license_attribution_section')}</div>
+              <div style={{ height: 4 }} />
               <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>{t('license_attribution_note')}</div>
             </div>
             <ExpandButton expanded={bodyExpanded} onToggle={() => toggle('__body__')} />
@@ -53,12 +53,12 @@ export function LicensePage({ onBack }: { onBack: () => void }) {
           )}
         </LicenseCard>
 
-        <SectionHeader text={t('license_foundational_section')} />
+        <SectionHeader title={t('license_foundational_section')} />
         {ATTRIBUTION_ENTRIES.map((e) => (
           <AttributionCard key={e.id} title={e.title} subtitle={e.meta} description={e.usage} />
         ))}
 
-        <SectionHeader text={t('license_perschool_section')} />
+        <SectionHeader title={t('license_perschool_section')} />
         {PER_SCHOOL_ENTRIES.map((e) => (
           <AttributionCard
             key={e.id}
@@ -111,33 +111,25 @@ function AttributionCard({
         style={{ display: 'flex', alignItems: 'center', cursor: expandable ? 'pointer' : undefined }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
+          <div className="m3-card-title">{title}</div>
           {subtitle !== undefined && subtitle.trim() !== '' && (
-            <div className="m3-body-small" style={{ marginTop: 2, color: 'var(--md-primary)' }}>{subtitle}</div>
+            <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-primary)' }}>{subtitle}</div>
           )}
         </div>
         {expandable && <ExpandButton expanded={expanded} onToggle={expandable.onToggle} />}
       </div>
       {!expanded && description !== undefined && description.trim() !== '' && (
-        <div className="m3-body-medium" style={{ marginTop: 6, color: 'var(--md-on-surface-variant)' }}>{description}</div>
+        <div className="m3-body-medium" style={{ marginTop: 8, color: 'var(--md-on-surface-variant)' }}>{description}</div>
       )}
       {/* Android 的 Spacer(6dp) 在 AnimatedVisibility 内与内容同点叠放 (Box 式布局), 实际不产生间距 */}
       {expanded && expandable && (
         <div>
           {expandable.lines.map((line, i) => (
-            <div key={i} className="m3-body-small" style={{ padding: '2px 0', color: 'var(--md-on-surface-variant)' }}>{line}</div>
+            <div key={i} className="m3-body-small" style={{ padding: '4px 0', color: 'var(--md-on-surface-variant)' }}>{line}</div>
           ))}
         </div>
       )}
     </LicenseCard>
-  )
-}
-
-function SectionHeader({ text }: { text: string }) {
-  return (
-    <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-primary)', padding: '8px 0 4px 4px' }}>
-      {text}
-    </div>
   )
 }
 

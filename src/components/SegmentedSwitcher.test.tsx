@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SegmentedSwitcher } from './SegmentedSwitcher'
 
@@ -39,9 +39,51 @@ describe('SegmentedSwitcher (SegmentedSwitcher.kt 1:1)', () => {
     expect(onSelect).toHaveBeenCalledWith(2)
   })
 
-  it('fit mode sizes to content instead of filling', () => {
-    const { container } = render(<SegmentedSwitcher options={['节次', '时间']} selected={0} onSelect={() => {}} fit />)
+  it('放得下时保持横排; jsdom 量不到宽度时按放得下处理', () => {
+    const { container } = render(<SegmentedSwitcher options={['节次', '时间']} selected={0} onSelect={() => {}} />)
     const root = container.firstElementChild as HTMLElement
-    expect(root.style.width).not.toBe('100%')
+    expect(root.dataset.stacked).toBeUndefined()
+    expect(root.style.width).toBe('100%')
+  })
+
+  describe('按真实宽度判断', () => {
+    const options = ['每周都上课', '只在单周上课', '只在双周上课']
+    let width = 0
+
+    beforeEach(() => {
+      // jsdom 没有布局: 轨道宽由 width 给出, 每段文字固定量得 100
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => width })
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 100, height: 20, top: 0, left: 0, right: 100, bottom: 20, x: 0, y: 0 } as DOMRect)
+    })
+
+    afterEach(() => {
+      delete (HTMLElement.prototype as { offsetWidth?: number }).offsetWidth
+      vi.restoreAllMocks()
+    })
+
+    it('刚好放得下 (最宽段加 12, 乘段数, 再加 8) 时横排', () => {
+      width = 344
+      const { container } = render(<SegmentedSwitcher options={options} selected={0} onSelect={() => {}} />)
+      expect((container.firstElementChild as HTMLElement).dataset.stacked).toBeUndefined()
+    })
+
+    it('放不下时按原顺序上下排成单选行, 文字完整', () => {
+      width = 343
+      const onSelect = vi.fn()
+      render(<SegmentedSwitcher options={options} selected={1} onSelect={onSelect} />)
+      const radios = screen.getAllByRole('radio')
+      expect(radios.map((radio) => radio.textContent)).toEqual(options)
+      expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
+      expect(screen.getByRole('radiogroup').style.flexDirection).toBe('column')
+      expect(radios[0].style.minHeight).toBe('52px')
+      fireEvent.click(radios[2])
+      expect(onSelect).toHaveBeenCalledWith(2)
+    })
+
+    it('stackable 为 false 时保持横排', () => {
+      width = 100
+      render(<SegmentedSwitcher options={options} selected={0} onSelect={() => {}} stackable={false} />)
+      expect(screen.queryByRole('radiogroup')).toBeNull()
+    })
   })
 })

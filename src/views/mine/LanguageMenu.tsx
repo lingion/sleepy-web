@@ -44,8 +44,8 @@ export function LanguageMenu({ lang, onChange }: { lang: Prefs['lang']; onChange
   }, [open])
   return <>
     <button data-glass-plain ref={anchor} type="button" className="language-menu-anchor" aria-haspopup="menu" aria-expanded={open} onClick={() => { if (!closing) setOpen(true) }}>
-      <span className="m3-title-small">{t('settings_language')}</span>
-      <span className="language-menu-value m3-body-large">{current}<IconExpandMore size={20} /></span>
+      <span className="m3-body-medium">{t('settings_language')}</span>
+      <span className="language-menu-value m3-body-medium">{current}<IconExpandMore size={20} /></span>
     </button>
     {open && createPortal(<div className="language-menu-layer" onPointerDown={event => { if (event.target === event.currentTarget) close() }}>
       <div data-glass-role="menu" data-glass-motion="static" ref={menu} className={`language-menu-popup${closing ? ' language-menu-closing' : ''}`} role="menu" aria-label={t('settings_language')} style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.height }} onKeyDown={event => {

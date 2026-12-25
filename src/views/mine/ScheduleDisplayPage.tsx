@@ -44,7 +44,7 @@ export function ScheduleDisplayContent({ section = 'all' }: { section?: 'all' | 
 
       {(section === 'all' || section === 'conflict') && <>
       {/* 冲突课程样式 — Section 下级分组: 子标题降级 labelMedium/onSurfaceVariant (ScheduleDisplayScreen.kt) */}
-      {section === 'all' && <div className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)', paddingTop: 8 }}>
+      {section === 'all' && <div className="m3-section-title" style={{ paddingTop: 16 }}>
         {t('settings_conflict_style')}
       </div>}
       <SegmentedSwitcher

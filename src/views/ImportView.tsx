@@ -214,8 +214,8 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
             style={{
               width: '100%', minHeight: 160, boxSizing: 'border-box', resize: 'vertical',
               background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)',
-              border: '1px solid var(--md-outline)', borderRadius: 8, padding: 10,
-              fontSize: 13, fontFamily: 'monospace',
+              border: '1px solid var(--md-outline)', borderRadius: 8, padding: 12,
+              fontSize: 14, fontFamily: 'monospace',
             }}
           />
           <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
@@ -270,7 +270,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
 
       {/* 支持的导入类型 — ImportSheet.kt FormatRow: • + 课名 + 说明 + ⓘ 详情 */}
       <div className="m3-card" style={{ padding: 16 }}>
-        <div className="m3-title-small" style={{ fontWeight: 600, marginBottom: 8 }}>
+        <div className="m3-card-title" style={{ marginBottom: 8 }}>
           {t('import_supported_formats')}
         </div>
         {IMPORT_FORMATS.map((fmt) => {
@@ -278,10 +278,10 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
           return (
             <div
               key={fmt}
-              style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '3px 0' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}
             >
-              <span aria-hidden style={{ color: 'var(--md-primary)', marginTop: 2 }}>•</span>
-              <span className="m3-body-small" style={{ width: 110, flexShrink: 0, fontWeight: 600 }}>
+              <span aria-hidden style={{ color: 'var(--md-primary)' }}>•</span>
+              <span className="m3-body-medium" style={{ width: 120, flexShrink: 0 }}>
                 {t(keys.title)}
               </span>
               <span className="m3-body-small" style={{ flex: 1, color: 'var(--md-on-surface-variant)' }}>
@@ -297,8 +297,6 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  marginLeft: 6,
-                  marginTop: 2,
                   padding: 0, width: 48, height: 48,
                   border: 'none',
                   background: 'transparent',
@@ -359,7 +357,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
       )}
 
       {showSources && <Overlay onDismiss={() => setShowSources(false)}>
-        <h2>{t('add_course_from_existing', '从已有课表选择')}</h2>
+        <h2 className="m3-title-large" style={{ margin: 0 }}>{t('add_course_from_existing', '从已有课表选择')}</h2>
         {errorMsg && <p role="alert">{errorMsg}</p>}
         {tables.filter(table => table.id !== targetTableId).map(table => <button data-glass-plain type="button" key={table.id} disabled={isLoading} className="m3-btn-regular" onClick={() => {
           setIsLoading(true)
@@ -433,9 +431,9 @@ function PurePeriodDialog({
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 400, width: '100%', display: 'flex', flexDirection: 'column', gap: 12, padding: 20 }}
+        style={{ maxWidth: 400, width: '100%', display: 'flex', flexDirection: 'column', gap: 12, padding: 24 }}
       >
-        <h2 className="m3-title-medium" style={{ margin: 0 }}>{t('period_table_import_title')}</h2>
+        <h2 className="m3-title-large" style={{ margin: 0 }}>{t('period_table_import_title')}</h2>
         {errorMessage && <p role="alert">{errorMessage}</p>}
         <p className="m3-body-medium" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>
           {t('period_table_import_body')}
@@ -451,7 +449,7 @@ function PurePeriodDialog({
             style={{
               background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)',
               border: `1px solid ${nameTaken ? 'var(--md-error)' : 'var(--md-outline)'}`,
-              borderRadius: 8, padding: '8px 10px', fontSize: 14,
+              borderRadius: 8, padding: '8px 12px', fontSize: 14,
             }}
           />
           {nameTaken && (
@@ -462,8 +460,8 @@ function PurePeriodDialog({
         </label>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
           <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" onClick={onDismiss} style={{
-            padding: '8px 14px', borderRadius: 12, border: 'none', cursor: 'pointer',
-            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 13,
+            padding: '8px 16px', borderRadius: 12, border: 'none', cursor: 'pointer',
+            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 14,
           }}>{t('cancel')}</button>
           <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
             disabled={isApplying || candidate === '' || nameTaken}
@@ -473,7 +471,7 @@ function PurePeriodDialog({
               cursor: candidate === '' || nameTaken ? 'not-allowed' : 'pointer',
               background: candidate === '' || nameTaken ? 'var(--md-surface-container-high)' : 'var(--md-primary)',
               color: candidate === '' || nameTaken ? 'var(--md-on-surface-variant)' : 'var(--md-on-primary)',
-              fontSize: 13, fontWeight: 600,
+              fontSize: 14, fontWeight: 600,
             }}
           >{t('period_table_import_confirm')}</button>
         </div>
@@ -506,7 +504,7 @@ function PreviewDialog({
   const cleanCount = p.courses.length - conflictCount
 
   const Metric = ({ label, value, bg, fg }: { label: string; value: string; bg: string; fg: string }) => (
-    <div style={{ flex: 1, background: bg, color: fg, borderRadius: 12, padding: '12px 10px' }}>
+    <div style={{ flex: 1, background: bg, color: fg, borderRadius: 12, padding: '12px 8px' }}>
       <div className="m3-label-small" style={{ opacity: 0.8 }}>{label}</div>
       <div className="m3-title-large" style={{ fontWeight: 700 }}>{value}</div>
     </div>
@@ -542,7 +540,7 @@ function PreviewDialog({
         )}
       </div>
 
-      <div className="m3-card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="m3-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <InfoRow label={t('import_table_name')} value={p.tableName} />
         <InfoRow label={t('import_start_date')} value={p.startDate} />
         {hasTables && (
@@ -648,7 +646,7 @@ function CourseSelectionDialog({result,onDismiss,onConfirm}:{result:ParseResult;
   for (const course of result.courses) {const key=importCourseGroupKey(course);groups.set(key,[...(groups.get(key) ?? []),course])}
   const [selected,setSelected]=useState(() => new Set(groups.keys()))
   return <Overlay glassRole={false} onDismiss={onDismiss}>
-    <h2>{t('import_select_courses','选择导入课程')}</h2>
+    <h2 className="m3-title-large" style={{margin:0}}>{t('import_select_courses','选择导入课程')}</h2>
     <button data-glass-role="regular" type="button" className="m3-btn-regular" onClick={() => setSelected(selected.size === groups.size ? new Set() : new Set(groups.keys()))}>{selected.size === groups.size ? t('deselect_all','取消全选') : t('select_all','全选')}</button>
     {[...groups].map(([key,cs]) => <label key={key} style={{display:'flex',gap:12,padding:12}}>
       <input type="checkbox" checked={selected.has(key)} onChange={e => setSelected(old => {const next=new Set(old);if(e.target.checked)next.add(key);else next.delete(key);return next})} />
@@ -667,7 +665,7 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--md-on-surface)',
   border: '1px solid var(--md-outline)',
   borderRadius: 8,
-  padding: '8px 10px',
+  padding: '8px 12px',
   fontSize: 14,
 }
 
@@ -701,7 +699,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         onClick={(e) => e.stopPropagation()}
         style={{
           maxWidth: 480, width: '100%', maxHeight: '90vh', overflow: 'auto',
-          display: 'flex', flexDirection: 'column', gap: 12, padding: 20,
+          display: 'flex', flexDirection: 'column', gap: 12, padding: 24,
         }}
       >
         {children}
@@ -723,8 +721,8 @@ function WarnBox({
 }) {
   const { t } = useTranslation()
   return (
-    <div style={{ background: bg, color: fg, borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div className="m3-title-small" style={{ fontWeight: 600 }}>{title}</div>
+    <div style={{ background: bg, color: fg, borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="m3-card-title" style={{ color: 'inherit' }}>{title}</div>
       {hint && <div className="m3-body-small">{hint}</div>}
       {items.map((line) => (
         <div key={line} className="m3-body-small" style={mono ? { fontFamily: 'monospace' } : undefined}>
@@ -744,7 +742,7 @@ function GhostBtn({ label, onClick }: { label: string; onClick: () => void }) {
       onClick={onClick}
       style={{
         padding: 12, borderRadius: 12, border: 'none', cursor: 'pointer',
-        background: 'transparent', color: 'var(--md-on-surface-variant)', fontSize: 13,
+        background: 'transparent', color: 'var(--md-on-surface-variant)', fontSize: 14,
       }}
     >
       {label}
@@ -754,7 +752,7 @@ function GhostBtn({ label, onClick }: { label: string; onClick: () => void }) {
 
 /** ImportMethodRow — ImportSheet.kt:473-521 1:1:
  *  40dp primary-container 圆角方块 (20dp on-primary-container 图标) + bodyLarge Medium 标签
- *  padding-start 14 + 可选 trailing 图标 (on-surface-variant)。整行可点, vertical 14 / horizontal 4。 */
+ *  padding-start 12 + 可选 trailing 图标 (on-surface-variant)。整行可点, vertical 12, 左缘与页面 16 对齐。 */
 function ImportMethodRow({
   icon: Icon,
   label,
@@ -777,7 +775,7 @@ function ImportMethodRow({
       disabled={disabled}
       style={{
         display: 'flex', alignItems: 'center', width: '100%',
-        padding: '14px 4px', border: 'none', cursor: 'pointer', textAlign: 'left',
+        padding: '12px 0', border: 'none', cursor: 'pointer', textAlign: 'left',
         background: 'transparent', borderRadius: 12,
       }}
     >
@@ -791,12 +789,12 @@ function ImportMethodRow({
         <Icon size={20} color="var(--md-on-primary-container)" />
       </span>
       <span
-        className="m3-body-large"
-        style={{ flex: 1, marginLeft: 14, fontWeight: 500, color: 'var(--md-on-surface)' }}
+        className="m3-body-medium"
+        style={{ flex: 1, marginLeft: 12, color: 'var(--md-on-surface)' }}
       >
         {label}
         {subtitle && (
-          <span className="m3-body-small" style={{ display: 'block', fontWeight: 400, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+          <span className="m3-body-small" style={{ display: 'block', marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
         )}
       </span>
       {Trailing && (

@@ -64,9 +64,9 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
   ]
 
   return (
-    <SettingsScaffold title={t('mine_appearance')} onBack={onBack} gap={12}>
+    <SettingsScaffold title={t('mine_appearance')} onBack={onBack}>
       <SectionHeader title={t('theme_appearance')} />
-      <SegmentedSwitcher options={modes.map(([, label]) => label)} selected={modes.findIndex(([mode]) => mode === prefs.themeMode)} onSelect={(i) => void update({ themeMode: modes[i][0] })} />
+      <SegmentedSwitcher options={modes.map(([, label]) => label)} selected={modes.findIndex(([mode]) => mode === prefs.themeMode)} onSelect={(i) => void update({ themeMode: modes[i][0] })} onPage />
 
       {/* ── Section① 主题色彩 ── */}
       <SectionHeader title={t('appearance_section_theme')} />
@@ -115,7 +115,7 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       <SectionHeader title={t('settings_appearance_navigation', '导航')} />
       <FlatCard title={t('settings_nav_style')} options={[t('settings_nav_style_docked'), t('settings_nav_style_floating')]} selectedKey={prefs.navDock ? 1 : 0} onSelect={(i) => void update({ navDock: i === 1 })} />
       <SectionHeader title={t('appearance_section_dock_theme', '界面风格')} />
-      <SegmentedSwitcher options={[t('dock_theme_classic', 'Material Design'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
+      <SegmentedSwitcher options={[t('dock_theme_classic', 'Material Design'), t('dock_theme_liquid_glass', '液态玻璃')]} onPage selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
       {styleError && <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
         <InlineError>{t('read_failed', { v1: styleError })}</InlineError>
         <button type="button" className="m3-button-tonal" onClick={() => selectStyle('liquid_glass')}>{t('update_retry')}</button>
@@ -160,8 +160,8 @@ function SystemThemeCard({ selected, onClick }: { selected: boolean; onClick: ()
         </div>
         <div style={{ width: 16, flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="m3-title-medium" style={{ color: 'var(--md-on-surface)' }}>{t('theme_system')}</div>
-          <div style={{ height: 2 }} />
+          <div className="m3-title-medium" style={{ color: 'var(--md-on-surface)', fontWeight: 600 }}>{t('theme_system')}</div>
+          <div style={{ height: 4 }} />
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('theme_system_desc_web')}</div>
         </div>
         {selected && <CheckIcon size={24} label={t('selected')} />}
@@ -183,9 +183,9 @@ function NameRow({ name, selected, ellipsis }: { name: string; selected: boolean
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
       <span
-        className="m3-title-small"
+        className="m3-body-medium"
         style={{
-          flex: 1, minWidth: 0, fontWeight: 500, color: 'var(--md-on-surface)',
+          flex: 1, minWidth: 0, color: 'var(--md-on-surface)',
           ...(ellipsis ? { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : null),
         }}
       >
@@ -305,7 +305,7 @@ function CourseColorSettings() {
   const preview = [...new Map(courses.map(c => [c.groupId, c])).values()].slice(0, 6)
   const neutral = courseNeutralTokens(resolveIsDark(prefs)).neutral
   return <div style={{ padding: 16, borderRadius: 16, background: 'var(--md-surface-container)', display: 'grid', gap: 12 }}>
-    <SegmentedSwitcher options={[t('course_color_uniform', '统一底色'), t('course_color_classic', '经典'), t('course_color_follow_theme', '跟随主题'), t('course_color_custom_seed', '自定色相')]} selected={prefs.courseColorless ? 0 : prefs.courseColorMode + 1} onSelect={(i) => void update(i === 0 ? { courseColorless: true } : { courseColorless: false, courseColorMode: (i - 1) as 0 | 1 | 2, ...(i === 3 && prefs.courseColorSeedHue < 0 ? { courseColorSeedHue: courseColorAnchor(1, resolveThemeScheme(prefs.theme, resolveIsDark(prefs)).primary, -1) ?? 0 } : {}) })} />
+    <SegmentedSwitcher containerColor="var(--md-surface-container-highest)" options={[t('course_color_uniform', '统一底色'), t('course_color_classic', '经典'), t('course_color_follow_theme', '跟随主题'), t('course_color_custom_seed', '自定色相')]} selected={prefs.courseColorless ? 0 : prefs.courseColorMode + 1} onSelect={(i) => void update(i === 0 ? { courseColorless: true } : { courseColorless: false, courseColorMode: (i - 1) as 0 | 1 | 2, ...(i === 3 && prefs.courseColorSeedHue < 0 ? { courseColorSeedHue: courseColorAnchor(1, resolveThemeScheme(prefs.theme, resolveIsDark(prefs)).primary, -1) ?? 0 } : {}) })} />
     {!prefs.courseColorless && prefs.courseColorMode === 2 && <SliderRow label={t('course_color_seed_label', '种子色相')} value={Math.max(0, prefs.courseColorSeedHue)} min={0} max={360} step={1} formatValue={v => `${Math.round(v)}°`} onCommit={courseColorSeedHue => void update({ courseColorSeedHue })} />}
     <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }} aria-label={t('course_color_preview', '配色预览')}>
       {preview.map(course => { const color = pickCourseColor(course, resolveIsDark(prefs), neutral, prefs.courseColorless); const text = rgbToHex(textColorOn(parseHex(color) ?? [255, 255, 255], resolveIsDark(prefs), parseHex(courseNeutralTokens(resolveIsDark(prefs)).onSurface) ?? [0, 0, 0])); return <span key={course.groupId} style={{ padding: '6px 12px', borderRadius: 8, whiteSpace: 'nowrap', color: text, background: color }}>{course.courseName}</span> })}

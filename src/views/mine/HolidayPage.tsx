@@ -168,15 +168,14 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
         </IconBtn>
       </div>
 
-      <div style={{ ...cardStyle, padding: '6px 16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <span className="m3-title-small" style={{ fontWeight: 600 }}>{t('holiday_data_source')}</span>
-          <span
-            className="m3-body-small"
-            style={{ marginLeft: 10, flex: 1, minWidth: 0, color: 'var(--md-on-surface-variant)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-          >
-            {t('holiday_source_label')}
-          </span>
+      <div style={{ ...cardStyle, padding: '4px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52 }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span className="m3-body-medium">{t('holiday_data_source')}</span>
+            <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {t('holiday_source_label')}
+            </span>
+          </div>
           {yearStatus === 'loading' ? (
             <span role="progressbar" style={{ width: 18, height: 18, padding: 2, boxSizing: 'border-box', flexShrink: 0 }}>
               <span
@@ -194,12 +193,12 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
           )}
         </div>
         {yearStatus === 'failed' && (
-          <div className="m3-body-small" style={{ color: 'var(--md-error)', padding: '4px 0 6px' }}>{t('holiday_data_failed')}</div>
+          <div className="m3-body-small" style={{ color: 'var(--md-error)', padding: '4px 0 8px' }}>{t('holiday_data_failed')}</div>
         )}
       </div>
 
       <div style={{ ...cardStyle, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span className="m3-title-small" style={{ fontWeight: 600 }}>{t('holiday_makeup_title')}</span>
+        <span className="m3-card-title">{t('holiday_makeup_title')}</span>
         <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
           {t(tableId === null ? 'holiday_makeup_no_table' : 'holiday_makeup_subtitle')}
         </span>
@@ -360,7 +359,7 @@ function HolidayTransferCard({
     <div style={{ ...cardStyle, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="m3-title-small" style={{ fontWeight: 600 }}>{segment.name || shortDateSlash(segment.startDate)}</div>
+          <div className="m3-card-title">{segment.name || shortDateSlash(segment.startDate)}</div>
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{segmentDateLabel(segment)}</div>
         </div>
         <IconBtn label={t('holiday_transfer_edit_segment')} color="var(--md-on-surface-variant)" onClick={onEditSegment}>
@@ -394,7 +393,7 @@ function HolidayMappingCard({
   const { t } = useTranslation()
   return (
     <div style={{ ...cardStyle, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>{title}</span>
+      <span className="m3-card-title" style={{ color: 'var(--md-on-surface-variant)' }}>{title}</span>
       <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{hint}</span>
       {entries.map((entry) => (
         <div key={entry.sourceDate} style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}>
@@ -432,21 +431,21 @@ function HolidayTransferRow({
     setMenuOpen(false)
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', padding: '6px 0' }}>
-      <span className="m3-body-large" style={{ flex: 1, minWidth: 0 }}>{dayLabel(date, dayNames)}</span>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
+      <span className="m3-body-medium" style={{ flex: 1, minWidth: 0 }}>{dayLabel(date, dayNames)}</span>
       <IconArrowForward size={18} color="var(--md-on-surface-variant)" />
-      <div style={{ flex: 1, minWidth: 0, marginLeft: 10, position: 'relative' }}>
+      <div style={{ flex: 1, minWidth: 0, marginLeft: 8, position: 'relative' }}>
         <button data-glass-plain
           type="button"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
           style={{
-            width: '100%', display: 'flex', alignItems: 'center', padding: '8px 14px', borderRadius: 12, border: 'none',
+            width: '100%', display: 'flex', alignItems: 'center', padding: '8px 16px', borderRadius: 12, border: 'none',
             background: targetColor, color: targetContentColor, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
           }}
         >
-          <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, fontWeight: 500 }}>
+          <span className="m3-body-medium" style={{ flex: 1, minWidth: 0 }}>
             {targetDate === null ? '—' : dayLabel(targetDate, dayNames)}
           </span>
           <IconArrowDropDown style={{ transform: menuOpen ? 'rotate(180deg)' : undefined }} />
@@ -517,8 +516,8 @@ function HolidayRemovedCard({ segments, onRestore }: { segments: HolidayRange[];
     <div style={{ ...cardStyle, padding: '8px 16px' }}>
       {segments.map((seg, i) => (
         <div key={seg.id}>
-          <div style={{ display: 'flex', alignItems: 'center', padding: '6px 0' }}>
-            <span className="m3-body-large" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface-variant)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
+            <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface-variant)' }}>
               {seg.name || shortDateSlash(seg.startDate)}
             </span>
             <span className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', marginRight: 12 }}>{segmentDateLabel(seg)}</span>

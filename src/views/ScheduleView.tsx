@@ -629,6 +629,7 @@ function ScheduleContent({
                 options={[t('view_full', { defaultValue: '周视图' }), t('view_cards', { defaultValue: '网格' })]}
                 selected={display === 'full' ? 0 : 1}
                 onSelect={(i) => setViewMode(i === 0 ? 'full' : 'cards')}
+                stackable={false}
               />
             </div>
           )}
@@ -640,8 +641,8 @@ function ScheduleContent({
       {defaultTable && !sampleBannerOff && sampleMeta?.id === String(defaultTable.id) && !sampleMeta.dismissed && (
         <div
           style={{
-            display: 'flex', alignItems: 'center', gap: 10, margin: '0 16px 4px',
-            padding: '10px 14px', borderRadius: 14,
+            display: 'flex', alignItems: 'center', gap: 8, margin: '0 16px 4px',
+            padding: '8px 16px', borderRadius: 14,
             background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)',
           }}
         >
@@ -1034,16 +1035,16 @@ function TableSwitcherDialog({
                   alignItems: 'center',
                   gap: 8,
                   borderRadius: 8,
-                  padding: '10px 8px',
+                  padding: '12px 8px',
                   cursor: 'pointer',
                   background: isCurrent ? 'var(--md-primary-container)' : 'var(--md-surface-container)',
                 }}
               >
                 <span
-                  className="m3-body-medium"
+                  className="m3-title-medium"
                   style={{
                     flex: 1,
-                    fontWeight: 500,
+                    fontWeight: 600,
                     color: isCurrent ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)',
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
@@ -1086,7 +1087,7 @@ function EmptyStateCard({ onGoImport, onCreateTable }: { onGoImport: () => void;
         textAlign: 'center',
       }}
     >
-      <div className="m3-title-large" style={{ fontWeight: 600 }}>{t('schedule_empty', { defaultValue: '还没有课表' })}</div>
+      <div className="m3-title-large">{t('schedule_empty', { defaultValue: '还没有课表' })}</div>
       <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
         {t('schedule_empty_hint', { defaultValue: '前往课表管理导入，或手动创建第一张课表。' })}
       </div>
@@ -1141,7 +1142,7 @@ function NoCourseCard({
         textAlign: 'center',
       }}
     >
-      <div className="m3-title-large" style={{ fontWeight: 600 }}>
+      <div className="m3-title-large">
         {t('schedule_empty_name', { v1: tableName, defaultValue: `「${tableName}」还是空的` })}
       </div>
       <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>

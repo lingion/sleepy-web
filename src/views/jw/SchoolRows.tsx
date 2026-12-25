@@ -15,7 +15,7 @@ export function SchoolRow({ school, onPick, position, total }: { school: SchoolI
     data-android-available={availableOnAndroid} onClick={onPick}>
     <span className="jw-row-icon"><IconSchool size={20} /></span>
     <span className="jw-row-copy">
-      <span className="jw-school-name m3-body-large">
+      <span className="jw-school-name m3-body-medium">
         {badge && <span className="jw-school-badge m3-label-small" style={{ background: badge.bg, color: badge.fg }}>
           {t(badge.labelKey)}{badge.secondaryLabelKey ? ` · ${t(badge.secondaryLabelKey)}` : ''}
         </span>}
@@ -31,7 +31,7 @@ export function CustomUrlEntryRow({ onClick }: { onClick: () => void }) {
   return <button type="button" className="jw-school-row jw-link-row" data-glass-plain onClick={onClick}>
     <span className="jw-row-icon"><IconLink size={20} /></span>
     <span className="jw-row-copy">
-      <span className="jw-school-name m3-body-large">{t('custom_url_entry')}</span>
+      <span className="jw-school-name m3-body-medium">{t('custom_url_entry')}</span>
       <span className="jw-row-detail m3-body-small">{t('custom_url_entry_hint')}</span>
     </span>
   </button>
@@ -45,7 +45,7 @@ export function UrlDirectRow({ pick, typedUrl, onPick }: { pick: UrlPick; typedU
     className="jw-school-row jw-link-row jw-url-direct" data-glass-plain onClick={onPick}>
     <span className="jw-row-icon"><IconLink size={20} /></span>
     <span className="jw-row-copy">
-      <span className="jw-school-name m3-body-large">{t('url_direct_login')}</span>
+      <span className="jw-school-name m3-body-medium">{t('url_direct_login')}</span>
       <span className="jw-row-detail m3-body-small">{typedUrl}</span>
       <span className="jw-url-hint m3-label-small" data-detected={!!(pick.matched || pick.protocol)}>{hint}</span>
     </span>

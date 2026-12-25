@@ -105,7 +105,7 @@ export function CourseDetailSheet({
         {/* Header */}
         <div
           style={{
-            background: 'var(--md-surface-container)', padding: '16px 20px 12px',
+            background: 'var(--md-surface-container)', padding: 16,
             borderRadius: '28px 28px 0 0',
           }}
         >
@@ -123,13 +123,13 @@ export function CourseDetailSheet({
           </div>
         </div>
 
-        <div style={{ padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <span
             className="m3-label-medium"
             style={{
               alignSelf: 'flex-start', background: 'var(--md-secondary-container)',
               // SleepyTheme.shapes.medium = RoundedCornerShape(12.dp)
-              color: 'var(--md-on-secondary-container)', padding: '6px 12px', borderRadius: 12,
+              color: 'var(--md-on-secondary-container)', padding: '8px 12px', borderRadius: 12,
             }}
           >
             {timeString}
@@ -146,8 +146,8 @@ export function CourseDetailSheet({
 
           {/* 默认置顶选择区 — 仅 ≥2 图层冲突簇显示 (v7.10.16p) */}
           {clusterInfo && layers.length >= 2 && (
-            <div role="radiogroup" aria-label={t('conflict_default_top_title', '选择默认置顶课程')} style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingTop: 4 }}>
-              <div className="m3-title-small" style={{ fontWeight: 600, padding: '4px 0' }}>
+            <div role="radiogroup" aria-label={t('conflict_default_top_title', '选择默认置顶课程')} style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 4 }}>
+              <div className="m3-card-title" style={{ padding: '4px 0' }}>
                 {t('conflict_default_top_title', '选择默认置顶课程')}
               </div>
               {layers.map((layer) => {
@@ -186,8 +186,8 @@ export function CourseDetailSheet({
             <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
               onClick={() => onEdit(course)}
               style={{
-                // SleepyTheme.shapes.large = RoundedCornerShape(16.dp); 14px 纵向 padding 贴 M3 Button 40dp 高
-                padding: '14px 12px', borderRadius: 16, border: 'none', cursor: 'pointer',
+                // SleepyTheme.shapes.large = RoundedCornerShape(16.dp); 12px 纵向 padding
+                padding: '12px', borderRadius: 16, border: 'none', cursor: 'pointer',
                 background: 'var(--md-primary)', color: 'var(--md-on-primary)',
                 fontSize: 14, fontWeight: 600,
               }}

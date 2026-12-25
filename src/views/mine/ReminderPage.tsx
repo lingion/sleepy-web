@@ -140,87 +140,89 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
   }
 
   return (
-    <SettingsScaffold title={t('reminder_title')} onBack={onBack}>
+    <SettingsScaffold title={t('reminder_title')} onBack={onBack} gap={12}>
       {/* Master toggle card */}
       <ReminderCard>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 4 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
           <IconTitleSub
             icon={<IconNotifications size={20} />}
             title={t('reminder_master_title')}
             sub={t('reminder_master_sub')}
           />
-          <Switch checked={prefs.masterEnabled} onChange={(v) => void onMasterToggle(v)} />
+          <Switch checked={prefs.masterEnabled} onChange={(v) => void onMasterToggle(v)} compact />
         </div>
         {notifyState === 'unsupported' && (
-          <p className="m3-body-small" style={{ margin: '8px 4px 0', color: 'var(--md-on-surface-variant)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
             {t('reminder_web_notify_unsupported')}
           </p>
         )}
         {notifyState === 'denied' && (
-          <p className="m3-body-small" style={{ margin: '8px 4px 0', color: 'var(--md-error)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-error)' }}>
             {t('reminder_web_notify_denied')}
           </p>
         )}
         {notifyState === 'granted' && (
-          <p className="m3-body-small" style={{ margin: '8px 4px 0', color: 'var(--md-on-surface-variant)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
             {t('reminder_web_only')}
           </p>
         )}
       </ReminderCard>
 
       <SettingsCard title={t('settings_table_reminder_scope')} expanded={tablesExpanded} onToggle={() => setTablesExpanded((v) => !v)}>
-        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column' }}>
           <TableReminderContent embedded />
         </div>
       </SettingsCard>
 
       {vis.beforeClassCard && (
         <ReminderCard>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
             <IconTitleSub
               icon={<IconSchool size={20} />}
               title={t('reminder_before_class_title')}
               sub={t('reminder_before_class_sub')}
             />
-            <Switch checked={prefs.beforeClassEnabled} onChange={(v) => update({ beforeClassEnabled: v })} />
+            <Switch checked={prefs.beforeClassEnabled} onChange={(v) => update({ beforeClassEnabled: v })} compact />
           </div>
 
           {vis.beforeClassMinutes && (
             <>
               <SubDivider />
               {/* Free-input minutes field */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '12px 0 4px' }}>
                 <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)', flex: 1 }}>{t('reminder_before_minutes_label')}</span>
-                <label style={{ ...fieldStyle, width: 120, display: 'flex', alignItems: 'center', padding: '10px 12px' }}>
+                <label style={{ ...fieldStyle, width: 120, display: 'flex', alignItems: 'center', padding: '8px 12px' }}>
                   <input
                     aria-label={t('reminder_before_minutes_label')}
                     value={minutesInput}
                     onChange={(e) => setMinutesInput(filterMinutesInput(minutesInput, e.target.value))}
                     inputMode="numeric"
-                    style={{ width: '100%', minWidth: 0, border: 'none', outline: 'none', background: 'transparent', font: 'inherit', fontSize: 16, color: 'var(--md-on-surface)' }}
+                    style={{ width: '100%', minWidth: 0, border: 'none', outline: 'none', background: 'transparent', font: 'inherit', fontSize: 14, color: 'var(--md-on-surface)' }}
                   />
                   <span className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', whiteSpace: 'nowrap', marginLeft: 4 }}>
                     {t('reminder_before_minutes_unit')}
                   </span>
                 </label>
               </div>
-              <SubDivider />
-              <p className="m3-body-small" style={{ margin: '8px 4px 8px 52px', color: 'var(--md-on-surface-variant)' }}>
+              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
                 {beforeClassPreviewText}
               </p>
               <SubDivider />
-              <div style={{ padding: '8px 4px', display: 'grid', gap: 8 }}>
+              <div style={{ padding: '12px 0', display: 'grid', gap: 4 }}>
                 <span className="m3-body-medium">{t('reminder_mode_label')}</span>
-                <SegmentedSwitcher options={[t('reminder_mode_banner'), t('reminder_mode_fluid')]} selected={prefs.fluidEnabled ? 1 : 0} onSelect={index => update({ bannerEnabled: index === 0, fluidEnabled: index === 1 })} />
                 <p className="m3-body-small" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>{t(prefs.fluidEnabled ? 'reminder_mode_fluid_sub' : 'reminder_mode_banner_sub')}</p>
                 {prefs.fluidEnabled && <p className="m3-label-small" style={{ margin: 0, color: 'var(--md-primary)' }}>{t('reminder_experimental_tag')} · {t('reminder_fluid_unavailable_web')}</p>}
+                <SegmentedSwitcher style={{ marginTop: 8 }} containerColor="var(--md-surface-container-highest)" options={[t('reminder_mode_banner'), t('reminder_mode_fluid')]} selected={prefs.fluidEnabled ? 1 : 0} onSelect={index => update({ bannerEnabled: index === 0, fluidEnabled: index === 1 })} />
               </div>
               {vis.fluidFields && (
                 <>
                   <SubDivider />
-                  <div style={{ padding: '8px 4px' }}>
+                  <div style={{ padding: '12px 0' }}>
                     <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_fluid_fields')}</div>
-                    <div style={{ height: 6 }} />
+                    <p className="m3-body-small" style={{ margin: '4px 0 0', color: 'var(--md-on-surface-variant)' }}>
+                      {t('reminder_fluid_note')}
+                    </p>
+                    <div style={{ height: 12 }} />
                     <div style={{ position: 'relative' }}>
                       <button data-glass-plain
                         type="button"
@@ -232,8 +234,8 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                         <span className="m3-label-small" style={{ display: 'block', color: 'var(--md-on-surface-variant)' }}>
                           {t('reminder_fluid_fields_hint')}
                         </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                          <span className="m3-body-large" style={{ flex: 1, color: 'var(--md-on-surface)' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                          <span className="m3-body-medium" style={{ flex: 1, color: 'var(--md-on-surface)' }}>
                             {t(fluidPrimaryLabelKey(prefs.fluidPrimary))}
                           </span>
                           <span style={{ color: 'var(--md-on-surface-variant)', display: 'inline-flex' }}>
@@ -270,9 +272,6 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                         </>
                       )}
                     </div>
-                    <p className="m3-body-small" style={{ margin: '6px 0 0', color: 'var(--md-on-surface-variant)' }}>
-                      {t('reminder_fluid_note')}
-                    </p>
                     <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
                       type="button"
                       onClick={() => void sendFluidTest()}
@@ -303,13 +302,13 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
           + 明日预告子项(开关+时间+预览), 全在 if (dailyEnabled) 内。 */}
       {vis.dailyCard && (
         <ReminderCard>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
             <IconTitleSub
               icon={<IconSchedule size={20} />}
               title={t('reminder_daily_title')}
               sub={t('reminder_daily_sub')}
             />
-            <Switch checked={prefs.dailyEnabled} onChange={(v) => update({ dailyEnabled: v })} />
+            <Switch checked={prefs.dailyEnabled} onChange={(v) => update({ dailyEnabled: v })} compact />
           </div>
 
           {vis.dailyTimeRow && (
@@ -329,14 +328,14 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setShowTimePicker('today')
                 }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 4px', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
               >
-                <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_daily_time_label')}</span>
-                <span className="m3-body-large" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.dailyTime}</span>
+                <span style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                  <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_daily_time_label')}</span>
+                  <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{todayPreviewText}</span>
+                </span>
+                <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.dailyTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '8px 4px 8px 4px', color: 'var(--md-on-surface-variant)' }}>
-                {todayPreviewText}
-              </p>
               <SubDivider />
               <ReminderToggleRow
                 title={t('reminder_tomorrow_toggle_title')}
@@ -352,14 +351,14 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setShowTimePicker('tomorrow')
                 }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 4px', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
               >
-                <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_tomorrow_time_label')}</span>
-                <span className="m3-body-large" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.tomorrowTime}</span>
+                <span style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                  <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_tomorrow_time_label')}</span>
+                  <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{tomorrowPreviewText}</span>
+                </span>
+                <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.tomorrowTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '8px 4px 8px 4px', color: 'var(--md-on-surface-variant)' }}>
-                {tomorrowPreviewText}
-              </p>
             </>
           )}
         </ReminderCard>
@@ -367,14 +366,13 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
 
       <ReminderCard>
         <ReminderToggleRow title={t('reminder_date_rules_title')} subtitle={t('reminder_date_rules_subtitle')} checked={prefs.dateRulesEnabled} onChange={dateRulesEnabled => update({ dateRulesEnabled })} />
-        {!prefs.dateRulesEnabled ? <p className="m3-body-small">{t('reminder_date_rules_inactive')}</p> : <>
+        {prefs.dateRulesEnabled && <>
           <SubDivider />
-          <p className="m3-body-small">{t('reminder_date_rules_advanced_subtitle')}</p>
           {([
             ['publicHolidayReminder', 'public_holiday'], ['transferHolidayReminder', 'transfer_holiday'],
             ['makeupWorkdayReminder', 'makeup_workday'], ['ordinaryWeekendReminder', 'ordinary_weekend'],
           ] as const).map(([key, label]) => <ReminderToggleRow key={key} title={t(`reminder_date_rules_${label}`)} subtitle="" checked={prefs[key]} onChange={value => update({ [key]: value })} />)}
-          <button data-glass-plain type="button" className="m3-button-tonal" onClick={onOpenHoliday}>{t('reminder_date_rules_advanced_button')}</button>
+          <button data-glass-plain type="button" className="m3-button-tonal" style={{ marginBottom: 12 }} onClick={onOpenHoliday}>{t('reminder_date_rules_advanced_button')}</button>
         </>}
       </ReminderCard>
 
@@ -394,13 +392,13 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
   )
 }
 
-/** ReminderCard — shapes.large(16dp) + surfaceContainer + 16dp padding */
+/** ReminderCard — shapes.large(16dp) + surfaceContainer; 卡片只留左右 16, 上下内距由各行提供 */
 function ReminderCard({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
         display: 'flex', flexDirection: 'column', width: '100%', boxSizing: 'border-box',
-        background: 'var(--md-surface-container)', borderRadius: 16, padding: 16,
+        background: 'var(--md-surface-container)', borderRadius: 16, padding: '0 16px',
       }}
     >
       {children}
@@ -422,14 +420,14 @@ function IconTitleSub({ icon, title, sub }: { icon: ReactNode; title: string; su
         {icon}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div className="m3-body-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{sub}</div>
+        <div className="m3-card-title">{title}</div>
+        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{sub}</div>
       </div>
     </div>
   )
 }
 
-/** ReminderToggleRow — bodyMedium SemiBold 标题 (+可选 tag pill) + bodySmall 副标题 + 主题色 Switch */
+/** ReminderToggleRow — bodyMedium 标题 (+可选 tag pill) + bodySmall 副标题 + 主题色 Switch */
 function ReminderToggleRow({
   title, subtitle, tag, checked, onChange,
 }: {
@@ -441,36 +439,36 @@ function ReminderToggleRow({
   onChange: (v: boolean) => void
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 4px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span className="m3-body-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{title}</span>
           {tag != null && (
             <span
               className="m3-label-small"
               style={{
                 color: 'var(--md-primary)', fontWeight: 500,
                 background: 'color-mix(in srgb, var(--md-primary) 12%, transparent)',
-                borderRadius: 999, padding: '2px 6px',
+                borderRadius: 999, padding: '4px 8px',
               }}
             >
               {tag}
             </span>
           )}
         </div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
+        {subtitle !== '' && <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
       </div>
-      <Switch checked={checked} onChange={onChange} />
+      <Switch checked={checked} onChange={onChange} compact />
     </div>
   )
 }
 
-/** SubDivider — HorizontalDivider(padding start 52dp, outline @ hairline) */
+/** SubDivider — HorizontalDivider(outline @ hairline), 与卡内文字左边线对齐 */
 function SubDivider() {
   return (
     <div
       style={{
-        height: 1, marginLeft: 52,
+        height: 1,
         background: 'color-mix(in srgb, var(--md-outline) 30%, transparent)',
       }}
     />
@@ -504,7 +502,7 @@ function FluidFieldItem({
       style={{
         display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 16px',
         border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left',
-        color: 'var(--md-on-surface)', font: 'inherit', boxSizing: 'border-box',
+        color: 'var(--md-on-surface)', font: 'inherit', fontSize: 14, boxSizing: 'border-box',
       }}
     >
       <input
@@ -518,7 +516,7 @@ function FluidFieldItem({
         // M3 RadioButton: selected=primary / unselected=onSurfaceVariant
         style={{ accentColor: 'var(--md-primary)', width: 20, height: 20, pointerEvents: 'none', flexShrink: 0 }}
       />
-      <span className="m3-body-large">{label}</span>
+      <span className="m3-body-medium">{label}</span>
     </button>
   )
 }
@@ -528,10 +526,10 @@ function ReliabilityBlock({ notification, onRequestPermission }: { notification:
   const { t } = useTranslation()
   const status = notification === 'granted' ? t('reminder_reliability_ready') : notification === 'denied' ? t('reminder_reliability_missing') : t('reminder_reliability_not_applicable')
   return (
-    <div style={{ marginTop: 12, padding: '12px 4px 0', borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
-      <div className="m3-body-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('reminder_reliability_title')}</div>
-      <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('reminder_reliability_notification', { v1: status })}</div>
-      <div className="m3-body-small" style={{ marginTop: 6, color: 'var(--md-on-surface-variant)' }}>{t('reminder_web_only')}</div>
+    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
+      <div className="m3-card-title">{t('reminder_reliability_title')}</div>
+      <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('reminder_reliability_notification', { v1: status })}</div>
+      <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('reminder_web_only')}</div>
       {notification === 'default' && (
         <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
           type="button"
@@ -584,9 +582,9 @@ function TimePickerDialog({
           style={{
             ...fieldStyle,
             width: '100%',
-            padding: '12px 14px',
+            padding: '12px 16px',
             font: 'inherit',
-            fontSize: 20,
+            fontSize: 16,
             fontVariantNumeric: 'tabular-nums',
             accentColor: 'var(--md-primary)',
           }}

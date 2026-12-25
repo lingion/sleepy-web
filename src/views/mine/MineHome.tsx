@@ -61,7 +61,6 @@ export function MineHome({
     <div className="mine-home" style={{ paddingBottom: 16 + navExtraBottom }}>
       <header className="mine-home-header">
         <h1 className="m3-headline-medium">{t('tab_mine')}</h1>
-        <p className="m3-body-medium">{t('mine_subtitle')}</p>
       </header>
       <section className="mine-home-stats" aria-label={t('mine_subtitle')}>
         <StatItem value={tables.length} label={t('mine_stat_tables')} onClick={onOpenAllTables} />
@@ -70,13 +69,13 @@ export function MineHome({
         <span className="mine-home-stat-divider" aria-hidden="true" />
         <StatItem value={periodCount} label={t('mine_stat_period_tables')} onClick={onOpenPeriodTables} />
       </section>
-      <h2 id="mine-appearance-heading" className="mine-home-section m3-title-small">{t('settings_group_appearance_display')}</h2>
+      <h2 id="mine-appearance-heading" className="mine-home-section m3-section-title">{t('settings_group_appearance_display')}</h2>
       <div className="mine-home-group" role="group" aria-labelledby="mine-appearance-heading">
         <SettingsItem icon={<IconPalette size={20} />} label={t('mine_appearance')} detail={t(uiStyle === 'liquid_glass' ? 'dock_theme_liquid_glass' : 'dock_theme_classic')} onClick={onOpenAppearance} />
         <Divider />
         <SettingsItem icon={<MineIcon name="ViewWeek" />} label={t('mine_schedule_settings')} detail={startViewSummary} onClick={onOpenScheduleDisplay} />
       </div>
-      <h2 id="mine-schedule-heading" className="mine-home-section m3-title-small">{t('settings_group_schedule_reminders')}</h2>
+      <h2 id="mine-schedule-heading" className="mine-home-section m3-section-title">{t('settings_group_schedule_reminders')}</h2>
       <div className="mine-home-group" role="group" aria-labelledby="mine-schedule-heading">
         <SettingsItem icon={<IconNotifications size={20} />} label={t('reminder_title')} detail={t(reminderOn ? 'settings_state_on' : 'settings_state_off')} onClick={onOpenReminder} />
         <Divider />
@@ -84,7 +83,7 @@ export function MineHome({
         <Divider />
         <SettingsItem icon={<MineIcon name="Widgets" />} label={t('mine_widget')} onClick={() => onOpenWidgets?.()} />
       </div>
-      <h2 id="mine-data-heading" className="mine-home-section m3-title-small">{t('settings_group_general_data')}</h2>
+      <h2 id="mine-data-heading" className="mine-home-section m3-section-title">{t('settings_group_general_data')}</h2>
       <div className="mine-home-group" role="group" aria-labelledby="mine-data-heading">
         <SettingsItem icon={<IconTune size={20} />} label={t('mine_general')} detail={languageName} onClick={onOpenGeneral} />
         <Divider />
@@ -111,8 +110,8 @@ function Divider() {
 function SettingsItem({ icon, label, detail, onClick, highlighted = false }: { icon: ReactNode; label: string; detail?: string; onClick: () => void; highlighted?: boolean }) {
   return <button type="button" className="mine-home-item" data-glass-plain data-highlighted={highlighted || undefined} onClick={onClick}>
     <span className="mine-home-item-icon">{icon}</span>
-    <span className="mine-home-item-label m3-body-large">{label}</span>
-    {detail !== undefined && <span className="mine-home-item-detail m3-body-medium">{detail}</span>}
+    <span className="mine-home-item-label m3-body-medium">{label}</span>
+    {detail !== undefined && <span className="mine-home-item-detail m3-body-small">{detail}</span>}
   </button>
 }
 

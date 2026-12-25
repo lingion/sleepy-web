@@ -191,13 +191,13 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
         paddingBottom: 16 + navExtraBottom,
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        gap: 24,
         background: 'var(--md-background)',
       }}
     >
       <h1
         className="m3-headline-medium"
-        style={{ margin: 0, fontSize: 28, lineHeight: '36px', fontWeight: 500, color: 'var(--md-on-background)' }}
+        style={{ margin: 0, fontWeight: 700, color: 'var(--md-on-background)' }}
       >
         {t('tab_manage')}
       </h1>
@@ -220,19 +220,19 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
-            gap: 8,
+            gap: 4,
             cursor: 'pointer',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="m3-title-small" style={{ fontWeight: 600, flex: 1, color: 'var(--md-primary)' }}>
+            <span className="m3-label-medium" style={{ flex: 1, color: 'var(--md-primary)' }}>
               {t('manage_current_table')}
             </span>
             <span className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
               {t('manage_view_all_tables')}
             </span>
           </div>
-          <div className="m3-title-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>
+          <div className="m3-title-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>
             {defaultTable.name}
           </div>
           <div
@@ -249,7 +249,7 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
       )}
 
       {/* 管理按钮 5 卡 — ManagementPage.kt:120-153, spacedBy(12dp) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <ManageCard
           icon={IconFileUpload}
           title={t('manage_import')}
@@ -309,9 +309,9 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
 }
 
 /** ManageCard — ManagementPage.kt:172-203 1:1:
- *  surface-container 底 radius 16 padding 16; 左 44×44 radius 12 primary-container
- *  图标方块(22px 图标 on-primary-container); 右列 padding-start 14, titleSmall SemiBold
- *  + 2dp spacer + bodySmall on-surface-variant。 */
+ *  surface-container 底 radius 16 padding 12/16; 左 44×44 radius 12 primary-container
+ *  图标方块(22px 图标 on-primary-container); 右列 padding-start 12, bodyMedium
+ *  + 4dp spacer + bodySmall on-surface-variant。 */
 function ManageCard({
   icon: Icon,
   title,
@@ -330,7 +330,7 @@ function ManageCard({
         display: 'flex',
         alignItems: 'center',
         width: '100%',
-        padding: 16,
+        padding: '12px 16px',
         border: 'none',
         cursor: 'pointer',
         textAlign: 'left',
@@ -352,14 +352,14 @@ function ManageCard({
       >
         <Icon size={22} color="var(--md-on-primary-container)" />
       </div>
-      <div style={{ flex: 1, paddingLeft: 14, minWidth: 0 }}>
-        <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>
+      <div style={{ flex: 1, paddingLeft: 12, minWidth: 0 }}>
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>
           {title}
         </div>
-        <div style={{ height: 2 }} />
+        <div style={{ height: 4 }} />
         <div
           className="m3-body-small"
-          style={{ fontSize: 12, lineHeight: '16px', color: 'var(--md-on-surface-variant)' }}
+          style={{ color: 'var(--md-on-surface-variant)' }}
         >
           {subtitle}
         </div>

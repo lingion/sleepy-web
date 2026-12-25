@@ -49,17 +49,17 @@ export function ScheduleConflictBottomSheet({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',
-          borderRadius: '28px 28px 0 0', padding: '20px 16px calc(32px + env(safe-area-inset-bottom))',maxHeight:'90dvh',overflowY:'auto',
+          borderRadius: '28px 28px 0 0', padding: '24px 16px calc(32px + env(safe-area-inset-bottom))',maxHeight:'90dvh',overflowY:'auto',
         }}
       >
-        <div className="m3-title-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>
+        <div className="m3-title-large" style={{ color: 'var(--md-on-surface)' }}>
           {t('schedule_conflict_dialog_title')}
         </div>
         <div style={{ height: 8 }} />
         <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
           {t('schedule_conflict_dialog_summary', { v1: periodTableName, v2: summaryTail })}
         </div>
-        <div style={{ height: 20 }} />
+        <div style={{ height: 24 }} />
 
         <ConflictOption
           title={t('schedule_conflict_option_detach_title')}
@@ -78,7 +78,7 @@ export function ScheduleConflictBottomSheet({
           subtitle={syncSub}
           onClick={() => onSelect(SchedulePolicy.SYNC)}
         />
-        <div style={{ height: 20 }} />
+        <div style={{ height: 24 }} />
 
         {/* 「取消」= 撤销本次作息改动, 其他字段草稿保留 */}
         <button data-glass-plain
@@ -86,7 +86,7 @@ export function ScheduleConflictBottomSheet({
           onClick={onCancel}
           className="m3-label-large"
           style={{
-            width: '100%', padding: '14px 0', borderRadius: 16, border: 'none', cursor: 'pointer',
+            width: '100%', padding: '12px 0', borderRadius: 16, border: 'none', cursor: 'pointer',
             background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)',
             fontWeight: 500,
           }}
@@ -106,11 +106,11 @@ function ConflictOption({ title, subtitle, onClick }: { title: string; subtitle:
       style={{
         display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer',
         background: 'var(--md-surface-container)', border: 'none',
-        borderRadius: 16, padding: '14px 16px', color: 'var(--md-on-surface)',
+        borderRadius: 16, padding: '12px 16px', color: 'var(--md-on-surface)',
       }}
     >
-      <div className="m3-body-large" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
-      <div style={{ height: 2 }} />
+      <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
+      <div style={{ height: 4 }} />
       <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
     </button>
   )

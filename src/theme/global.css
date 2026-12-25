@@ -49,40 +49,55 @@ body {
   font-size: 16px;
   line-height: 24px;
   font-weight: 500;
-  letter-spacing: 0.15px;
+  letter-spacing: 0;
 }
 .m3-title-small {
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  letter-spacing: 0.1px;
+  letter-spacing: 0;
 }
 .m3-body-medium {
   font-size: 14px;
   line-height: 20px;
   font-weight: 400;
-  letter-spacing: 0.25px;
+  letter-spacing: 0;
 }
 .m3-label-large {
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  letter-spacing: 0.1px;
+  letter-spacing: 0;
 }
 .m3-label-medium {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 .m3-label-small {
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 
 /* 缺档补齐 — Theme.kt:206-216,242-253 官方值 (37 处消费此前落浏览器默认) */
+.m3-section-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--md-on-surface-variant);
+}
+:root[data-ui-style="liquid_glass"] .m3-section-title { font-weight: 500; }
+.m3-card-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--md-on-surface);
+}
 .m3-headline-medium {
   font-size: 28px;
   line-height: 36px;
@@ -92,13 +107,13 @@ body {
   font-size: 16px;
   line-height: 24px;
   font-weight: 400;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
 }
 .m3-body-small {
   font-size: 12px;
   line-height: 16px;
   font-weight: 400;
-  letter-spacing: 0.4px;
+  letter-spacing: 0;
 }
 
 /* 扩展字号 — Theme.kt SleepyTextStyle (295-300) 函数式四档 */
@@ -251,7 +266,7 @@ body {
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-  letter-spacing: .1px;
+  letter-spacing: 0;
   cursor: pointer;
   background: var(--md-primary);
   color: var(--md-on-primary);
@@ -336,3 +351,8 @@ button:focus-visible, [role="button"]:focus-visible, [role="slider"]:focus-visib
 .schedule-toolbar[data-grouped="true"] .week-controls > button {width:32px !important;height:32px !important;border-radius:16px !important;}
 .schedule-toolbar[data-grouped="true"] .week-label {min-height:32px;padding:4px 8px !important;border-radius:0;}
 .schedule-toolbar[data-grouped="true"] .week-controls > div {border-inline:1px solid var(--md-outline-variant);}
+/* 触屏窄时间框: 时钟图标透明铺满, 点哪里都能打开选择器, 时间文字不再被图标挤掉; 鼠标仍可点选时或分直接输入 */
+.time-field-compact { position: relative; }
+@media (pointer: coarse) { .time-field-compact::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; } }
+/* 鼠标加窄窗口: 图标会挤掉分钟, 只留直接输入 */
+@media (pointer: fine) and (max-width: 480px) { .time-field-compact::-webkit-calendar-picker-indicator { display: none; } }

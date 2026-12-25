@@ -9,8 +9,8 @@ export function JwCapturePage({ school }: {
   onHtml: (html: string) => void
   onFetchError: (outcome: Extract<FetchOutcome, { ok: false }>) => void
 }) {
-  return <div className="m3-card" style={{padding:20}}>
-    <h2>{school.name}</h2>
+  return <div className="m3-card" style={{padding:16}}>
+    <h2 className="m3-title-medium" style={{ margin: 0, fontWeight: 600 }}>{school.name}</h2>
     <p role="alert">{jwWebUnsupported()}</p>
   </div>
 }

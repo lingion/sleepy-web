@@ -23,8 +23,8 @@ export function TableReminderContent({ embedded = false }: { embedded?: boolean 
     finally { setPending(rows => rows.filter(row => row !== id)) }
   }
   return <>
-    <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', margin: 0 }}>{t(master ? 'table_reminder_subtitle' : 'table_reminder_master_off')}</p>
-    {tables?.length === 0 && <p>{t('table_reminder_empty')}</p>}
+    <p className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)', margin: 0, paddingInline: embedded ? 0 : 16 }}>{t(master ? 'table_reminder_subtitle' : 'table_reminder_master_off')}</p>
+    {tables?.length === 0 && <p className="m3-body-medium" style={{ margin: 0, paddingInline: embedded ? 0 : 16 }}>{t('table_reminder_empty')}</p>}
     {resolveReminderTableScope(tables ?? []).map(table => <div key={table.id} style={{ padding: embedded ? 0 : '0 16px', borderRadius: 16, background: embedded ? 'transparent' : 'var(--md-surface-container)', opacity: pending.includes(table.id) ? .6 : 1, pointerEvents: pending.includes(table.id) ? 'none' : undefined }} aria-busy={pending.includes(table.id)}>
       <ToggleRow label={table.name} checked={table.reminderEnabled !== 0} onChange={enabled => void toggle(table.id, enabled)} />
     </div>)}

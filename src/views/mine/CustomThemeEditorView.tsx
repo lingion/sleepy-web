@@ -138,7 +138,7 @@ export function CustomThemeEditorView({
   }
 
   return (
-    <SettingsScaffold title={editing ? t('theme_custom_edit') : t('theme_new')} onBack={onBack} gap={12}>
+    <SettingsScaffold title={editing ? t('theme_custom_edit') : t('theme_new')} onBack={onBack}>
       {/* 隐藏取色器 — 原生 color input 承接四角色 + 主色生成整套 */}
       <input
         ref={colorInputRef}
@@ -156,7 +156,7 @@ export function CustomThemeEditorView({
       />
 
       {/* ── 实时预览: 迷你课表样例(顶栏条 + 胶囊 + 卡片), 用草稿派生 scheme 渲染 ── */}
-      <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('theme_editor_preview')}</div>
+      <div className="m3-section-title" style={{ paddingInline: 16, marginTop: 16 }}>{t('theme_editor_preview')}</div>
       <DraftPreview scheme={scheme} />
 
       {/* ── 三动作区 ── */}
@@ -179,7 +179,7 @@ export function CustomThemeEditorView({
         onClick={onSave}
         style={{
           width: '100%', height: 56, borderRadius: 16, border: 'none', cursor: 'pointer',
-          background: 'var(--md-primary)', color: 'var(--md-on-primary)', font: 'inherit', fontWeight: 600, fontSize: 16,
+          background: 'var(--md-primary)', color: 'var(--md-on-primary)', font: 'inherit', fontWeight: 600, fontSize: 14,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}
       >
@@ -234,8 +234,8 @@ function ActionEntry({ icon, title, desc, onClick }: { icon: JSX.Element; title:
     >
       <div style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--md-primary)', flexShrink: 0 }}>{icon}</div>
       <div style={{ flex: 1 }}>
-        <div className="m3-title-small" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{desc}</div>
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
+        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{desc}</div>
       </div>
     </div>
   )
@@ -250,13 +250,13 @@ function RoleRow({ title, desc, swatch, onClick }: { title: string; desc: string
       onClick={onClick}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       style={{
-        display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px',
+        display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '12px 16px',
         borderRadius: 12, background: 'var(--md-surface-container)', cursor: 'pointer',
       }}
     >
       <div style={{ flex: 1 }}>
-        <div className="m3-title-small" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{desc}</div>
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
+        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{desc}</div>
       </div>
       <div style={{ width: 32, height: 32, borderRadius: '50%', background: swatch, flexShrink: 0 }} />
     </div>
@@ -276,9 +276,9 @@ function DraftPreview({ scheme }: { scheme: ReturnType<typeof deriveCustomScheme
         <div style={{ alignSelf: 'flex-start', borderRadius: 999, background: scheme.primary, padding: '4px 12px' }}>
           <span className="m3-label-medium" style={{ color: scheme.onPrimary }}>{t('schedule_week_prefix', { v1: 8, defaultValue: '' })}</span>
         </div>
-        <div style={{ borderRadius: 12, background: scheme.secondaryContainer, padding: 10 }}>
+        <div style={{ borderRadius: 12, background: scheme.secondaryContainer, padding: 12 }}>
           <div className="m3-title-small" style={{ color: scheme.onSecondaryContainer }}>{t('theme_editor_preview_card_title')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <span style={{ borderRadius: 999, background: scheme.tertiary, color: scheme.onTertiary, padding: '1px 8px', fontSize: 11 }}>1-2</span>
             <span className="m3-body-small" style={{ color: scheme.onSecondaryContainer }}>{t('theme_editor_preview_card_room')}</span>
           </div>

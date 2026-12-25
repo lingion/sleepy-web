@@ -3,7 +3,7 @@
 .occurrence-editor h2,.occurrence-editor p { margin: 0; }
 .occurrence-inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .occurrence-inline > * { min-width: 0; }
-.occurrence-field { display: flex; flex: 1; flex-direction: column; gap: 6px; font-size: 13px; color: var(--md-on-surface-variant); }
+.occurrence-field { display: flex; flex: 1; flex-direction: column; gap: 8px; font-size: 14px; color: var(--md-on-surface-variant); }
 .occurrence-field input { width: 100%; min-width: 0; height: 48px; border: none; border-bottom: 1px solid var(--md-outline); border-radius: 12px 12px 0 0; padding: 10px 12px; font: inherit; background: var(--md-surface-container-highest); color: var(--md-on-surface); }
 .occurrence-primary,.occurrence-secondary,.occurrence-danger { min-height: 48px; border: none; border-radius: 16px; padding: 12px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .occurrence-primary { background: var(--md-primary); color: var(--md-on-primary); }

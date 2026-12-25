@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { SettingsCard, SettingsScaffold, SliderRow, Switch } from './shared'
+import { FlatCard, SettingsCard, SettingsScaffold, SliderRow, Switch } from './shared'
 
 afterEach(cleanup)
 
@@ -96,4 +96,20 @@ describe('SliderRow commit semantics', () => {
     fireEvent.keyUp(slider, { key: 'ArrowRight' })
     expect(onCommit).toHaveBeenCalledWith(55)
   })
+})
+
+it('设置卡内顺序是标题、说明、控件, 切换栏独占一行', () => {
+  render(<FlatCard title="默认视图" subtitle="启动时显示" options={['周视图', '网格']} selectedKey={0} onSelect={() => {}} />)
+  const title = screen.getByText('默认视图')
+  const subtitle = screen.getByText('启动时显示')
+  const control = screen.getByRole('button', { name: '周视图' }).parentElement as HTMLElement
+  expect(title.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(subtitle.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const card = control.parentElement as HTMLElement
+  expect(card.style.flexDirection).toBe('column')
+  expect(card.style.gap).toBe('12px')
+  expect(control.style.width).toBe('100%')
+  expect(title.parentElement?.style.gap).toBe('4px')
+  expect(title.classList.contains('m3-body-medium')).toBe(true)
+  expect(subtitle.classList.contains('m3-body-small')).toBe(true)
 })

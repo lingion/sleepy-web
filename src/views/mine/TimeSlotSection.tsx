@@ -73,7 +73,7 @@ export function TimeSlotSection({
         style={{ display: 'flex', alignItems: 'center', padding: 16, cursor: 'pointer', gap: 8 }}
       >
         <div style={{ flex: 1 }}>
-          <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('edit_table_time_slots')}</div>
+          <div className="m3-card-title">{t('edit_table_time_slots')}</div>
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
             {t('n_periods', { v1: rows.length })} · {expanded ? t('collapse') : t('expand')}
           </div>
@@ -83,8 +83,9 @@ export function TimeSlotSection({
         </span>
       </div>
       {expanded && (
-        <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <SegmentedSwitcher
+            containerColor="var(--md-surface-container-highest)"
             options={
               hasPeriodTableTab
                 ? [t('mode_manual'), t('mode_auto'), t('period_tables_tab')]
@@ -126,7 +127,7 @@ function PeriodTableBindTab({
   return (
     <div
       style={{
-        display: 'flex', flexDirection: 'column', gap: 6,
+        display: 'flex', flexDirection: 'column', gap: 8,
         maxHeight: 240, overflowY: 'auto',
       }}
     >
@@ -167,7 +168,7 @@ function BindChoiceRow({
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } }}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        borderRadius: 12, padding: '10px 12px', cursor: 'pointer',
+        borderRadius: 12, padding: 12, cursor: 'pointer',
         background: selected ? 'var(--md-primary-container)' : 'var(--md-surface)',
       }}
     >
@@ -206,7 +207,7 @@ function ManualTimeSlotEditor({
       <div
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '6px 12px',
+          padding: '8px 12px',
         }}
       >
         <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
@@ -229,8 +230,8 @@ function ManualTimeSlotEditor({
       {/* Rows — surfaceContainerLow r16(shapes.large) pad10 gap10 */}
       <div
         style={{
-          background: 'var(--md-surface-container-low)', borderRadius: 16, padding: 10,
-          display: 'flex', flexDirection: 'column', gap: 10,
+          background: 'var(--md-surface-container-low)', borderRadius: 16, padding: 8,
+          display: 'flex', flexDirection: 'column', gap: 8,
         }}
       >
         {rows.map((r, i) => (
@@ -240,6 +241,7 @@ function ManualTimeSlotEditor({
             </span>
             <input
               type="time"
+              className="time-field-compact"
               value={r.start}
               aria-label={`${t('start_label')} ${t('course_node_format', { v1: r.node })}`}
               onChange={(e) => {
@@ -251,6 +253,7 @@ function ManualTimeSlotEditor({
             />
             <input
               type="time"
+              className="time-field-compact"
               value={r.end}
               aria-label={`${t('end_label')} ${t('course_node_format', { v1: r.node })}`}
               onChange={(e) => {
@@ -299,7 +302,7 @@ function SmartPeriodEditor({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {/* ===== 输入区 ===== */}
-      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>{t('edit_period_input')}</div>
+      <div className="m3-card-title">{t('edit_period_input')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <NumberField
           label={t('edit_period_duration_label')}
@@ -352,7 +355,7 @@ function SmartPeriodEditor({
       {/* ===== Break 分组区 ===== */}
       {config.breaks.length > 0 && (
         <>
-          <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>{t('break_assign_hint')}</div>
+          <div className="m3-card-title">{t('break_assign_hint')}</div>
           {config.breaks.map((br, groupIdx) => (
             <BreakGroupSection
               key={groupIdx}
@@ -379,7 +382,7 @@ function SmartPeriodEditor({
       )}
 
       {/* ===== 预览 ===== */}
-      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4, marginTop: 8 }}>{t('preview')}</div>
+      <div className="m3-card-title" style={{ marginTop: 8 }}>{t('preview')}</div>
       <PreviewList config={config} />
     </div>
   )
@@ -400,7 +403,7 @@ function DurationGroupSection({
   )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>{t('timeslot_duration_groups_title')}</div>
+      <div className="m3-card-title">{t('timeslot_duration_groups_title')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
         <AddBreakChip label={t('short_duration')} color="var(--md-on-tertiary-container)" bg="var(--md-tertiary-container)" onAdd={() => addDuration(false)} />
         <AddBreakChip label={t('long_duration')} color="var(--md-on-primary-container)" bg="var(--md-primary-container)" onAdd={() => addDuration(true)} />
@@ -475,7 +478,7 @@ function BreakGroupSection({
                   minHeight: 36, borderRadius: 8, border: 'none', cursor: 'pointer',
                   background: selected ? groupColor : 'var(--md-surface-container-high)',
                   color: selected ? 'var(--md-on-primary)' : 'var(--md-on-surface-variant)',
-                  fontWeight: selected ? 700 : 400,
+                  fontWeight: selected ? 600 : 400,
                 }}
               >
                 {posIdx + 1}.5
@@ -502,7 +505,7 @@ function PreviewList({ config }: { config: SmartPeriodConfig }) {
     <div
       style={{
         background: 'var(--md-surface-container)', borderRadius: 12, padding: 12,
-        display: 'flex', flexDirection: 'column', gap: 2,
+        display: 'flex', flexDirection: 'column', gap: 4,
       }}
     >
       {rows.map((slot, i) => {
@@ -532,11 +535,11 @@ function AddBreakChip({ label, color, bg, onAdd }: { label: string; color: strin
       onClick={onAdd}
       className="m3-label-large"
       style={{
-        flex: 1, padding: '9px 12px', borderRadius: 10, border: 'none', cursor: 'pointer',
+        flex: 1, padding: 12, borderRadius: 10, border: 'none', cursor: 'pointer',
         background: bg, color, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
       }}
     >
-      <span style={{ fontSize: 15 }}>+</span> {label}
+      <span style={{ fontSize: 14 }}>+</span> {label}
     </button>
   )
 }

@@ -48,7 +48,7 @@ export function UpdateChangelogDialog({
           borderRadius: 28, padding: 24, gap: 16, boxSizing: 'border-box',
         }}
       >
-        <div className="m3-title-large" style={{ fontWeight: 700, color: 'var(--md-on-surface)' }}>
+        <div className="m3-title-large" style={{ color: 'var(--md-on-surface)' }}>
           {failed ? t('update_check_failed_title') : t('update_found_title', { v1: state.version })}
         </div>
         <div style={{ overflowY: 'auto', flex: 1, color: 'var(--md-on-surface-variant)' }}>
@@ -80,7 +80,7 @@ function MarkdownChangelog({ markdown }: { markdown: string }) {
         if (block.kind === 'heading') {
           const cls = block.level === 1 ? 'm3-title-large' : block.level === 2 ? 'm3-title-medium' : 'm3-title-small'
           return (
-            <div key={bi} className={cls} style={{ fontWeight: 700, color: 'var(--md-on-surface-variant)', padding: '10px 0 2px' }}>
+            <div key={bi} className={cls} style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)', padding: '12px 0 4px' }}>
               {block.text}
             </div>
           )
@@ -89,7 +89,7 @@ function MarkdownChangelog({ markdown }: { markdown: string }) {
           return (
             <div key={bi}>
               {block.items.map((item, ii) => (
-                <div key={ii} className="m3-body-small" style={{ display: 'flex', gap: 8, padding: '2px 0 2px 6px' }}>
+                <div key={ii} className="m3-body-small" style={{ display: 'flex', gap: 8, padding: '4px 0 4px 8px' }}>
                   <span style={{ color: 'var(--md-primary)' }}>•</span>
                   <span style={{ flex: 1, color: 'var(--md-on-surface-variant)' }}>
                     <InlineSpans text={item} />
@@ -100,7 +100,7 @@ function MarkdownChangelog({ markdown }: { markdown: string }) {
           )
         }
         return (
-          <div key={bi} className="m3-body-small" style={{ padding: '2px 0', color: 'var(--md-on-surface-variant)' }}>
+          <div key={bi} className="m3-body-small" style={{ padding: '4px 0', color: 'var(--md-on-surface-variant)' }}>
             <InlineSpans text={block.text} />
           </div>
         )

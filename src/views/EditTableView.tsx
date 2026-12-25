@@ -191,7 +191,7 @@ export function EditTableView({
 
   if (!table || name === null || startDate === null || maxWeekText === null || rowsDraft === null || smartConfig === null) {
     return (
-      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
         <p className="m3-body-medium" role="status">
           {tables.length > 0 && !table ? t('edit_table_not_found') : t('loading')}
@@ -364,13 +364,13 @@ export function EditTableView({
   }
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <SubPageHeader onBack={requestLeave} title={t('edit_table_title')} />
       {discardDialog}
 
       {/* 基础信息 — 圆角与下方作息表卡一致 (Android EditTableScreen 为 extraLarge 28) */}
       <div className="m3-card" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('edit_table_basic_info')}</div>
+        <div className="m3-card-title">{t('edit_table_basic_info')}</div>
         <FilledTextField label={t('edit_table_name')} value={name} onChange={setName} />
         <FilledTextField type="date" label={t('edit_table_start_date')} value={startDate} onChange={setStartDate} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -388,10 +388,10 @@ export function EditTableView({
           )}
         </div>
         {/* 每表独立提醒开关: 关闭后本表不发课前提醒/每日摘要/流体云(全局开关仍总控) — Android EditTableScreen 同位 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="m3-body-medium">{t('edit_table_reminder_enable')}</div>
-            <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('edit_table_reminder_desc')}</div>
+            <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('edit_table_reminder_desc')}</div>
           </div>
           <Switch checked={reminderChecked} onChange={setReminderChoice} label={t('edit_table_reminder_enable')} />
         </div>
@@ -465,7 +465,7 @@ export function EditTableView({
         style={{
           height: 56, borderRadius: 16, border: 'none', cursor: maxWeekInvalid || saving ? 'not-allowed' : 'pointer', opacity: maxWeekInvalid || saving ? 0.38 : 1,
           background: 'var(--md-primary)', color: 'var(--md-on-primary)',
-          fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         }}
       >
         <IconCheck size={18} /> {saving ? t('course_saving') : t('edit_table_save')}

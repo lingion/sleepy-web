@@ -341,7 +341,7 @@ export function AddCourseView({
   }
 
   const sameNamePrompt = sameNameMatch ? (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div role="status" aria-live="polite" className="m3-body-small" style={{ color: 'var(--md-error)', fontWeight: 500 }}>
         {t('course_same_name_title', '已存在同名课程')}
       </div>
@@ -354,7 +354,7 @@ export function AddCourseView({
           className="m3-label-large"
           onClick={() => nameInputRef.current?.focus()}
           style={{
-            padding: '6px 12px',
+            padding: '8px 12px',
             borderRadius: 999,
             border: '1px solid var(--md-outline)',
             background: 'transparent',
@@ -369,7 +369,7 @@ export function AddCourseView({
           className="m3-label-large"
           onClick={() => switchToEditExisting(sameNameMatch)}
           style={{
-            padding: '6px 12px',
+            padding: '8px 12px',
             borderRadius: 999,
             border: 'none',
             background: 'var(--md-secondary-container)',
@@ -415,7 +415,7 @@ export function AddCourseView({
   }
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <SubPageHeader onBack={()=>{if(!saving)requestLeave()}} title={isEditing ? t('edit_course') : t('create_course')} />
       {discardDialog}
 
@@ -423,13 +423,13 @@ export function AddCourseView({
         <div
           className="m3-card"
           style={{
-            padding: 14,
+            padding: 16,
             borderRadius: 16,
             background: 'var(--md-error-container)',
             color: 'var(--md-on-error-container)',
           }}
         >
-          <div className="m3-title-small" style={{ fontWeight: 600, marginBottom: 6 }}>
+          <div className="m3-card-title" style={{ marginBottom: 8 }}>
             {t('fix_issues_first')}
           </div>
           {validationIssues.slice(0, 4).map((iss, i) => (
@@ -453,8 +453,8 @@ export function AddCourseView({
         }}
       >
         <div>
-          <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('course_basic_info')}</div>
-          <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('course_basic_info_sub')}</div>
+          <div className="m3-card-title">{t('course_basic_info')}</div>
+          <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('course_basic_info_sub')}</div>
         </div>
         <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
         {sameNamePrompt}
@@ -485,8 +485,8 @@ export function AddCourseView({
         }}
       >
         <div>
-          <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('week_range')}</div>
-          <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('week_range_sub')}</div>
+          <div className="m3-card-title">{t('week_range')}</div>
+          <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('week_range_sub')}</div>
         </div>
         <IntRangeSlider label={`${t('week_range')} ${startWeek}–${endWeek}`} max={Math.max(defaultTable?.maxWeek ?? 20, endWeek)} start={startWeek} end={endWeek} initialStart={editingCourse?.startWeek} initialEnd={editingCourse?.endWeek} onChange={(s,e) => { setStartWeek(s); setEndWeek(e) }} />
         <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
@@ -502,9 +502,9 @@ export function AddCourseView({
       </div>
 
       {/* 上课时段 */}
-      <div style={{ padding: '0 4px' }}>
-        <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('meeting_slots')}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('meeting_slots_sub')}</div>
+      <div style={{ padding: '0 16px' }}>
+        <div className="m3-section-title">{t('meeting_slots')}</div>
+        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('meeting_slots_sub')}</div>
       </div>
 
       {meetingBlocks.map((block, index) => (
@@ -600,7 +600,7 @@ export function AddCourseView({
         style={{
           height: 56, borderRadius: 16, padding: '0 16px', border: 'none', cursor: canSave ? 'pointer' : 'default',
           background: 'var(--md-primary)', color: 'var(--md-on-primary)',
-          fontSize: 15, fontWeight: 600, opacity: canSave ? 1 : 0.5,
+          fontSize: 14, fontWeight: 600, opacity: canSave ? 1 : 0.5,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         }}
       >
@@ -725,7 +725,7 @@ function MeetingBlockCard({
     <div
       className="m3-card"
       style={{
-        padding: 14,
+        padding: 16,
         borderRadius: 16,
         // issue#9 延伸: NumberField 被夹紧时 block.clamped=true 也走 errorContainer
         background: issues.length > 0 || block.clamped ? 'var(--md-error-container)' : 'var(--md-surface-container-high)',
@@ -739,8 +739,8 @@ function MeetingBlockCard({
       )}
       <div data-slot-header style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div data-glass-plain role="button" tabIndex={0} aria-label={title} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(!expanded) } }} style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}>
-          <div className="m3-title-small" style={{ fontWeight: 600 }}>{title}</div>
-          <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
+          <div className="m3-card-title">{title}</div>
+          <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>
             {block.days.length === 0
               ? t('select_at_least_one_day')
               : t('selected_days', { v1: block.days.slice().sort((a, b) => a - b).map((d) => localizedDay(d, i18n.language)).join(' / ') })}
@@ -831,15 +831,15 @@ function MeetingBlockCard({
           aria-expanded={irregularOpen}
           onClick={() => setIrregularOpen((v) => !v)}
           style={{
-            display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
-            padding: '10px 12px', userSelect: 'none',
+            display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, cursor: 'pointer',
+            padding: '12px', userSelect: 'none',
           }}
         >
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span className="m3-body-medium" style={{ fontWeight: 600 }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span className="m3-body-medium">
               {t('irregular_options_section')}
             </span>
-            <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
+            <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
               {irregularOpen
                 ? t('irregular_options_section_sub')
                 : irregularOptionsSummary(
@@ -894,10 +894,10 @@ function MeetingBlockCard({
             {block.isIrregularNode && selectedCandidate && (
               <div
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
+                  display: 'flex', alignItems: 'center', gap: 12,
                   background: selectedCandidate.exists ? 'var(--md-secondary-container)' : 'var(--md-surface-container-highest)',
                   color: selectedCandidate.exists ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface)',
-                  borderRadius: 12, padding: '10px 12px',
+                  borderRadius: 12, padding: '12px',
                 }}
               >
                 <span className="m3-body-medium" style={{ flex: 1 }}>
@@ -983,7 +983,7 @@ function MeetingBlockCard({
       />
 
       {block.weekType === 3 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
               {t('course_weeks_pick_individual', '按周次点选')}
@@ -992,7 +992,7 @@ function MeetingBlockCard({
               {t('course_weeks_selected_count', { v1: (block.selectedWeeks ?? []).length, defaultValue: `已选 ${(block.selectedWeeks ?? []).length} 周` })}
             </span>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {Array.from({ length: maxWeek }, (_, idx) => idx + 1).map((w) => {
               const selectedSet = new Set(block.selectedWeeks ?? [])
               const active = selectedSet.has(w)
@@ -1056,7 +1056,7 @@ function MeetingBlockCard({
       {/* 候选节次弹层 — Before/After 两组, exists 行 secondaryContainer, else 行 surfaceContainerHighest (§2.2) */}
       {edgePickerOpen && (
         <Overlay onDismiss={() => setEdgePickerOpen(false)}>
-          <h2 className="m3-title-medium" style={{ margin: 0 }}>{t('irregular_node_pick')}</h2>
+          <h2 className="m3-title-large" style={{ margin: 0 }}>{t('irregular_node_pick')}</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {edgeCandidates(timeJson).map((c) => (
               <button data-glass-plain
@@ -1073,7 +1073,7 @@ function MeetingBlockCard({
                 className="m3-body-medium"
                 style={{
                   width: '100%', textAlign: 'left',
-                  padding: '10px 12px', border: 'none', cursor: 'pointer',
+                  padding: '12px', border: 'none', cursor: 'pointer',
                   borderRadius: 12,
                   background: c.exists ? 'var(--md-secondary-container)' : 'var(--md-surface-container-highest)',
                   color: c.exists ? 'var(--md-on-secondary-container)' : 'var(--md-on-surface)',
@@ -1243,7 +1243,7 @@ function ColorSection({
       </div>
       {!useDifferent && <GroupColorValue hex={groupColor}/>}
       {useDifferent && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {/* 自动 — 32dp 高胶囊, 选中 primaryContainer 底, 文字随语言加宽 */}
           <button data-glass-plain
             onClick={() => onChange({ colorMode: 1, color: '' })}
@@ -1298,13 +1298,13 @@ function ColorSection({
 const fieldStyle = compactFieldStyle
 
 const ghostStyle: React.CSSProperties = {
-  padding: '8px 14px',
+  padding: '8px 16px',
   borderRadius: 12,
   border: 'none',
   cursor: 'pointer',
   background: 'var(--md-surface-container-high)',
   color: 'var(--md-on-surface)',
-  fontSize: 13,
+  fontSize: 14,
 }
 
 function Field({ label, value, onChange, multiline = false, inputRef }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; inputRef?: React.RefObject<HTMLInputElement> }) {
@@ -1373,10 +1373,10 @@ function SwitchRow({
   onChange: (v: boolean) => void
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="m3-body-medium">{label}</span>
-        <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{sub}</span>
+        <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{sub}</span>
       </div>
       <Switch checked={checked} onChange={onChange} label={label} />
     </div>
@@ -1399,7 +1399,7 @@ function NewEdgeSlotDialog({
   const valid = parseHm(start) !== null && parseHm(end) !== null
   return (
     <Overlay onDismiss={onDismiss}>
-      <h2 className="m3-title-medium" style={{ margin: 0 }}>
+      <h2 className="m3-title-large" style={{ margin: 0 }}>
         {t('irregular_node_new_title', { v1: node })}
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1443,7 +1443,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 440, width: '100%', minWidth:0,maxHeight:'calc(100dvh - 32px)',overflowY:'auto',boxSizing:'border-box',display: 'flex', flexDirection: 'column', gap: 12, padding: 20 }}
+        style={{ maxWidth: 440, width: '100%', minWidth:0,maxHeight:'calc(100dvh - 32px)',overflowY:'auto',boxSizing:'border-box',display: 'flex', flexDirection: 'column', gap: 12, padding: 24 }}
       >
         {children}
       </div>
