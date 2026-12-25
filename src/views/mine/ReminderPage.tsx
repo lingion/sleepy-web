@@ -140,10 +140,10 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
   }
 
   return (
-    <SettingsScaffold title={t('reminder_title')} onBack={onBack}>
+    <SettingsScaffold title={t('reminder_title')} onBack={onBack} gap={12}>
       {/* Master toggle card */}
       <ReminderCard>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '4px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
           <IconTitleSub
             icon={<IconNotifications size={20} />}
             title={t('reminder_master_title')}
@@ -152,31 +152,31 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
           <Switch checked={prefs.masterEnabled} onChange={(v) => void onMasterToggle(v)} compact />
         </div>
         {notifyState === 'unsupported' && (
-          <p className="m3-body-small" style={{ margin: '8px 0 0', color: 'var(--md-on-surface-variant)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
             {t('reminder_web_notify_unsupported')}
           </p>
         )}
         {notifyState === 'denied' && (
-          <p className="m3-body-small" style={{ margin: '8px 0 0', color: 'var(--md-error)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-error)' }}>
             {t('reminder_web_notify_denied')}
           </p>
         )}
         {notifyState === 'granted' && (
-          <p className="m3-body-small" style={{ margin: '8px 0 0', color: 'var(--md-on-surface-variant)' }}>
+          <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
             {t('reminder_web_only')}
           </p>
         )}
       </ReminderCard>
 
       <SettingsCard title={t('settings_table_reminder_scope')} expanded={tablesExpanded} onToggle={() => setTablesExpanded((v) => !v)}>
-        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column' }}>
           <TableReminderContent embedded />
         </div>
       </SettingsCard>
 
       {vis.beforeClassCard && (
         <ReminderCard>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '4px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
             <IconTitleSub
               icon={<IconSchool size={20} />}
               title={t('reminder_before_class_title')}
@@ -204,8 +204,7 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                   </span>
                 </label>
               </div>
-              <SubDivider />
-              <p className="m3-body-small" style={{ margin: '8px 0', color: 'var(--md-on-surface-variant)' }}>
+              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
                 {beforeClassPreviewText}
               </p>
               <SubDivider />
@@ -303,7 +302,7 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
           + 明日预告子项(开关+时间+预览), 全在 if (dailyEnabled) 内。 */}
       {vis.dailyCard && (
         <ReminderCard>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '4px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0' }}>
             <IconTitleSub
               icon={<IconSchedule size={20} />}
               title={t('reminder_daily_title')}
@@ -334,7 +333,7 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_daily_time_label')}</span>
                 <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.dailyTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '8px 0', color: 'var(--md-on-surface-variant)' }}>
+              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
                 {todayPreviewText}
               </p>
               <SubDivider />
@@ -357,7 +356,7 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_tomorrow_time_label')}</span>
                 <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.tomorrowTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '8px 0', color: 'var(--md-on-surface-variant)' }}>
+              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
                 {tomorrowPreviewText}
               </p>
             </>
@@ -367,14 +366,13 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
 
       <ReminderCard>
         <ReminderToggleRow title={t('reminder_date_rules_title')} subtitle={t('reminder_date_rules_subtitle')} checked={prefs.dateRulesEnabled} onChange={dateRulesEnabled => update({ dateRulesEnabled })} />
-        {!prefs.dateRulesEnabled ? <p className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('reminder_date_rules_inactive')}</p> : <>
+        {prefs.dateRulesEnabled && <>
           <SubDivider />
-          <p className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('reminder_date_rules_advanced_subtitle')}</p>
           {([
             ['publicHolidayReminder', 'public_holiday'], ['transferHolidayReminder', 'transfer_holiday'],
             ['makeupWorkdayReminder', 'makeup_workday'], ['ordinaryWeekendReminder', 'ordinary_weekend'],
           ] as const).map(([key, label]) => <ReminderToggleRow key={key} title={t(`reminder_date_rules_${label}`)} subtitle="" checked={prefs[key]} onChange={value => update({ [key]: value })} />)}
-          <button data-glass-plain type="button" className="m3-button-tonal" onClick={onOpenHoliday}>{t('reminder_date_rules_advanced_button')}</button>
+          <button data-glass-plain type="button" className="m3-button-tonal" style={{ marginBottom: 12 }} onClick={onOpenHoliday}>{t('reminder_date_rules_advanced_button')}</button>
         </>}
       </ReminderCard>
 
@@ -394,13 +392,13 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
   )
 }
 
-/** ReminderCard — shapes.large(16dp) + surfaceContainer + 16dp padding */
+/** ReminderCard — shapes.large(16dp) + surfaceContainer; 卡片只留左右 16, 上下内距由各行提供 */
 function ReminderCard({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
         display: 'flex', flexDirection: 'column', width: '100%', boxSizing: 'border-box',
-        background: 'var(--md-surface-container)', borderRadius: 16, padding: 16,
+        background: 'var(--md-surface-container)', borderRadius: 16, padding: '0 16px',
       }}
     >
       {children}
@@ -458,7 +456,7 @@ function ReminderToggleRow({
             </span>
           )}
         </div>
-        <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
+        {subtitle !== '' && <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
       </div>
       <Switch checked={checked} onChange={onChange} compact />
     </div>
@@ -528,7 +526,7 @@ function ReliabilityBlock({ notification, onRequestPermission }: { notification:
   const { t } = useTranslation()
   const status = notification === 'granted' ? t('reminder_reliability_ready') : notification === 'denied' ? t('reminder_reliability_missing') : t('reminder_reliability_not_applicable')
   return (
-    <div style={{ marginTop: 12, padding: '12px 0 0', borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
+    <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
       <div className="m3-card-title">{t('reminder_reliability_title')}</div>
       <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('reminder_reliability_notification', { v1: status })}</div>
       <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{t('reminder_web_only')}</div>
