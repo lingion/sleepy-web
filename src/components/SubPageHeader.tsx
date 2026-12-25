@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { IconArrowBack } from './icons'
 
-/** 子页顶栏 — 高 64, 返回钮 48, 标题 titleLarge, 与 SettingsScaffold 顶栏同规格 */
+/** 子页顶栏 — 高 64, 返回钮 48, 标题 titleLarge, 与 SettingsScaffold 顶栏同规格。
+ *  负边距抵消父容器的 16 内边距, 使返回钮与标题落在和 SettingsScaffold 相同的位置。 */
 export function SubPageHeader({ title, onBack, disabled }: { title: string; onBack: () => void; disabled?: boolean }) {
   const { t } = useTranslation()
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, flexShrink: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4, minHeight: 64, flexShrink: 0, margin: '-16px -12px 0' }}>
       <button
         type="button"
         data-glass-role="regular" data-glass-icon="true"

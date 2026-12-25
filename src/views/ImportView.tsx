@@ -278,10 +278,10 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
           return (
             <div
               key={fmt}
-              style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '4px 0' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}
             >
-              <span aria-hidden style={{ color: 'var(--md-primary)', marginTop: 2 }}>•</span>
-              <span className="m3-body-medium" style={{ width: 110, flexShrink: 0 }}>
+              <span aria-hidden style={{ color: 'var(--md-primary)' }}>•</span>
+              <span className="m3-body-medium" style={{ width: 120, flexShrink: 0 }}>
                 {t(keys.title)}
               </span>
               <span className="m3-body-small" style={{ flex: 1, color: 'var(--md-on-surface-variant)' }}>
@@ -297,8 +297,6 @@ export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImp
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  marginLeft: 8,
-                  marginTop: 4,
                   padding: 0, width: 48, height: 48,
                   border: 'none',
                   background: 'transparent',
@@ -754,7 +752,7 @@ function GhostBtn({ label, onClick }: { label: string; onClick: () => void }) {
 
 /** ImportMethodRow — ImportSheet.kt:473-521 1:1:
  *  40dp primary-container 圆角方块 (20dp on-primary-container 图标) + bodyLarge Medium 标签
- *  padding-start 12 + 可选 trailing 图标 (on-surface-variant)。整行可点, vertical 12 / horizontal 4。 */
+ *  padding-start 12 + 可选 trailing 图标 (on-surface-variant)。整行可点, vertical 12, 左缘与页面 16 对齐。 */
 function ImportMethodRow({
   icon: Icon,
   label,
@@ -777,7 +775,7 @@ function ImportMethodRow({
       disabled={disabled}
       style={{
         display: 'flex', alignItems: 'center', width: '100%',
-        padding: '12px 4px', border: 'none', cursor: 'pointer', textAlign: 'left',
+        padding: '12px 0', border: 'none', cursor: 'pointer', textAlign: 'left',
         background: 'transparent', borderRadius: 12,
       }}
     >
