@@ -23,7 +23,7 @@ export function LicensePage({ onBack }: { onBack: () => void }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: -16 }}>
         <LicenseCard>
           <div className="m3-card-title">{t('license_gpl_section')}</div>
-          <div style={{ height: 8 }} />
+          <div style={{ height: 4 }} />
           <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>{t('license_gpl_body')}</div>
         </LicenseCard>
 
@@ -43,7 +43,7 @@ export function LicensePage({ onBack }: { onBack: () => void }) {
           <div onClick={() => toggle('__body__')} style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="m3-card-title">{t('license_attribution_section')}</div>
-              <div style={{ height: 8 }} />
+              <div style={{ height: 4 }} />
               <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>{t('license_attribution_note')}</div>
             </div>
             <ExpandButton expanded={bodyExpanded} onToggle={() => toggle('__body__')} />

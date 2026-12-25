@@ -434,7 +434,7 @@ function HolidayTransferRow({
     <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
       <span className="m3-body-medium" style={{ flex: 1, minWidth: 0 }}>{dayLabel(date, dayNames)}</span>
       <IconArrowForward size={18} color="var(--md-on-surface-variant)" />
-      <div style={{ flex: 1, minWidth: 0, marginLeft: 10, position: 'relative' }}>
+      <div style={{ flex: 1, minWidth: 0, marginLeft: 8, position: 'relative' }}>
         <button data-glass-plain
           type="button"
           aria-haspopup="menu"
