@@ -8,6 +8,7 @@
  * 左课表固定/右 Today·Manage·Mine 的 Master-Detail 双栏。
  */
 
+import { Toast } from './components/Toast'
 import { Fragment, startTransition, Suspense, useEffect, useRef, useState } from 'react'
 import { lazyPage, PageSuspense } from './startup/lazyPage'
 import { GlassControls } from './components/glass/GlassControls'
@@ -178,7 +179,7 @@ export function App() {
       window.setTimeout(() => setSharedNotice(null), 3500)
       exitSharePreview()
     } catch (error) {
-      setSharedNotice(error instanceof Error ? error.message : t('export_failed', '操作失败，请重试'))
+      setSharedNotice(error instanceof Error ? error.message : t('save_failed', '保存失败，请重试'))
       window.setTimeout(() => setSharedNotice(null), 4000)
     } finally {
       setSavingShared(false)
@@ -211,7 +212,7 @@ export function App() {
       }
       if (popped === 'editTable') void abandonPendingTable()
       const next = tabFromHash(hash)
-      // 栈里还有子页 = 仍在原视图内; 子页 hash 可能挂在别的 tab 名下 (我的→全部课表 #/管理/…),
+      // 栈里还有子页 = 仍在原视图内; 子页 hash 可能挂在别的 tab 名下 (我的→全部课表→编辑课表 #/管理/…),
       // 此时按 hash 切 tab 会卸掉当前视图。
       if (useBackStack.getState().stack.length === 0) {
         paneOwner.current = null
@@ -338,6 +339,7 @@ export function App() {
           onSave={() => { void saveSharedToLocal() }}
           onExit={exitSharePreview}
         />
+        {sharedNotice && <Toast>{sharedNotice}</Toast>}
       </div>
     )
   }
@@ -404,7 +406,7 @@ export function App() {
         ))}
       {publicSchedule && (
         <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 950, padding: '6px 10px', borderRadius: 999, background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)' }}>
-          <span className="m3-label-small">只读分享</span>
+          <span className="m3-label-small">{t('public_readonly', { defaultValue: '只读分享' })}</span>
         </div>
       )}
       </main>
@@ -415,18 +417,7 @@ export function App() {
         current={tab} dock={navDock} onSelect={(key) => selectTab(key as Tab)}
       />}
       {sharedNotice && (
-        <div
-          role="status"
-          style={{
-            position: 'fixed', bottom: 88, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 8, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {sharedNotice}
-        </div>
+        <Toast>{sharedNotice}</Toast>
       )}
     </div>
   )

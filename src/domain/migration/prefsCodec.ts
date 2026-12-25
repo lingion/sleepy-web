@@ -50,7 +50,7 @@ interface PrefsFieldMap {
 }
 
 const PrefsFieldMap: PrefsFieldMap[] = [
-  { field: 'uiStyle', key: 'dock_theme', type: 'STRING' },
+  { field: 'uiStyle', key: 'ui_style', type: 'STRING' },
   { field: 'courseColorMode', key: 'course_color_mode', type: 'INT' },
   { field: 'courseColorSeedHue', key: 'course_color_seed_hue', type: 'FLOAT' },
   { field: 'themeMode', key: 'theme_mode', type: 'STRING' },
@@ -210,6 +210,11 @@ async function encodePrefsFilesAsync(): Promise<PrefsFileSnapshot> {
   const prefs = await loadPrefs()
   for (const m of PrefsFieldMap) {
     const raw = (prefs as unknown as Record<string, unknown>)[m.field]
+    // 「日历不提醒」在本机是 null, 按安卓的 -1 哨兵写出, 不能当缺键丢掉
+    if (raw === null && m.field === 'calendarReminderMinutes') {
+      entries[m.key] = { type: 'INT', number: -1 }
+      continue
+    }
     if (raw === undefined || raw === null) continue
     if (m.nonTrivial && !m.nonTrivial(raw)) continue
     entries[m.key] = coerceValue(m.type, raw)
@@ -263,8 +268,13 @@ export function decodePrefs(text: string): PrefsSnapshot {
  * 把 PREFERENCES 快照按键写回 web。
  * @param overwrite true=先清提醒/节假日/主题 localStorage 键再写 (对应 Android 整文件 clear);
  *                 false=仅覆盖同名键 (MERGE)。Dexie Prefs 行两侧均按字段合并。
+ * @param tableIdMap 合并导入时的旧表 ID → 新表 ID; 给出后调休映射改挂新 ID, 映射不到的丢弃。
  */
-export async function applyPrefsFiles(snapshot: PrefsSnapshot, overwrite: boolean): Promise<void> {
+export async function applyPrefsFiles(
+  snapshot: PrefsSnapshot,
+  overwrite: boolean,
+  tableIdMap?: ReadonlyMap<number, number>,
+): Promise<void> {
   const main = snapshot.files['sleepy_prefs']
   if (main) {
     const next = await loadPrefs()
@@ -272,6 +282,9 @@ export async function applyPrefsFiles(snapshot: PrefsSnapshot, overwrite: boolea
     for (const [key, value] of Object.entries(main.entries)) {
       applyEntry(nextRec, key, value)
     }
+    // dock_theme 是旧键 (旧版网页备份与手机旧数据), 仅当包里没有 ui_style 时采用
+    const legacyStyle = main.entries['dock_theme']
+    if (legacyStyle && !main.entries['ui_style']) applyEntry(nextRec, 'ui_style', legacyStyle)
     await savePrefs(nextRec as unknown as Prefs)
     // 提醒/节假日/主题键: 先按 overwrite 清旧, 再逐键写
     if (overwrite) {
@@ -281,7 +294,7 @@ export async function applyPrefsFiles(snapshot: PrefsSnapshot, overwrite: boolea
       clearHolidayTransferKeys()
       if (lsGet('custom_themes') !== null) localStorage.removeItem('custom_themes')
     }
-    writeLocalEntries(main.entries, false)
+    writeLocalEntries(tableIdMap ? remapTransferKeys(main.entries, tableIdMap) : main.entries, false)
   }
   const themes = snapshot.files['custom_themes']
   if (themes) {
@@ -306,7 +319,10 @@ function unCoerceValue(m: PrefsFieldMap, v: PrefValue): unknown {
   switch (v.type) {
     case 'BOOL': return v.bool ?? false
     case 'INT':
-    case 'LONG': return v.number ?? 0
+    case 'LONG': {
+      const n = v.number ?? 0
+      return m.field === 'calendarReminderMinutes' && n < 0 ? null : n
+    }
     case 'FLOAT': return v.float ?? v.number ?? 0
     case 'STRING': {
       if (m.key === 'visible_days') {
@@ -329,6 +345,23 @@ function writeLocalEntries(entries: Record<string, PrefValue>, _overwrite: boole
     if (local === null) continue
     localStorage.setItem(local, stringifyForLocal(key, value))
   }
+}
+
+/** holiday_transfer_<旧表ID> 改写为新表 ID; 找不到对应新表的条目丢弃, 避免挂到本机别的表上。 */
+function remapTransferKeys(
+  entries: Record<string, PrefValue>,
+  tableIdMap: ReadonlyMap<number, number>,
+): Record<string, PrefValue> {
+  const out: Record<string, PrefValue> = {}
+  for (const [key, value] of Object.entries(entries)) {
+    if (!key.startsWith('holiday_transfer_')) {
+      out[key] = value
+      continue
+    }
+    const newId = tableIdMap.get(Number(key.slice('holiday_transfer_'.length)))
+    if (newId !== undefined) out[`holiday_transfer_${newId}`] = value
+  }
+  return out
 }
 
 function clearHolidayTransferKeys(): void {

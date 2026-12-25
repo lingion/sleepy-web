@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 import { db } from './db'
 import {
@@ -32,11 +32,10 @@ import {
   savePeriodTableForTable,
   updatePeriodTableContent,
   copyPeriodTableAs,
-  loadImportDrafts,
-  saveImportDraft,
-  deleteImportDraft,
+  executePolicyAndSave,
 } from './repository'
 import { useUndoStore } from './undoStore'
+import { useHolidayStore, getHolidayTransfers } from '../state/holidayStore'
 import type { Course } from './types'
 
 function mkCourse(partial: Partial<Course>): Omit<Course, 'id'> {
@@ -581,23 +580,66 @@ describe('C2 换绑快照 (preBindSnapshotJson 1:1) — 解绑不丢用户手工
   })
 })
 
-describe('导入草稿 import_drafts (Room v10 1:1)', () => {
-  const mkDraft = (id: string, over: Partial<Parameters<typeof saveImportDraft>[0]> = {}) => ({
-    id, sourceType: 'jw', sourceUrl: 'https://jw.example.edu.cn',
-    payloadJson: '{"rows":[]}', createdAt: 100, updatedAt: 100, ...over,
+describe('duplicateTable 副本完整性', () => {
+  const base = { startDate: '2026-09-01', maxWeek: 20, nodeCount: 12, timeJson: '[]', smartConfigJson: '', isDefault: 0 as const, createdAt: 1 }
+
+  async function source(): Promise<number> {
+    const id = await insertTable({ ...base, name: '源表' })
+    await insertCoursesKeepingGroups([
+      { ...mkCourse({ tableId: id, groupId: '', courseName: '甲' }) },
+      { ...mkCourse({ tableId: id, groupId: '', courseName: '乙', day: 2 }) },
+    ] as Course[])
+    return id
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    localStorage.clear()
   })
 
-  it('save/load/delete + updatedAt 降序', async () => {
-    await saveImportDraft(mkDraft('d1', { updatedAt: 100 }))
-    await saveImportDraft(mkDraft('d2', { updatedAt: 300 }))
-    await saveImportDraft(mkDraft('d3', { updatedAt: 200 }))
-    expect((await loadImportDrafts()).map((d) => d.id)).toEqual(['d2', 'd3', 'd1'])
-    // 同 id 幂等重试覆盖
-    await saveImportDraft(mkDraft('d1', { updatedAt: 400, payloadJson: '{"rows":[1]}' }))
-    const all = await loadImportDrafts()
-    expect(all).toHaveLength(3)
-    expect(all[0].payloadJson).toBe('{"rows":[1]}')
-    await deleteImportDraft('d1')
-    expect((await loadImportDrafts()).map((d) => d.id)).toEqual(['d2', 'd3'])
+  it('空 groupId 保持为空, 调休映射一并复制', async () => {
+    const id = await source()
+    useHolidayStore.getState().updateTransfer(id, '2026-10-01', '2026-10-10', 'seg')
+    const copy = await duplicateTable(id)
+    expect((await getCourses(copy)).map((c) => c.groupId)).toEqual(['', ''])
+    expect(getHolidayTransfers(copy)).toEqual(getHolidayTransfers(id))
+  })
+
+  it('没有 crypto.randomUUID 的环境也能复制', async () => {
+    const id = await insertTable({ ...base, name: '源表' })
+    await insertCourse(mkCourse({ tableId: id, groupId: 'g1' }))
+    vi.stubGlobal('crypto', {})
+    const copy = await duplicateTable(id)
+    const rows = await getCourses(copy)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].groupId).not.toBe('g1')
+    expect(rows[0].groupId).not.toBe('')
+  })
+
+  it('插课失败时不留下空副本', async () => {
+    const id = await source()
+    vi.spyOn(db.courses, 'bulkPut').mockRejectedValueOnce(new Error('quota'))
+    await expect(duplicateTable(id)).rejects.toThrow()
+    expect(await tableCount()).toBe(1)
+  })
+})
+
+describe('executePolicyAndSave DETACH_COPY 课程节次', () => {
+  it('以解绑前的共享作息为基准换算, 而非绑定前快照', async () => {
+    const rows = (...starts: string[]) =>
+      JSON.stringify(starts.map((start, i) => ({ node: i + 1, start, end: `${start.slice(0, 2)}:45` })))
+    const own = rows('08:00', '09:00', '10:00')
+    const shared = rows('07:00', '08:00', '09:00')
+    const ptId = await insertPeriodTable({ name: '共享', nodesPerDay: 3, timeJson: shared, smartConfigJson: '', createdAt: 1, updatedAt: 1 })
+    const id = await insertTable({ name: 'A', startDate: '2026-09-01', maxWeek: 20, nodeCount: 3, timeJson: own, smartConfigJson: '', isDefault: 0, createdAt: 1 })
+    await bindPeriodTable(id, ptId)
+    await insertCourse(mkCourse({ tableId: id, startNode: 2, step: 1 }))
+
+    const table = (await db.timetables.get(id))!
+    await executePolicyAndSave(id, table, shared, '', 3, 'DETACH_COPY', (await getPeriodTable(ptId))!)
+
+    const [course] = await getCourses(id)
+    expect([course.startNode, course.step]).toEqual([2, 1])
   })
 })

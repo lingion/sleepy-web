@@ -4,12 +4,12 @@
  */
 
 import 'fake-indexeddb/auto'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import i18next from 'i18next'
 import { db } from '../../data/db'
 import { insertTable } from '../../data/repository'
 import { initI18n } from '../../i18n'
-import { usePrefsStore } from '../../state/prefsStore'
 import { useHolidayStore } from '../../state/holidayStore'
 import { HolidayPage } from './HolidayPage'
 
@@ -41,7 +41,6 @@ beforeEach(async () => {
     }),
   )
   useHolidayStore.setState({ entries: {}, status: {}, overrides: [] })
-  await usePrefsStore.getState().load()
 })
 
 afterEach(() => {
@@ -62,10 +61,14 @@ describe('HolidayPage 1:1', () => {
     render(<HolidayPage onBack={() => {}} />)
     await waitFor(() => expect(screen.getByText('请先创建课表，再设置调休')).toBeTruthy())
     const text = document.body.textContent ?? ''
-    const order = [String(year), '数据源', '法定节假日课程灰显', '调休日按哪天上课', '灰显样式', '劳动节', '添加自定义日期']
+    const order = [String(year), '数据源', '调休日按哪天上课', '劳动节', '添加自定义日期']
     const positions = order.map((s) => text.indexOf(s))
     expect(positions.every((p) => p >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+    // 灰显开关与样式归课表设置页, 本页不重复提供
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByText('灰显样式')).toBeNull()
+    expect(screen.getByText('节假日与调休')).toBeTruthy()
     expect(screen.queryByText('该年份暂无节假日和补班日数据')).toBeNull()
   })
 
@@ -119,5 +122,56 @@ describe('HolidayPage 1:1', () => {
     fireEvent.click(screen.getByRole('button', { name: '清除' }))
     await waitFor(() => expect(screen.queryByText('失效的映射')).toBeNull())
     expect(localStorage.getItem(`sleepy_holiday_transfers_${id}`)).toBe('[]')
+  })
+
+  it('judges orphan mappings by the year of the mapped date, not the selected year', async () => {
+    const last = year - 1
+    localStorage.setItem(
+      `sleepy_holiday_cn_${last}`,
+      JSON.stringify({ dates: [{ date: `${last}-10-01`, name: '国庆节', type: 'public_holiday' }] }),
+    )
+    const id = await addTable('当前表', 1, 1)
+    localStorage.setItem(
+      `sleepy_holiday_transfers_${id}`,
+      JSON.stringify([
+        { sourceDate: `${last}-10-01`, targetDate: `${last}-10-11`, segmentId: 'a' },
+        { sourceDate: `${last}-03-03`, targetDate: `${last}-03-08`, segmentId: 'b' },
+      ]),
+    )
+    render(<HolidayPage onBack={() => {}} />)
+    await waitFor(() => expect(screen.getByText(/^3\/3 → /)).toBeTruthy())
+    expect(screen.queryByText(/^10\/1 → /)).toBeNull()
+  })
+
+  it('keeps custom ranges and the add button when holiday data cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const next = year + 1
+    useHolidayStore.setState({
+      overrides: [{ id: 'own', name: '校庆假', startDate: `${next}-03-02`, endDate: `${next}-03-02`, type: 'public_holiday', sourceKey: null }],
+    })
+    render(<HolidayPage onBack={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: i18next.t('holiday_year_next') }))
+    await waitFor(() => expect(useHolidayStore.getState().status[next]).toBe('failed'))
+    expect(screen.getByText('校庆假')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '添加自定义日期' })).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+
+  it('lists and clears existing mappings when holiday data for their year cannot be loaded', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    const later = year + 2
+    const id = await addTable('当前表', 1, 1)
+    localStorage.setItem(
+      `sleepy_holiday_transfers_${id}`,
+      JSON.stringify([{ sourceDate: `${later}-10-01`, targetDate: `${later}-10-11`, segmentId: 'a' }]),
+    )
+    render(<HolidayPage onBack={() => {}} />)
+    await waitFor(() => expect(screen.getByText('已设置的调休')).toBeTruthy())
+    expect(screen.getByText(/^10\/1 → 10\/11 /)).toBeTruthy()
+    expect(screen.queryByText('失效的映射')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '清除' }))
+    await waitFor(() => expect(screen.queryByText(/^10\/1 → /)).toBeNull())
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${id}`)).toBe('[]')
+    vi.unstubAllGlobals()
   })
 })

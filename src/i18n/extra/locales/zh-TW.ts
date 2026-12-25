@@ -30,10 +30,13 @@ export const holidayExtra: Record<string, string> = {
 }
 
 export const timeslotExtra: Record<string, string> = {
+  "timeslot_duration_groups_title": "每節時長分組",
   "timeslot_editor_title": "節次時間"
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "網頁暫不支援教務匯入，請使用 Android 版匯入",
+  "jw_custom_school": "自訂教務",
   "jw_import_view_title": "教務匯入",
   "jw_err_dismiss": "知道了",
   "jw_diag_session_expired": "{{v1}} 的會話已過期或未登入。請重新登入後停留到「個人課表」頁再點抓取",
@@ -78,6 +81,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "目前瀏覽器不支援系統通知，設定僅儲存在本機。",
   "reminder_web_notify_denied": "通知權限已被瀏覽器拒絕，請在網站設定中重新允許。",
+  "reminder_web_notify_allow": "允許通知",
   "reminder_web_only": "網頁提醒僅在頁面開啟時觸發，關閉分頁後不會推送。",
   "reminder_fluid_test_button": "流體雲測試",
   "reminder_fluid_test_started": "流體雲測試已傳送, 查看通知欄頂部卡片",
@@ -158,6 +162,43 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "下一週"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "settings_group_appearance_display": "外觀與顯示",
+  "settings_group_schedule_reminders": "提醒與行程",
+  "settings_group_general_data": "一般與資料",
+  "settings_state_on": "已開啟",
+  "settings_state_off": "已關閉",
+  "settings_update_available_short": "有新版本",
+  "mine_schedule_settings": "課表設定",
+  "settings_display_views_section": "檢視專屬設定",
+  "update_check_failed_title": "檢查更新失敗",
+  "update_check_failed_detail": "無法取得最新版本資訊：{{v1}}",
+  "close": "關閉",
+  "color_hue": "色相",
+  "color_saturation": "飽和度",
+  "color_sv": "飽和度和明度",
+  "color_value": "明度",
+  "export_web_link_copied": "已複製網頁預覽連結",
+  "export_web_link_subtitle": "開啟即可在 Sleepy Web 預覽課表；拿到連結的人都能查看，送出後無法撤回",
+  "export_web_link_title": "分享網頁預覽連結",
+  "no_courses": "暫無課程",
+  "reset_group_color": "恢復預設",
+  "save_failed": "儲存失敗，請重試",
+  "table_name": "課表名稱",
+  "table_name_required": "請輸入課表名稱",
+  "shared_preview_back_to_mine": "進入我的課表",
+  "shared_preview_badge": "臨時分享",
+  "shared_preview_banner_label": "臨時分享課表預覽",
+  "shared_preview_course_count": "{{v1}} 門課",
+  "shared_preview_error_title": "無法開啟分享課表",
+  "shared_preview_exit": "退出預覽",
+  "shared_preview_loading": "正在解碼分享課表…",
+  "shared_preview_save": "儲存到我的課表",
+  "shared_preview_saved": "已儲存到我的課表",
+  "shared_preview_saving": "儲存中…",
+  "about_feedback_github_body": "請描述你遇到的問題或建議："
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -170,4 +211,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

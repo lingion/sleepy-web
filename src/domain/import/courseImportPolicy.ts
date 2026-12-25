@@ -1,7 +1,8 @@
+import { explicitWeeks } from '../../data/types'
 import { buildTimeJsonFromRows, effectiveCourseTime, mergeMostComplete, parseTimeSlotRows } from '../timeTable'
 import type { ParsedCourse } from './sleepyNativeParser'
 
-type ScheduleCourse = Pick<ParsedCourse, 'day' | 'startWeek' | 'endWeek' | 'type' | 'startNode' | 'step' | 'ownTime' | 'startTime' | 'endTime'> & {
+type ScheduleCourse = Pick<ParsedCourse, 'day' | 'startWeek' | 'endWeek' | 'type' | 'startNode' | 'step' | 'ownTime' | 'startTime' | 'endTime' | 'selectedWeeks'> & {
   isIrregularTime?: boolean
   fixedDate?: string | null
 }
@@ -10,7 +11,8 @@ type ScheduleCourse = Pick<ParsedCourse, 'day' | 'startWeek' | 'endWeek' | 'type
 export function coursesConflict(a: ScheduleCourse, b: ScheduleCourse, timeJson = ''): boolean {
   if (a.fixedDate && b.fixedDate && a.fixedDate !== b.fixedDate) return false
   if (a.day !== b.day) return false
-  const occurs = (c: ScheduleCourse, week: number) => c.type === 1 ? week % 2 === 1 : c.type === 2 ? week % 2 === 0 : true
+  const occurs = (c: ScheduleCourse, week: number) => c.type === 1 ? week % 2 === 1 : c.type === 2 ? week % 2 === 0
+    : c.type === 3 ? explicitWeeks(c)?.has(week) ?? true : true
   let sharedWeek = false
   for (let week = Math.max(a.startWeek, b.startWeek); week <= Math.min(a.endWeek, b.endWeek); week++) {
     if (occurs(a, week) && occurs(b, week)) { sharedWeek = true; break }

@@ -39,3 +39,17 @@ describe('今日页的真实日期投影',()=>{
   expect(screen.getByText('第 1 周')).toBeTruthy()
  })
 })
+
+describe('最近有课日横幅',()=>{
+ it('formats the date in the current interface language',async()=>{
+  initI18n('en')
+  usePrefsStore.setState(state=>({prefs:{...state.prefs,nearestBusyDay:true,nearestBusyDayToday:true}}))
+  await seed([course({day:4,endWeek:20})])
+  await db.timetables.update(1,{maxWeek:20})
+  render(<TodayView/>)
+  const banner=await screen.findByRole('status')
+  expect(banner.textContent).toContain('Nov 12')
+  expect(banner.textContent).not.toContain('月')
+  initI18n('zh-CN')
+ })
+})

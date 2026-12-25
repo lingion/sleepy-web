@@ -33,6 +33,7 @@
   display: inline-flex; align-items: center; justify-content: center;
 }
 .mine-home-item-label { margin-inline-start: 16px; min-width: 0; overflow-wrap: anywhere; }
+.mine-home-item-detail { margin-inline-start: auto; padding-inline-start: 12px; min-width: 0; text-align: end; color: var(--md-on-surface-variant); }
 .mine-home-divider { height: 1px; margin-inline-start: 72px; background: color-mix(in srgb, var(--md-outline) 30%, transparent); }
 .mine-home :is(.mine-home-item, .mine-home-stat):hover { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
 .mine-home :is(.mine-home-item, .mine-home-stat):active { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--md-on-surface) 12%, transparent); }

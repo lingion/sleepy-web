@@ -14,10 +14,12 @@
  * - snackbar: themes.ts 未导出 inverse 系 token, 以 on-surface/surface 近似 (审计#4 允许并注明)。
  */
 
+import { Toast } from '../components/Toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tr } from '../i18n/tr'
 import {
-  IconStar, IconCode, IconShare, IconLink, IconCalendarMonth, IconArrowBack,
+  IconStar, IconCode, IconShare, IconLink, IconCalendarMonth,
   IconCheck, IconExpandMore,
 } from '../components/icons'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -31,6 +33,9 @@ import type { Table, Course, PeriodTable } from '../data/types'
 import type { ExportCourse } from '../domain/import/scheduleExporter'
 import { usePrefsStore } from '../state/prefsStore'
 import { getHolidayTransfers } from '../state/holidayStore'
+import { SubPageHeader } from '../components/SubPageHeader'
+import { SectionHeader } from './mine/shared'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 export function ExportView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation()
@@ -85,8 +90,14 @@ export function ExportView({ onBack }: { onBack: () => void }) {
 
   async function handleWebShareLink() {
     if (!table) return
+    let link: string
     try {
-      const link = await buildWebShareLink(table, courses)
+      link = await buildWebShareLink(table, courses)
+    } catch (e) {
+      show(errorText(e) || t('export_failed', '导出失败，请重试'))
+      return
+    }
+    try {
       await copyText(link)
       show(t('export_web_link_copied', '已复制网页预览链接'))
     } catch {
@@ -122,6 +133,10 @@ export function ExportView({ onBack }: { onBack: () => void }) {
           firstAlarmMinutes: calendarPrefs.calendarFirstAlarmMinutes,
         })
       : exportIcs(toExportTable(table), toExportCourses(courses), calendarPrefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : [])
+    if (!ics.includes('BEGIN:VEVENT')) {
+      show(t('export_ics_empty'))
+      return
+    }
     try {
       await downloadFile(fileName, ics, 'text/calendar')
       show(t('export_saved_to', { v1: fileName, defaultValue: `已保存到 Download/Sleepy/${fileName}` }))
@@ -168,7 +183,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
   if ((tables.length === 0 && periodTables.length === 0) || (!table && !selectedPeriodTable)) {
     return (
       <div style={{ padding: 16 }}>
-        <Header onBack={onBack} title={t('export_title')} />
+        <SubPageHeader onBack={onBack} title={t('export_title')} />
         <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', textAlign: 'center', marginTop: 32 }}>
           {t('export_no_table')}
         </p>
@@ -178,7 +193,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <Header onBack={onBack} title={t('export_title')} />
+      <SubPageHeader onBack={onBack} title={t('export_title')} />
 
       {/* 表选择卡 — Android clip(shapes.large=16dp) primaryContainer (ExportScreen.kt:153-158) */}
       <button data-glass-plain
@@ -211,7 +226,8 @@ export function ExportView({ onBack }: { onBack: () => void }) {
       </button>
 
       {/* 格式选项 — 选中作息表只剩原生+JSON 两项 (ExportScreen.kt:191-194 用户 2026-09-16);
-          选中课表完整四项 */}
+          选中课表分「分享」与「日历与助手」两组, 组内顺序同 Android */}
+      {selectedPeriodTable == null && <SectionHeader title={t('settings_export_sharing')} />}
       <div
         style={{ padding: 0, overflow: 'hidden', borderRadius: 16, background: 'var(--md-surface-container)' }}
       >
@@ -232,13 +248,13 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             <ExportItem
               icon={<IconLink size={24} />}
               title={t('export_web_link_title', '分享网页预览链接')}
-              subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+              subtitle={t('export_web_link_subtitle', '打开即在 Sleepy Web 预览课表；拿到链接的人都能查看，发出后无法撤回')}
               onClick={() => { void handleWebShareLink() }}
             />
             <Hairline />
             <ExportItem
-              icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
-              onClick={() => { void handleJson() }}
+              icon={<IconStar size={24} />} title={t('settings_export_native_file_title')} subtitle={t('settings_export_native_file_sub')}
+              onClick={() => { void handleNative() }}
             />
             <Hairline />
             <ExportItem
@@ -247,41 +263,34 @@ export function ExportView({ onBack }: { onBack: () => void }) {
             />
             <Hairline />
             <ExportItem
-              icon={<IconCalendarMonth size={24} />} title={t('export_ics_title')} subtitle={t('export_ics_subtitle')}
-              onClick={() => { void handleIcsOpen({ date: true }) }}
-            />
-            <Hairline />
-            {/* 甲案 C4 §4: 「添加到系统日历」(ExportScreen.kt:339-361, 卡内 ICS 与原生之间)。
-                Android 走系统日历写入选取器; web 无系统日历 API → 下载范围 .ics (预置 dated)。平台差异: 仅形态对位 */}
-            <ExportItem
-              icon={<IconCalendarMonth size={24} />}
-              title={t('calendar_import_title')}
-              subtitle={t('calendar_import_subtitle')}
-              onClick={() => { void handleIcsOpen({ date: true }) }}
-            />
-            <Hairline />
-            <ExportItem
-              icon={<IconStar size={24} />} title={t('export_native_title')} subtitle={t('export_native_subtitle')}
-              onClick={() => { void handleNative() }}
+              icon={<IconCode size={24} />} title={t('export_json_title')} subtitle={t('export_json_subtitle')}
+              onClick={() => { void handleJson() }}
             />
           </>
         )}
       </div>
-
-      {/* M3 snackbar 等价 — inverse token 未导出, on-surface/surface 近似, 4s 自动消失 */}
+      {selectedPeriodTable == null && (
+        <>
+          <SectionHeader title={t('settings_export_calendar_assistants')} />
+          <div style={{ overflow: 'hidden', flexShrink: 0, borderRadius: 16, background: 'var(--md-surface-container)' }}>
+            {/* 「添加到系统日历」: web 无系统日历写入接口, 下载按日期展开的 .ics */}
+            <ExportItem
+              icon={<IconCalendarMonth size={24} />}
+              title={t('calendar_import_title')}
+              subtitle={t('export_calendar_file_subtitle')}
+              onClick={() => { void handleIcsOpen({ date: true }) }}
+            />
+            <Hairline />
+            <ExportItem
+              icon={<IconCalendarMonth size={24} />} title={t('export_ics_title')} subtitle={t('export_ics_subtitle')}
+              onClick={() => { void handleIcsOpen({ date: false }) }}
+            />
+          </div>
+        </>
+      )}
+      {/* M3 snackbar 等价, 4s 自动消失 */}
       {notice && (
-        <div
-          role="status"
-          style={{
-            position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 4, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {notice}
-        </div>
+        <Toast>{notice}</Toast>
       )}
 
       {icsOverlay && (
@@ -314,8 +323,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
  * 顶栏分享底部弹窗 — ShareScheduleSheet.kt:44-151 1:1。
  * Android: ModalBottomSheet(containerColor=surface, skipPartiallyExpanded);
  * web 等价 = fixed 底部弹层。选中即执行且弹层保持展开 (点遮罩关闭)。
- * 第 4 条原生走 exportSleepyV1ShareText (marker 包裹 + 无 chk 的 IM 粘贴形态,
- * ShareScheduleSheet.kt:137-146), 复制到剪贴板, 不用 exportSleepyV1File。
+ * 原生文件条目下载 .sleepy (exportSleepyV1File), 剪贴板文本由「分享文本」条目提供。
  * 下载条目静默 (浏览器自带下载反馈 ≈ Android 系统分享面板); 剪贴板条目无可见副作用,
  * 补 export_copied_hint 提示 (web 添加)。
  */
@@ -328,9 +336,16 @@ export function ShareScheduleSheetView({
 }) {
   const { t } = useTranslation()
   const { notice, show } = useAutoNotice()
+  const dialogRef = useDialogFocus(onDismiss)
 
   async function handleWebShareLink() {
-    const link = await buildWebShareLink(table, courses)
+    let link: string
+    try {
+      link = await buildWebShareLink(table, courses)
+    } catch (e) {
+      show(errorText(e) || t('export_failed', '导出失败，请重试'))
+      return
+    }
     await copyText(link)
     show(t('export_web_link_copied', '已复制网页预览链接'))
   }
@@ -344,30 +359,36 @@ export function ShareScheduleSheetView({
   }
   async function handleIcs() {
     const fileName = `sleepy_${table.name}_${await stamp()}.ics`
-    await downloadFile(fileName, exportIcs(toExportTable(await effectiveExportTable(table)), toExportCourses(courses), usePrefsStore.getState().prefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : []), 'text/calendar')
+    const ics = exportIcs(toExportTable(await effectiveExportTable(table)), toExportCourses(courses), usePrefsStore.getState().prefs.calendarApplyTransfers ? getHolidayTransfers(table.id) : [])
+    if (!ics.includes('BEGIN:VEVENT')) {
+      show(t('export_ics_empty'))
+      return
+    }
+    await downloadFile(fileName, ics, 'text/calendar')
   }
   async function handleNativeShare() {
-    // 分享形态: marker 包裹 + 无 chk (IM 场景最小体积), 接收方粘贴导入
-    await copyText(await nativePayload(table,courses))
-    show(t('copy_done', '已复制'))
+    // 文件形态: 与「分享文本」(复制到剪贴板) 区分, 下载 .sleepy
+    const fileName = `sleepy_${table.name}_${await stamp()}.sleepy`
+    await downloadFile(fileName, await nativePayload(table, courses, true), 'text/plain')
   }
   function guard(fn: () => Promise<void>) {
     return () => { void fn().catch(() => show(t('export_failed', '导出失败，请重试'))) }
   }
 
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('share_sheet_title', '分享课表')}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 480, borderRadius: '16px 16px 0 0',
-          background: 'var(--md-surface)', color: 'var(--md-on-surface)', paddingBottom: 24,
+          width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0',
+          background: 'var(--md-surface)', color: 'var(--md-on-surface)', paddingBottom: 'calc(24px + env(safe-area-inset-bottom))',
         }}
       >
         <div
@@ -379,7 +400,7 @@ export function ShareScheduleSheetView({
         <ExportItem
           icon={<IconLink size={24} />}
           title={t('export_web_link_title', '分享网页预览链接')}
-          subtitle={t('export_web_link_subtitle', '生成加密链接，打开即在 Sleepy Web 预览课表')}
+          subtitle={t('export_web_link_subtitle', '打开即在 Sleepy Web 预览课表；拿到链接的人都能查看，发出后无法撤回')}
           onClick={guard(handleWebShareLink)}
         />
         <Hairline />
@@ -399,24 +420,12 @@ export function ShareScheduleSheetView({
         />
         <Hairline />
         <ExportItem
-          icon={<IconStar size={24} />} title={t('export_native_title')} subtitle={t('export_native_subtitle')}
+          icon={<IconStar size={24} />} title={t('settings_export_native_file_title')} subtitle={t('settings_export_native_file_sub')}
           onClick={guard(handleNativeShare)}
         />
       </div>
       {notice && (
-        <div
-          role="status"
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)',
-            background: 'var(--md-on-surface)', color: 'var(--md-surface)',
-            borderRadius: 4, padding: '10px 16px',
-            fontSize: 14, lineHeight: '20px',
-          }}
-        >
-          {notice}
-        </div>
+        <Toast>{notice}</Toast>
       )}
     </div>
   )
@@ -438,6 +447,7 @@ function IcsOptionsSheet({
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
+  const dialogRef = useDialogFocus(onDismiss)
   const ranges: [IcsRange, string][] = [
     ['NEXT_WEEK', t('calendar_range_week')],
     ['NEXT_MONTH', t('calendar_range_month')],
@@ -468,14 +478,15 @@ function IcsOptionsSheet({
     </button>
   )
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.4)',
+        position: 'fixed', inset: 0, zIndex: 1000,
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-plain
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('ics_export_options_title')}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',
@@ -539,7 +550,7 @@ async function nativePayload(table: Table, courses: Course[], file = false): Pro
   const period = table.periodTableId != null ? await db.periodTables.get(table.periodTableId) : undefined
   const serialize = file ? exportSleepyV1File : exportSleepyV1ShareText
   return serialize(effective.name,effective.startDate,effective.maxWeek,effective.nodeCount,effective.timeJson,
-    toExportCourses(courses),period ?? null,(table as Table & {importSourceJson?:string}).importSourceJson ?? '')
+    toExportCourses(courses),period ?? null,(table as Table & {importSourceJson?:string}).importSourceJson ?? '',table.jwSchoolSourceJson ?? '')
 }
 
 async function buildWebShareLink(table: Table, courses: Course[]): Promise<string> {
@@ -563,6 +574,7 @@ function toExportTable(tb: Table): import('../domain/import/scheduleExporter').E
     timeJson: tb.timeJson,
     color: tb.color ?? '#FF6750A4',
     importSourceJson: (tb as Table & {importSourceJson?:string}).importSourceJson ?? '',
+    jwSchoolSourceJson: tb.jwSchoolSourceJson ?? '',
   }
 }
 
@@ -597,27 +609,6 @@ async function stamp(): Promise<string> {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
-}
-
-/** 顶栏 (ExportScreen.kt:119-136 titleLarge SemiBold) + 返回键 (contentDescription=back) */
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back', '返回')}
-        style={{
-          width: 48, height: 48, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 24, border: 'none', cursor: 'pointer',
-          background: 'transparent', color: 'var(--md-on-surface)',
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0, fontWeight: 600 }}>{title}</h1>
-    </div>
-  )
 }
 
 /** 条目 — ExportScreen.kt:331-369 ExportItem (44dp 图标容器 primaryContainer + titleSmall/Medium + bodySmall) */
@@ -674,17 +665,19 @@ function Picker({
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
+  const dialogRef = useDialogFocus(onDismiss)
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('export_pick_table', '选择要导出的课表')}
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, borderRadius: '16px 16px 0 0', padding: 16, background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
+        style={{ width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
       >
         <div style={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: 'var(--md-on-surface)', marginBottom: 12 }}>
           {t('export_pick_table', '选择要导出的课表')}
@@ -772,6 +765,10 @@ function Picker({
   )
 }
 
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : ''
+}
+
 /** 提示条状态 — 4s 自动清除, 新提示重置计时, 卸载清理 */
 function useAutoNotice(durationMs = 4000) {
   const [notice, setNotice] = useState<string | null>(null)
@@ -817,7 +814,7 @@ async function copyText(text: string): Promise<void> {
   document.body.appendChild(ta)
   ta.select()
   try {
-    if (!document.execCommand('copy')) throw Error('复制失败，请检查浏览器权限。')
+    if (!document.execCommand('copy')) throw Error(tr('copy_failed', '复制失败，请检查浏览器权限。'))
   } finally {
     ta.remove()
   }

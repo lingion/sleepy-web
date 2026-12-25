@@ -318,3 +318,25 @@ describe('parseHm', () => {
     expect(parseHm('')).toBe(null)
   })
 })
+
+describe('自定义周参与重叠判断', () => {
+  const weeks = (selectedWeeks: number[]) =>
+    block({ weekType: 3, selectedWeeks, startWeek: 1, endWeek: 16, days: [1], startNode: 1, step: 2 })
+
+  it('周集合不相交的两个时段不报重叠, 相交才报', () => {
+    const run = (a: number[], b: number[]) =>
+      validateCourseDraft('高数', [weeks(a), { ...weeks(b), id: 2 }], 1, 16, TIME_12, STRS)
+        .filter((i) => i.message.includes('重叠'))
+    expect(run([1, 3], [2, 4])).toHaveLength(0)
+    expect(run([1, 3], [3, 4])).toHaveLength(1)
+  })
+
+  it('与存量课周集合不相交时不报冲突', () => {
+    const row = (selectedWeeks: string, courseName: string) => ({
+      courseName, day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 16, type: 3, selectedWeeks,
+      ownTime: false, isIrregularTime: false, startTime: '', endTime: '',
+    }) as unknown as Course
+    expect(draftConflictDetails([row('1,3', '甲')], [row('2,4', '乙')], ['周一'], TIME_12)).toHaveLength(0)
+    expect(draftConflictDetails([row('1,3', '甲')], [row('3', '乙')], ['周一'], TIME_12)).toHaveLength(1)
+  })
+})

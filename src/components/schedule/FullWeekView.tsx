@@ -13,7 +13,7 @@ import { courseNeutralTokens } from '../../theme/themes'
 import { weekLaneRows } from '../../domain/conflictLayout'
 import { courseTimeParts } from '../../domain/timeTable'
 import { pickCourseColorWithGroupRows, textColorOn, parseHex } from '../../domain/courseColor'
-import { dateOfWeek, isDateToday, localizedDay, shortDateChinese } from './CardsGridView'
+import { courseAriaLabel, courseButtonProps, dateOfWeek, isDateToday, localizedDay, shortDateChinese } from './CardsGridView'
 import { estimatePeriodHeaderTextWidth } from './periodHeader'
 
 export interface FullWeekViewProps {
@@ -22,11 +22,13 @@ export interface FullWeekViewProps {
   /** 学期开始周一和当前周，用于只高亮真实今天 */
   startDate: string
   currentWeek: number
+  /** 当前自然日标识; 跨零点后变化, 让缓存的视图重算今天 */
+  todayKey?: string
   greyDays?: Set<number>
   onCourseClick?: (c: Course) => void
 }
 
-export function FullWeekView({ courses, timeJson, startDate, currentWeek, greyDays = new Set(), onCourseClick }: FullWeekViewProps) {
+export function FullWeekView({ courses, timeJson, startDate, currentWeek, todayKey, greyDays = new Set(), onCourseClick }: FullWeekViewProps) {
   const prefs = usePrefsStore((s) => s.prefs)
   const scale = prefs.weekScale
   const cornerRatio = prefs.gridCornerRatio
@@ -43,7 +45,7 @@ export function FullWeekView({ courses, timeJson, startDate, currentWeek, greyDa
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const today = useMemo(() => new Date(), [])
+  const today = useMemo(() => new Date(), [todayKey])
   const todayDay = today.getDay() === 0 ? 7 : today.getDay()
 
   const byDay = useMemo(() => {
@@ -580,7 +582,7 @@ export function LessonRow({
   useAlias: boolean
   onClick?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   // themeMode='system' 分支同源 TodayScreen.kt:315 (resolveIsDark 统一解析)
   const isDark = resolveIsDark(prefs)
@@ -618,6 +620,7 @@ export function LessonRow({
   return (
     <div
       onClick={onClick}
+      {...courseButtonProps(courseAriaLabel(course, name, i18n.language, nodeLabel), () => onClick?.())}
       data-course-id={course.id} data-course-day={course.day} data-course-node={course.startNode} data-course-step={course.step}
       style={{
         width: '100%',
@@ -629,7 +632,7 @@ export function LessonRow({
         gap: 8 * effScale,
         cursor: 'pointer',
         boxSizing: 'border-box',
-        textDecoration: isGrey ? 'line-through' : undefined,
+        textDecoration: isGrey && prefs.holidayStyle === 'strikethrough' ? 'line-through' : undefined,
       }}
     >
       {!hideSideLabel && (

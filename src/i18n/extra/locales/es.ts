@@ -30,10 +30,13 @@ export const holidayExtra: Record<string, string> = {
 }
 
 export const timeslotExtra: Record<string, string> = {
+  "timeslot_duration_groups_title": "Grupos de duración de clase",
   "timeslot_editor_title": "Class Time Slots"
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "La versión web no admite la importación académica. Usa la aplicación de Android.",
+  "jw_custom_school": "Sistema académico personalizado",
   "jw_import_view_title": "Academic Import",
   "jw_err_dismiss": "Dismiss",
   "jw_diag_session_expired": "The session for {{v1}} has expired or you are not signed in. Sign in again and stay on the \"My Timetable\" page before capturing.",
@@ -78,6 +81,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "This browser has no system notification support; settings are saved locally only.",
   "reminder_web_notify_denied": "Notification permission is blocked by the browser. Re-allow it in site settings.",
+  "reminder_web_notify_allow": "Permitir notificaciones",
   "reminder_web_only": "Web reminders only fire while the page is open; nothing is pushed after the tab closes.",
   "reminder_fluid_test_button": "Live update test",
   "reminder_fluid_test_started": "Test card posted — check the top of your notification shade",
@@ -158,6 +162,43 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "Semana siguiente"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "settings_group_appearance_display": "Apariencia y pantalla",
+  "settings_group_schedule_reminders": "Recordatorios y horario",
+  "settings_group_general_data": "General y datos",
+  "settings_state_on": "Activado",
+  "settings_state_off": "Desactivado",
+  "settings_update_available_short": "Actualización",
+  "mine_schedule_settings": "Ajustes del horario",
+  "settings_display_views_section": "Ajustes por vista",
+  "update_check_failed_title": "No se pudo buscar actualizaciones",
+  "update_check_failed_detail": "No se pudo obtener la última versión: {{v1}}",
+  "close": "Cerrar",
+  "color_hue": "Tono",
+  "color_saturation": "Saturación",
+  "color_sv": "Saturación y brillo",
+  "color_value": "Brillo",
+  "export_web_link_copied": "Enlace de vista previa copiado",
+  "export_web_link_subtitle": "Muestra el horario en Sleepy Web. Cualquiera con el enlace puede verlo y no se puede revocar",
+  "export_web_link_title": "Compartir enlace de vista previa",
+  "no_courses": "No hay clases",
+  "reset_group_color": "Restablecer",
+  "save_failed": "No se pudo guardar. Inténtalo de nuevo.",
+  "table_name": "Nombre del horario",
+  "table_name_required": "Introduce un nombre para el horario",
+  "shared_preview_back_to_mine": "Ir a mi horario",
+  "shared_preview_badge": "Compartido",
+  "shared_preview_banner_label": "Vista previa del horario compartido",
+  "shared_preview_course_count": "Clases: {{v1}}",
+  "shared_preview_error_title": "No se puede abrir el horario compartido",
+  "shared_preview_exit": "Salir",
+  "shared_preview_loading": "Descodificando el horario compartido…",
+  "shared_preview_save": "Guardar en mis horarios",
+  "shared_preview_saved": "Guardado en mis horarios",
+  "shared_preview_saving": "Guardando…",
+  "about_feedback_github_body": "Describe el problema o la idea:"
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -170,4 +211,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

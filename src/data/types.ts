@@ -89,6 +89,8 @@ export interface Table {
   reminderOverride?: boolean | null
   /** Original import identity and suggestions; confirmed timetable fields stay authoritative. */
   importSourceJson?: string
+  /** 教务来源描述, 安卓端同名列; 网页端只透传, 不建索引 */
+  jwSchoolSourceJson?: string
   /** 学期开始周一 (yyyy-MM-dd), 空串=未设置 */
   startDate: string
   /** 每周节点数 (默认 12) */
@@ -177,6 +179,8 @@ export interface PeriodTable {
   timeJson: string
   /** 智慧节次配置 JSON。空串表示手动模式 */
   smartConfigJson: string
+  /** 按日期组合的作息, 安卓端同名列; 网页端只透传, 不建索引 */
+  comboScheduleJson?: string
   createdAt: number
   updatedAt: number
 }

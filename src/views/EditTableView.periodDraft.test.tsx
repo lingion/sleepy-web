@@ -19,7 +19,7 @@ beforeEach(async () => {
   await db.timetables.put({ id: 1, name: '学期课表', isDefault: 1, startDate: '2026-09-07', maxWeek: 20, nodeCount: 1, periodTableId: 2, smartConfigJson: '', timeJson: '[{"node":1,"start":"08:00","end":"08:45"}]', createdAt: 0 })
 })
 afterEach(async () => { cleanup(); await db.delete(); await db.open() })
-async function expand() { fireEvent.click(await screen.findByRole('button', { name: /节次时间表/ })) }
+async function expand() { fireEvent.click(await screen.findByRole('button', { name: /^作息表.*节/ })) }
 describe('课表作息草稿来源与同步', () => {
   it('waits for the bound period table instead of seeding stale compatibility clocks', async () => {
     let resolve!: (tables: PeriodTable[]) => void

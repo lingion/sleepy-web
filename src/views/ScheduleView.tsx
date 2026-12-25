@@ -8,6 +8,7 @@
  * 节假日/周末灰显 (HolidayManager.shouldGrey web 同构: 网络源 + localStorage 磁盘缓存)。
  */
 
+import { Toast } from '../components/Toast'
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { lazyPage, PageSuspense } from '../startup/lazyPage'
 import { preparePageTranslations } from '../i18n'
@@ -57,6 +58,7 @@ import type { QuickAddSeed } from '../components/schedule/interactionTypes'
 import { ScheduleToolbar } from '../components/schedule/ScheduleToolbar'
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
 import { normalizeStartDateToMonday } from './importExportUtils'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 /** 周次计算 — 与 Android DateUtils 一致，先将任意起始日归一到周一。 */
 export function computeCurrentWeek(startDate: string, maxWeek: number): number {
@@ -198,6 +200,17 @@ function ScheduleContent({
   }
   const leave = () => back()
 
+  useEffect(() => {
+    if (!jumpOpen) return
+    const onKeyDown = (event: { key: string }) => {
+      if (event.key !== 'Escape') return
+      back()
+      setJumpOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [jumpOpen, back])
+
   // 撤回/重做失败 toast — Android Toast.makeText(schedule_undo_none/redo_none) 同义
   const [toastMsg, setToastMsg] = useState('')
   const toast = (msg: string) => {
@@ -262,6 +275,8 @@ function ScheduleContent({
     [defaultTable?.startDate]
   )
   const isOnActual = currentWeek === actualWeek
+  // 默认显示周 (学期结束后被截到末周, 周末可能是下一周) 上没有可跳回的目标, 同样打开跳周菜单
+  const opensWeekJump = isOnActual || currentWeek === Math.max(1, Math.min(maxWeek, defaultWeek))
   const weekLabel = t('schedule_week_prefix', { v1: currentWeek, defaultValue: `第 ${currentWeek} 周` })
 
   // 课程按当前周过滤 + normalizeNode (ScheduleScreen.kt:236-241 HorizontalPager 同构) —
@@ -417,6 +432,9 @@ function ScheduleContent({
   if (importing) {
     return <ImportView addingCourses={importTargetId !== null} targetTableId={importTargetId ?? 0}
       onManualAdd={() => open('addCourse', () => { setQuickAdd(null); setAdding(true) })}
+      onCreateBlank={() => {
+        void beginNewTable().then((id) => { useBackStack.getState().replace('editTable'); startTransition(() => { setImporting(false); setEditingTableId(id) }) })
+      }}
       onDone={() => { leave(); setImporting(false) }} />
   }
 
@@ -463,8 +481,8 @@ function ScheduleContent({
                 <UndoRedoCapsule
                   showUndo={undoDepth > 0}
                   showRedo={redoDepth > 0}
-                  onUndo={async () => { if (!await undoManager.undo()) toast(t('schedule_undo_none')) }}
-                  onRedo={async () => { if (!await undoManager.redo()) toast(t('schedule_redo_none')) }}
+                  onUndo={async () => { if (useUndoStore.getState().busy) return; if (!await undoManager.undo()) toast(t('schedule_undo_none')) }}
+                  onRedo={async () => { if (useUndoStore.getState().busy) return; if (!await undoManager.redo()) toast(t('schedule_redo_none')) }}
                 />
               )}
             </div>
@@ -482,13 +500,13 @@ function ScheduleContent({
               {/* 周次胶囊 — 在当前实际周点击弹跳周菜单, 否则一键跳回 (ScheduleScreen.kt:470-517) */}
               <div style={{ position: 'relative' }}>
                 <span
-                  onClick={() => (isOnActual ? open('weekJump', () => setJumpOpen(true)) : setWeek(null))}
+                  onClick={() => (opensWeekJump ? open('weekJump', () => setJumpOpen(true)) : setWeek(null))}
                   className="m3-label-large week-label"
                   ref={weekAnchor}
                   data-glass-role={weekGrouped ? undefined : "regular"}
                   data-glass-plain={weekGrouped ? true : undefined}
                   tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); isOnActual ? open('weekJump', () => setJumpOpen(true)) : setWeek(null) } }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opensWeekJump ? open('weekJump', () => setJumpOpen(true)) : setWeek(null) } }}
                   role="button"
                   aria-label={weekLabel}
                   style={{
@@ -538,7 +556,8 @@ function ScheduleContent({
                         {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => {
                           const isCurrent = w === currentWeek
                           return (
-                            <div
+                            <button
+                              type="button"
                               data-glass-role="regular"
                               data-glass-selected={isCurrent ? "true" : undefined}
                               data-glass-tint={isCurrent ? "var(--md-primary)" : undefined}
@@ -549,11 +568,13 @@ function ScheduleContent({
                                 setJumpOpen(false)
                               }}
                               className="m3-label-large"
-                              role="button"
                               aria-label={`${w}`}
+                              aria-current={isCurrent ? 'true' : undefined}
                               style={{
                                 width: 40,
                                 height: 40,
+                                border: 'none',
+                                padding: 0,
                                 borderRadius: 20,
                                 display: 'flex',
                                 alignItems: 'center',
@@ -565,7 +586,7 @@ function ScheduleContent({
                               }}
                             >
                               {w}
-                            </div>
+                            </button>
                           )
                         })}
                       </div>
@@ -698,6 +719,8 @@ function ScheduleContent({
               <div
                 key={w}
                 data-schedule-week={w}
+                // 屏外邻周不进焦点顺序, 避免键盘聚焦把轨道滚偏
+                {...{ inert: w === currentWeek ? undefined : '' }}
                 style={{
                   width: `${100 / trackWeeks.length}%`,
                   flexShrink: 0,
@@ -710,6 +733,7 @@ function ScheduleContent({
                     timeJson={defaultTable.timeJson}
                     startDate={defaultTable.startDate}
                     currentWeek={w}
+                    todayKey={now.toDateString()}
                     greyDays={greyDaysByWeek.get(w) ?? greyDays}
                     onCourseClick={showCourse}
                   />
@@ -720,6 +744,7 @@ function ScheduleContent({
                       timeJson={defaultTable.timeJson}
                       startDate={defaultTable.startDate}
                       currentWeek={w}
+                      todayKey={now.toDateString()}
                       // wrapper 左右 16 + CardsGridView 左右 16 * gridScale —
                       // colW 按 padding 内真实可用宽算 (Android BoxWithConstraints
                       // 在 padding(8dp) 内测量同构), 不扣则 minWidth > 容器 → 周日列截断
@@ -795,18 +820,7 @@ function ScheduleContent({
 
       {/* 撤回/重做失败 toast — Android SnackbarHost 底部居中同位 */}
       {toastMsg !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {toastMsg}
-        </div>
+        <Toast>{toastMsg}</Toast>
       )}
     </div>
   )
@@ -899,6 +913,8 @@ function UndoRedoCapsule({
   onRedo: () => void
 }) {
   const half = 32
+  const busy = useUndoStore((s) => s.busy)
+  const { t } = useTranslation()
   return (
     <div
       data-glass-role="regular" data-glass-group="true"
@@ -914,8 +930,8 @@ function UndoRedoCapsule({
       <button
         type="button"
         data-glass-plain
-        aria-label="撤回"
-        disabled={!showUndo}
+        aria-label={t('schedule_undo', { defaultValue: '撤回' })}
+        disabled={!showUndo || busy}
         onClick={onUndo}
         style={{
           width: half, height: half, border: 'none', background: 'transparent',
@@ -936,8 +952,8 @@ function UndoRedoCapsule({
       <button
         type="button"
         data-glass-plain
-        aria-label="取消撤回"
-        disabled={!showRedo}
+        aria-label={t('schedule_redo', { defaultValue: '取消撤回' })}
+        disabled={!showRedo || busy}
         onClick={onRedo}
         style={{
           width: half, height: half, border: 'none', background: 'transparent',
@@ -964,6 +980,7 @@ function TableSwitcherDialog({
   onSelect: (id: number) => void
   onDismiss: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   return (
     <div
@@ -981,7 +998,7 @@ function TableSwitcherDialog({
     >
       <div
         data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t('schedule_switch_table', { defaultValue: '切换课表' })}
         onClick={(e) => e.stopPropagation()}
@@ -1002,10 +1019,17 @@ function TableSwitcherDialog({
           {tables.map((tb) => {
             const isCurrent = tb.id === selectedTableId
             return (
-              <div
+              <button
+                type="button"
+                data-glass-plain
                 key={tb.id}
                 onClick={() => onSelect(tb.id)}
+                aria-current={isCurrent ? 'true' : undefined}
                 style={{
+                  width: '100%',
+                  border: 'none',
+                  textAlign: 'left',
+                  flexShrink: 0,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 8,
@@ -1034,7 +1058,7 @@ function TableSwitcherDialog({
                     <IconCheck size={18} />
                   </span>
                 )}
-              </div>
+              </button>
             )
           })}
         </div>

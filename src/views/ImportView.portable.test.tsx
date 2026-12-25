@@ -5,6 +5,7 @@ import { db } from '../data/db'
 import { initI18n } from '../i18n'
 import { useUndoStore } from '../data/undoStore'
 import { ImportView } from './ImportView'
+import { encodeShareLink } from '../domain/share/shareLink'
 
 beforeAll(()=>initI18n('zh-CN'))
 afterEach(async()=>{cleanup();vi.restoreAllMocks();useUndoStore.setState({undoStack:[],redoStack:[],batchDepth:0,batchCaptured:false,restoring:false});await db.delete();await db.open()})
@@ -64,4 +65,15 @@ it('callers without a school navigation callback still open the complete guarded
   expect((await screen.findByRole('alertdialog')).textContent).toContain('网页暂不支持教务导入，请使用安卓版导入')
   expect(await db.timetables.count()).toBe(0)
   expect(done).not.toHaveBeenCalled()
+})
+
+it('粘贴网页分享链接进入导入预览',async()=>{
+  const link=await encodeShareLink(['#sleepy-v1','T分享课表|2026-09-07|20|12|n=2','Nd','C高等数学|1|1-2|1-16|0|张教授|主楼201|#FF6750A4'].join('\n'))
+  render(<ImportView onDone={()=>{}}/>)
+  await waitFor(()=>expect((screen.getByRole('button',{name:'粘贴课表文本'}) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByText('粘贴课表文本'))
+  fireEvent.change(screen.getByLabelText('粘贴课表文本'),{target:{value:`我的课表 ${link}`}})
+  fireEvent.click(screen.getByRole('button',{name:'预览导入'}))
+  await screen.findByText('导入预览')
+  expect(screen.queryByRole('alert')).toBeNull()
 })

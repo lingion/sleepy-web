@@ -7,21 +7,13 @@
  * 点遮罩 = onDismissRequest。
  */
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useDialogFocus } from './useDialogFocus'
 
 export type OverlayGlassRole = 'regular' | 'tinted' | 'pill' | 'menu' | 'alert' | false
 
 export function AlertDialog({ title, onDismiss, children, buttons, glassRole = 'alert' }: { title: string; onDismiss: () => void; children: ReactNode; buttons?: ReactNode; glassRole?: OverlayGlassRole }) {
-  const dialog=useRef<HTMLDivElement>(null)
-  const dismiss=useRef(onDismiss)
-  dismiss.current=onDismiss
-  useEffect(()=>{
-    const previous=document.activeElement as HTMLElement|null
-    dialog.current?.focus()
-    const escape=(event:KeyboardEvent)=>{ if(event.key==='Escape' && dialog.current?.contains(document.activeElement)) { event.preventDefault();event.stopPropagation();dismiss.current() } }
-    document.addEventListener('keydown',escape)
-    return ()=>{document.removeEventListener('keydown',escape);previous?.focus()}
-  },[])
+  const dialog = useDialogFocus(onDismiss)
   return (
     <div
       className="m3-scrim-overlay"

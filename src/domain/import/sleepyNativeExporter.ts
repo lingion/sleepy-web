@@ -62,8 +62,9 @@ export function exportSleepyV1File(
   courses: ExportCourse[],
   periodTable?: PeriodTableExport | null,
   importSourceJson = '',
+  jwSchoolSourceJson = '',
 ): string {
-  const body = buildBody(tableName, startDate, maxWeek, nodesPerDay, timeJson, courses, periodTable, importSourceJson)
+  const body = buildBody(tableName, startDate, maxWeek, nodesPerDay, timeJson, courses, periodTable, importSourceJson, jwSchoolSourceJson)
   return `${body}\nz|chk=crc32:${crc32Utf8(body)}`
 }
 
@@ -77,8 +78,9 @@ export function exportSleepyV1ShareText(
   courses: ExportCourse[],
   periodTable?: PeriodTableExport | null,
   importSourceJson = '',
+  jwSchoolSourceJson = '',
 ): string {
-  const body = buildBody(tableName, startDate, maxWeek, nodesPerDay, timeJson, courses, periodTable, importSourceJson)
+  const body = buildBody(tableName, startDate, maxWeek, nodesPerDay, timeJson, courses, periodTable, importSourceJson, jwSchoolSourceJson)
   return `【来自Sleepy】\n课程分享：\n\n<<<SLEEPY-BEGIN>>>\n${body}\n<<<SLEEPY-END>>>`
 }
 
@@ -153,13 +155,14 @@ function buildBody(
   courses: ExportCourse[],
   periodTable?: PeriodTableExport | null,
   importSourceJson = '',
+  jwSchoolSourceJson = '',
 ): string {
   const sb: string[] = []
   sb.push('#sleepy-v1')
 
   // ---- T 行(§3.5) ----
   // n= 计数(§8.3): 散周 partition v1 简化 = 课程数; partition 实现完备后此处同步改
-  sb.push(`T${escape(tableName === '' ? '导入的课表' : tableName)}|${startDate}|${maxWeek}|${nodesPerDay}|n=${courses.length}${importSourceJson ? `|source=${escape(importSourceJson)}` : ''}`)
+  sb.push(`T${escape(tableName === '' ? '导入的课表' : tableName)}|${startDate}|${maxWeek}|${nodesPerDay}|n=${courses.length}${importSourceJson ? `|source=${escape(importSourceJson)}` : ''}${jwSchoolSourceJson ? `|jw=${escape(jwSchoolSourceJson)}` : ''}`)
 
   // ---- issue#40: P 行(独立时间节次表, §6 新格式可选区块) ----
   // 携带绑定关系(periodTableId 非空)时输出; 旧版本读到 P 行走"未知行类型→dropped+warning"通道, 不硬拒。

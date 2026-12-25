@@ -13,6 +13,7 @@ import {
   moduleEntryName,
   resolveModuleDeps,
 } from './backupFormat'
+import { undoManager } from '../../data/undoStore'
 import { writeZip, readZipEntries } from './zipCodec'
 import {
   type DatabaseSnapshot,
@@ -30,6 +31,7 @@ import {
   type PrefsSnapshot,
 } from './prefsCodec'
 import { db } from '../../data/db'
+import { announceDbWrite } from '../../data/undoStore'
 
 /** web 可导出的模块 (widgets/persisted_state/credentials 无对应, 不进包) */
 export const EXPORTABLE_MODULES: MigrationModule[] = ['database', 'preferences']
@@ -112,13 +114,17 @@ export async function importBackup(bytes: Uint8Array, mode: ImportMode): Promise
   const content = assemblePackage(readZipEntries(bytes))
   const counts = { periodTables: 0, timeTables: 0, courses: 0, importDrafts: 0, prefFiles: 0, prefKeys: 0 }
   const applied: MigrationModule[] = []
+  // 合并导入时备份内旧表 ID → 本机新表 ID; 覆盖导入保留原 ID, 不需要重映射
+  let tableIdMap: Map<number, number> | undefined
 
   for (const [module, payload] of Object.entries(content.modules)
     .sort((a, b) => moduleRank(a[0] as MigrationModule) - moduleRank(b[0] as MigrationModule))) {
     if (module === 'database') {
       const snapshot = decodeDatabase(payload)
       if (mode === 'OVERWRITE') await applyDatabaseOverwrite(snapshot)
-      else await applyDatabaseMerge(snapshot)
+      else tableIdMap = await applyDatabaseMerge(snapshot)
+      // 撤销栈里是导入前的整库快照, 留着会把导入结果整库覆盖掉
+      undoManager.clear()
       counts.periodTables = snapshot.periodTables.length
       counts.timeTables = snapshot.timeTables.length
       counts.courses = snapshot.courses.length
@@ -126,7 +132,7 @@ export async function importBackup(bytes: Uint8Array, mode: ImportMode): Promise
       applied.push(module)
     } else if (module === 'preferences') {
       const snapshot = decodePrefs(payload)
-      await applyPrefsFiles(snapshot, mode === 'OVERWRITE')
+      await applyPrefsFiles(snapshot, mode === 'OVERWRITE', tableIdMap)
       counts.prefFiles += Object.keys(snapshot.files).length
       counts.prefKeys += Object.values(snapshot.files).reduce((s, f) => s + Object.keys(f.entries).length, 0)
       applied.push(module)
@@ -151,6 +157,7 @@ async function applyDatabaseOverwrite(snapshot: DatabaseSnapshot): Promise<void>
     for (const r of snapshot.courses) await db.courses.put(rowToCourse(r))
     for (const r of snapshot.importDrafts) await db.importDrafts.put(rowToDraft(r))
   })
+  announceDbWrite()
 }
 
 /**
@@ -158,19 +165,22 @@ async function applyDatabaseOverwrite(snapshot: DatabaseSnapshot): Promise<void>
  * (即使与本机同 ID 也不去重 — 班内行视为"另一设备的数据");
  * 草稿主键是业务字符串 ID, 同 ID 视为同一草稿 → upsert。
  */
-async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<void> {
+async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<Map<number, number>> {
+  const tableMap = new Map<number, number>()
   await db.transaction('rw', db.periodTables, db.timetables, db.courses, db.importDrafts, async () => {
+    // 本机已有课表时, 追加进来的表不得抢占默认表和提醒选择
+    const hasLocalTables = (await db.timetables.count()) > 0
     const periodMap = new Map<number, number>()
     for (const r of snapshot.periodTables) {
       const newId = nextIdFrom(await db.periodTables.toArray())
       await db.periodTables.add({ ...rowToPeriod(r), id: newId })
       periodMap.set(r.id, newId)
     }
-    const tableMap = new Map<number, number>()
     for (const r of snapshot.timeTables) {
       const newId = nextIdFrom(await db.timetables.toArray())
       await db.timetables.add({
         ...rowToTable(r),
+        ...(hasLocalTables ? { isDefault: 0, reminderEnabled: 0, reminderOverride: null } as const : {}),
         id: newId,
         periodTableId: r.periodTableId != null ? periodMap.get(r.periodTableId) ?? null : null,
       })
@@ -186,6 +196,8 @@ async function applyDatabaseMerge(snapshot: DatabaseSnapshot): Promise<void> {
       await db.importDrafts.put(rowToDraft(r)) // 业务字符串 ID upsert
     }
   })
+  announceDbWrite()
+  return tableMap
 }
 
 function nextIdFrom(rows: Array<{ id: number }>): number {

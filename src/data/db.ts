@@ -139,3 +139,10 @@ export async function loadPrefs(): Promise<Prefs> {
 export async function savePrefs(prefs: Prefs): Promise<void> {
   await db.prefs.put({ key: 'prefs', value: JSON.stringify(prefs) })
 }
+
+/** 事务内读最新行再合并补丁 — 别的标签页改过的字段不被本页的旧内存值覆盖 */
+export async function patchPrefs(patch: Partial<Prefs>): Promise<void> {
+  await db.transaction('rw', db.prefs, async () => {
+    await savePrefs({ ...await loadPrefs(), ...patch })
+  })
+}

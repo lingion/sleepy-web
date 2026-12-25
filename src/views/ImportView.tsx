@@ -3,16 +3,20 @@ import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { IconAdd, IconArrowBack, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
-import { FormatDetailDialog } from '../components/FormatDetailDialog'
+import { IconAdd, IconAutoAwesome, IconDescription, IconExpandLess, IconExpandMore, IconFileUpload, IconInfo, IconQrCode2 } from '../components/icons'
+import { FormatDetailDialog, writeClipboard } from '../components/FormatDetailDialog'
+import { Toast } from '../components/Toast'
 import { FORMAT_KEYS, IMPORT_FORMATS, type ImportFormat } from '../components/formatHelp'
 import { db } from '../data/db'
 import { getTable, getCourses } from '../data/repository'
 import { parseSchedule, type ParseResult, type ParsedCourse } from '../domain/import/scheduleParser'
 import { looksLikeWakeupShareCode, resolveWakeupShare } from '../domain/import/wakeupShare'
+import { decodeShareToken, extractShareToken } from '../domain/share/shareLink'
 import { applyPortableImport, applyPeriodTableImport, effectiveImportTable } from '../domain/import/importApplication'
 import { coursesConflict, firstMissingCourseNode, importCourseGroupKey, timeJsonForAppend } from '../domain/import/courseImportPolicy'
 import { validFixedDate } from '../domain/import/sleepyNativeParser'
+import { readImportText } from '../domain/import/decodeImportText'
+import { formatIsoDate } from '../domain/weekDisplayResolver'
 import { suggestUniqueName } from './mine/periodTableNames'
 import { parseTimeSlotRows, buildTimeJsonFromRows, mergeMostComplete } from '../domain/timeTable'
 import { inferSmartConfig, encodeSmartConfig } from '../domain/smartPeriod'
@@ -20,6 +24,8 @@ import { TimeSlotEditor } from './jw/TimeSlotEditor'
 import { JwImportView } from './jw/JwImportView'
 import { localizedDay } from '../components/schedule/CardsGridView'
 import type { Course, PeriodTable } from '../data/types'
+import { SubPageHeader } from '../components/SubPageHeader'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 type ApplyMode = 'ImportAsNew' | 'AppendNonConflict' | 'AppendAll'
 type IconComponent = ComponentType<{ size?: number; color?: string }>
@@ -32,10 +38,12 @@ interface ImportPreview {
   multiLocationWarnings: string[]
 }
 
-export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTableId = 0, addingCourses = false }: {
+export function ImportView({ onDone, onBack, onManualAdd, onCreateBlank, onJwImport, targetTableId = 0, addingCourses = false }: {
   onDone: () => void
   onBack?: () => void
   onManualAdd?: () => void
+  /** 新建模式下的「新建空白课表」 */
+  onCreateBlank?: () => void
   onJwImport?: () => void
   targetTableId?: number
   addingCourses?: boolean
@@ -67,6 +75,23 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
   const [confirmedSmartJson, setConfirmedSmartJson] = useState('')
   const [binding, setBinding] = useState<number | null>(null)
   const [purePeriodName, setPurePeriodName] = useState<string | null>(null)
+
+  const [notice, setNotice] = useState('')
+  const noticeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
+
+  async function copyAiPrompt() {
+    let message: string
+    try {
+      await writeClipboard(t('ai_prompt_text'))
+      message = t('import_ai_copied')
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error)
+    }
+    setNotice(message)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 6000)
+  }
 
   async function stagePreview(result: ParseResult) {
     const id = addingCourses ? targetTableId : 0
@@ -114,7 +139,10 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
     controller.current = request
     try {
       if (addingCourses && !await getTable(targetTableId)) throw Error(t('import_target_missing'))
-      const payload = looksLikeWakeupShareCode(text) ? await resolveWakeupShare(text, globalThis.fetch, {signal:request.signal}) : text
+      // 本应用自己生成的网页分享链接: 本地解密出正文, 不发网络请求
+      const shareToken = extractShareToken(text)
+      const payload = shareToken ? await decodeShareToken(shareToken)
+        : looksLikeWakeupShareCode(text) ? await resolveWakeupShare(text, globalThis.fetch, {signal:request.signal}) : text
       if (request.signal.aborted) return
       const result = parseSchedule(payload, addingCourses ? targetTableId : 0)
       if (!result.ok) throw result.error
@@ -143,7 +171,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
   function handleFile(file: File) {
     if (isLoading) return
     setIsLoading(true)
-    void file.text().then(buildPreview).catch(error => setErrorMsg(t('read_failed',{v1:String(error)}))).finally(() => setIsLoading(false))
+    void readImportText(file).then(buildPreview).catch(error => setErrorMsg(t('read_failed',{v1:String(error)}))).finally(() => setIsLoading(false))
   }
 
   const hasTables = addingCourses && tables.some(t => t.id === targetTableId)
@@ -153,10 +181,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{display:'flex',alignItems:'center',gap:8}}>
-        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t('back')} onClick={onBack ?? onDone} disabled={isLoading} style={{background:'transparent',border:'none',padding:0,width:48,height:48,borderRadius:24,display:'inline-flex',alignItems:'center',justifyContent:'center',color:'var(--md-on-surface)',cursor:'pointer'}}><IconArrowBack size={20}/></button>
-        <h1 className="m3-title-large" style={{ margin: 0 }}>{t(addingCourses ? 'add_course_title' : 'import_title')}</h1>
-      </div>
+      <SubPageHeader title={t(addingCourses ? 'add_course_title' : 'import_title')} onBack={onBack ?? onDone} disabled={isLoading} />
       <p className="m3-body-medium" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>
         {t(addingCourses ? 'import_append_hint' : 'import_preview_sub')}
       </p>
@@ -207,8 +232,19 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         </div>
       )}
 
+      {/* AI 截图转换: 复制提示词, 把 AI 的回复粘贴到上方「粘贴课表文本」(ImportSheet.kt 同位) */}
+      <ImportMethodRow
+        icon={IconAutoAwesome}
+        label={t('import_ai_title')}
+        subtitle={t('import_ai_subtitle')}
+        onClick={() => { void copyAiPrompt() }}
+        disabled={!canImport}
+      />
+
       {/* Android ImportSheet.kt:402: 手动入口固定在粘贴文本之后、文件导入之前。 */}
-      {addingCourses && onManualAdd && <ImportMethodRow icon={IconAdd} label={t('add_course_manual')} onClick={onManualAdd} disabled={!canImport} />}
+      {addingCourses
+        ? onManualAdd && <ImportMethodRow icon={IconAdd} label={t('add_course_manual')} onClick={onManualAdd} disabled={!canImport} />
+        : onCreateBlank && <ImportMethodRow icon={IconAdd} label={t('manage_create_blank_table')} onClick={onCreateBlank} disabled={!canImport} />}
 
       {/* 行 3：从文件导入 — ImportSheet.kt:290-297 (触发系统选择器) */}
       <ImportMethodRow
@@ -292,8 +328,8 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
           {errorMsg}
         </div>
       )}
-      {addingCourses && !hasTables && (
-        <p className="m3-body-small" style={{ color: 'var(--md-primary)', margin: 0 }}>
+      {addingCourses && tableRows !== undefined && !hasTables && (
+        <p role="alert" className="m3-body-small" style={{ color: 'var(--md-error)', margin: 0 }}>
           {t('import_target_missing')}
         </p>
       )}
@@ -348,7 +384,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         onDismiss={() => { if (!isLoading) setPreview(null) }}
         onApply={(mode, backup) => {
           if (mode !== 'ImportAsNew') { void applyPreview(preview, mode, backup); return }
-          setConfirmedStartDate(preview.parseResult.startDate || new Date().toISOString().slice(0,10))
+          setConfirmedStartDate(preview.parseResult.startDate || formatIsoDate(new Date()))
           setConfirmedTableName(preview.parseResult.tableName || t('default_table_name'))
           setConfirmedTimeJson(mergeMostComplete('',preview.parseResult.timeJson,preview.parseResult.nodesPerDay))
           setConfirmedSmartJson('');setBinding(null);setPendingMode(mode)
@@ -360,6 +396,7 @@ export function ImportView({ onDone, onBack, onManualAdd, onJwImport, targetTabl
         onTableNameChange={setConfirmedTableName} onStartDateChange={setConfirmedStartDate} onTimeJsonChange={setConfirmedTimeJson}
         onDismiss={() => { if (!isLoading) setPendingMode(null) }}
         onConfirm={() => { void applyPreview(preview,'ImportAsNew') }} />}
+      {notice !== '' && <Toast>{notice}</Toast>}
 
     </div>
   )
@@ -377,6 +414,7 @@ function PurePeriodDialog({
   onDismiss: () => void
   onConfirm: (finalName: string) => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const candidate = name.trim()
   const nameTaken =
@@ -391,7 +429,7 @@ function PurePeriodDialog({
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}
@@ -643,6 +681,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
 }
 
 function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
+  const dialogRef = useDialogFocus(onDismiss)
   return (
     <div
       style={{
@@ -656,7 +695,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         data-glass-role={glassRole || undefined}
         data-glass-motion={glassRole ? "static" : undefined}
         data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}
@@ -719,12 +758,14 @@ function GhostBtn({ label, onClick }: { label: string; onClick: () => void }) {
 function ImportMethodRow({
   icon: Icon,
   label,
+  subtitle,
   trailing: Trailing,
   onClick,
   disabled = false,
 }: {
   icon: IconComponent
   label: string
+  subtitle?: string
   trailing?: IconComponent
   disabled?: boolean
   onClick: () => void
@@ -754,6 +795,9 @@ function ImportMethodRow({
         style={{ flex: 1, marginLeft: 14, fontWeight: 500, color: 'var(--md-on-surface)' }}
       >
         {label}
+        {subtitle && (
+          <span className="m3-body-small" style={{ display: 'block', fontWeight: 400, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+        )}
       </span>
       {Trailing && (
         <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>

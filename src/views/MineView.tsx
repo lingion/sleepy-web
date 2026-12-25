@@ -11,7 +11,7 @@
 import { startTransition, useEffect, useState } from 'react'
 import { lazyPage, PageSuspense } from '../startup/lazyPage'
 import { preparePageTranslations } from '../i18n'
-import { chainFromHash, installBackHandler, useBackStack, type BackKey } from '../state/backStack'
+import { chainFromHash, installBackHandler, MINE_HASH_BY_KEY, useBackStack, type BackKey } from '../state/backStack'
 const ExportView = lazyPage(() => import('./ExportView').then(module => ({ default: module.ExportView })))
 import { MineHome } from './mine/MineHome'
 const GeneralSettingsPage = lazyPage(() => import('./mine/GeneralSettingsPage').then(module => ({ default: module.GeneralSettingsPage })))
@@ -38,6 +38,11 @@ type Page =
 /** MineView 自己拥有的返回层 — popstate 只在这些 key 弹出时收回页面状态 */
 const MINE_KEYS = new Set<string>(['backup', 'widgets', 'general', 'appearance', 'export', 'allTables', 'periodTables', 'about', 'reminder', 'license', 'courseList', 'periodHeader', 'scheduleDisplay'])
 
+/** 课表设置页有三个入口: “我的”主页、外观页、小组件页; 按下层返回层决定回到哪一页 */
+function scheduleDisplayParent(parent: string | null | undefined): Page {
+  return parent === 'widgets' ? 'widgets' : parent === 'appearance' ? 'appearance' : 'main'
+}
+
 /** 刷新/直达恢复: 栈链栈顶 → 初始 page (App 挂载 effect 同步 restoreChain 重建历史) */
 export function minePageFromHash(hash: string): Page {
   const chain = chainFromHash(hash)
@@ -56,6 +61,8 @@ export function minePageFromHash(hash: string): Page {
     case 'tableReminder': return 'tableReminder'
     case 'periodTables': return 'periodTables'
     case 'courseList': return 'courseList'
+    case 'allTables': return 'alltables'
+    case 'export': return 'export'
     case 'periodHeader': return 'periodHeader'
     case 'scheduleDisplay': return 'scheduleDisplay'
     default: return 'main'
@@ -102,14 +109,14 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
     else if (key === 'license') setPage('about')
     else if (key === 'periodTableEdit') setPage('periodTables')
     else if (key === 'periodHeader') setPage('scheduleDisplay')
-    else if (key === 'scheduleDisplay') setPage(useBackStack.getState().peek() === 'widgets' ? 'widgets' : 'appearance')
+    else if (key === 'scheduleDisplay') setPage(scheduleDisplayParent(useBackStack.getState().peek()))
     else if (MINE_KEYS.has(key ?? '')) setPage('main')
   })), [])
 
   // 二级页导航接线返回栈 (MainActivity pushOverlay/popOverlay 同构):
   // 进页 push(浏览器返回可出栈), 返回按钮 pop(每层只弹自己 — v7.10.8 修复语义)。
   const go = (p: Page, key: BackKey) => {
-    push(key)
+    push(key, MINE_HASH_BY_KEY[key])
     startTransition(() => setPage(p))
   }
   const backTo = (p: Page) => {
@@ -119,12 +126,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
 
   switch (page) {
     case 'general':
-      return (
-        <GeneralSettingsPage
-          onBack={() => backTo('main')}
-          onOpenHoliday={() => go('holiday', 'holiday')}
-        />
-      )
+      return <GeneralSettingsPage onBack={() => backTo('main')} />
     case 'holiday':
       return <HolidayPage onBack={() => {
         const parent = useBackStack.getState().stack.at(-2)
@@ -154,7 +156,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
     case 'license':
       return <LicensePage onBack={() => backTo('about')} />
     case 'reminder':
-      return <ReminderPage onBack={() => backTo('main')} onOpenTableReminder={() => go('tableReminder', 'tableReminder')} onOpenHoliday={() => go('holiday', 'holiday')} />
+      return <ReminderPage onBack={() => backTo('main')} onOpenHoliday={() => go('holiday', 'holiday')} />
     case 'tableReminder':
       return <TableReminderPage onBack={() => backTo('reminder')} />
     case 'courseList':
@@ -162,7 +164,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
     case 'periodHeader':
       return <PeriodHeaderSettingsPage onBack={() => backTo('scheduleDisplay')} />
     case 'scheduleDisplay':
-      return <ScheduleDisplayPage onBack={() => backTo(useBackStack.getState().stack[useBackStack.getState().stack.length - 2] === 'widgets' ? 'widgets' : 'appearance')} onOpenPeriodHeader={() => go('periodHeader', 'periodHeader')} />
+      return <ScheduleDisplayPage onBack={() => backTo(scheduleDisplayParent(useBackStack.getState().stack.at(-2)))} onOpenPeriodHeader={() => go('periodHeader', 'periodHeader')} />
     case 'backup':
       return <GeneralSettingsPage onBack={() => backTo('main')} backupOnly />
     case 'widgetManagement':
@@ -180,7 +182,7 @@ function MineContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
           onOpenWidgets={() => go('widgets', 'widgets')}
           onOpenGeneral={() => go('general', 'general')}
           onOpenAppearance={() => go('appearance', 'appearance')}
-          onOpenExport={() => go('export', 'export')}
+          onOpenScheduleDisplay={() => go('scheduleDisplay', 'scheduleDisplay')}
           onOpenAllTables={() => go('alltables', 'allTables')}
           onOpenPeriodTables={() => go('periodTables', 'periodTables')}
           onOpenAbout={() => go('about', 'about')}

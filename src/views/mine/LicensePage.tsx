@@ -143,7 +143,7 @@ function SectionHeader({ text }: { text: string }) {
 
 function LicenseCard({ children }: { children: ReactNode }) {
   return (
-    <div style={{ borderRadius: 20, background: 'var(--md-surface-container)', color: 'var(--md-on-surface)', padding: 16 }}>
+    <div style={{ borderRadius: 16, background: 'var(--md-surface-container)', color: 'var(--md-on-surface)', padding: 16 }}>
       {children}
     </div>
   )

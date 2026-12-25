@@ -138,3 +138,40 @@ describe('visible days preference', () => {
     expect((await loadPrefs()).visibleDays).toEqual(expected)
   })
 })
+
+describe('interface style key', () => {
+  it('exports the current native key ui_style', async () => {
+    await savePrefs({ ...DEFAULT_PREFS, uiStyle: 'liquid_glass' })
+
+    const { entries } = (await collectPrefsFiles()).files.sleepy_prefs
+
+    expect(entries.ui_style).toEqual({ type: 'STRING', string: 'liquid_glass' })
+    expect(entries).not.toHaveProperty('dock_theme')
+  })
+
+  it.each<[PrefsFileSnapshot['entries'], Prefs['uiStyle']]>([
+    [{ ui_style: { type: 'STRING', string: 'liquid_glass' }, dock_theme: { type: 'STRING', string: 'classic' } }, 'liquid_glass'],
+    [{ dock_theme: { type: 'STRING', string: 'classic' }, ui_style: { type: 'STRING', string: 'liquid_glass' } }, 'liquid_glass'],
+    [{ dock_theme: { type: 'STRING', string: 'liquid_glass' } }, 'liquid_glass'],
+  ])('prefers ui_style and falls back to dock_theme: %j', async (entries, expected) => {
+    await savePrefs({ ...DEFAULT_PREFS, uiStyle: 'classic' })
+
+    await importBackup(nativePreferencesBackup(entries), 'OVERWRITE')
+
+    expect((await loadPrefs()).uiStyle).toBe(expected)
+  })
+})
+
+describe('calendar events without a reminder', () => {
+  it.each<ImportMode>(['OVERWRITE', 'MERGE'])('keeps the choice through a ZIP round-trip in %s mode', async mode => {
+    await savePrefs({ ...DEFAULT_PREFS, calendarReminderMinutes: null })
+    const { bytes } = await exportBackup(['preferences'])
+    const snapshot = JSON.parse(readZipEntries(bytes)['modules/preferences.json']) as PrefsSnapshot
+    expect(snapshot.files.sleepy_prefs.entries.calendar_import_reminder_minutes).toEqual({ type: 'INT', number: -1 })
+    await savePrefs({ ...DEFAULT_PREFS, calendarReminderMinutes: 15 })
+
+    await importBackup(bytes, mode)
+
+    expect((await loadPrefs()).calendarReminderMinutes).toBeNull()
+  })
+})

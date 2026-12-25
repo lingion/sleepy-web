@@ -5,14 +5,14 @@
 
 import { db, nextTableId, nextCourseId, nextPeriodTableId } from './db'
 import { undoManager } from './undoStore'
-import type { Course, ImportDraft, PeriodTable, Table } from './types'
+import type { Course, PeriodTable, Table } from './types'
 import { hydratedWith, restoredForUnbind, snapshotForBind } from './types'
 import { DEFAULT_TIME_JSON, reclaimUnusedEdgeNodes, remapCourseNodes, timeToNode } from '../domain/timeTable'
 import i18next from 'i18next'
 import { pruneConflictDefaultTop } from '../domain/conflictLayout'
 import { loadPrefs, savePrefs } from './db'
 import { suggestUniqueName } from '../views/mine/periodTableNames'
-import { clearHolidayTransfers, getHolidayTransfers } from '../state/holidayStore'
+import { clearHolidayTransfers, getHolidayTransfers, restoreHolidayTransfers } from '../state/holidayStore'
 import { resolveReminderTableScope } from '../domain/reminders/tableScope'
 import { withoutOccurrence, mergeMatchingRows, type CourseOccurrence } from '../domain/courseOccurrence'
 import type { HolidayTransferEntry } from '../domain/holiday/transfers'
@@ -177,28 +177,6 @@ export async function updateTableMetadataAndBind(
   })
 }
 
-// ---- 导入草稿 (Room v10 import_drafts 1:1) ------------------------------
-
-/** 读: 全部草稿 (updatedAt 降序 — 最近优先) */
-export async function loadImportDrafts(): Promise<ImportDraft[]> {
-  return db.importDrafts.orderBy('updatedAt').reverse().toArray()
-}
-
-/** 读: 单条草稿 */
-export async function getImportDraft(id: string): Promise<ImportDraft | undefined> {
-  return db.importDrafts.get(id)
-}
-
-/** 保存/更新草稿 — id 由导入流提供, 同 id 幂等重试 (Android ImportDraftDao.upsert 同构) */
-export async function saveImportDraft(draft: ImportDraft): Promise<void> {
-  await db.importDrafts.put(draft)
-}
-
-/** 删除草稿 (应用或放弃后清理) */
-export async function deleteImportDraft(id: string): Promise<void> {
-  await db.importDrafts.delete(id)
-}
-
 /** 19. savePeriodTableForTable — 从课表当前 timeJson 另存为新独立作息表 */export async function savePeriodTableForTable(
   tableId: number,
   name: string
@@ -301,7 +279,9 @@ export async function executePolicyAndSave(
     const current = await db.timetables.get(tableId)
     if (!current) return
     switch (policy) {
-      case 'DETACH_COPY':
+      case 'DETACH_COPY': {
+        // 课程节次以解绑前实际显示的共享作息为准; 解绑会把内置列回滚成绑定前快照, 须先取出
+        const shared = current.periodTableId != null ? await db.periodTables.get(current.periodTableId) : undefined
         // 先解绑(恢复快照)再写内置列(草稿), 写入在最后保赢 (Android 顺序同)
         await bindPeriodTable(tableId, null)
         await updateTableRemappingCourses({
@@ -310,12 +290,17 @@ export async function executePolicyAndSave(
           timeJson: newTimeJson,
           smartConfigJson,
           nodeCount: nodesPerDay,
-        })
+        }, undefined, shared?.timeJson ?? current.timeJson)
         break
+      }
       case 'CREATE_NEW': {
+        // 课程节次以当前绑定的作息为准; 编辑页刚换绑时只换了指针, 内置列仍是换绑前的内容
+        const shared = current.periodTableId != null ? await db.periodTables.get(current.periodTableId) : undefined
         const newId = await insertPeriodTableWithUniqueName(current.name, newTimeJson, nodesPerDay, smartConfigJson)
         await bindPeriodTable(tableId, newId)
-        await updateTableRemappingCourses({ ...editedTable, periodTableId: newId })
+        await updateTableRemappingCourses(
+          { ...editedTable, periodTableId: newId }, undefined, shared?.timeJson ?? current.timeJson,
+        )
         break
       }
       case 'SYNC': {
@@ -407,12 +392,16 @@ export async function updateTable(table: Table): Promise<void> {
 /** 3. updateTableRemappingCourses — 作息变更后课程节次自适应 (issue#28 P3) */
 export async function updateTableRemappingCourses(
   table: Table,
-  remapFn?: (startNode: number, step: number, oldTimeJson: string, newTimeJson: string) => [number, number]
+  remapFn?: (startNode: number, step: number, oldTimeJson: string, newTimeJson: string) => [number, number],
+  /** 课程节次当前依据的作息; 缺省取库内内置列 */
+  previousTimeJson?: string,
 ): Promise<void> {
   await undoManager.capture('updateTableRemappingCourses')
   const old = await db.timetables.get(table.id)
   await db.timetables.put(table)
-  if (!old || old.timeJson === table.timeJson) return
+  if (!old) return
+  const oldTimeJson = previousTimeJson ?? old.timeJson
+  if (oldTimeJson === table.timeJson) return
   const courses = await getCourses(table.id)
   // Kotlin ScheduleRepository.updateTableRemappingCourses: ownTime 课按时间反算等效节次
   // (timeToNode), 其余按 remapCourseNodes; remapFn 未传时默认 remapCourseNodes
@@ -422,7 +411,7 @@ export async function updateTableRemappingCourses(
       return mapped ? { ...c, startNode: mapped[0], step: mapped[1] } : c
     }
     const fn = remapFn ?? remapCourseNodes
-    const [startNode, step] = fn(c.startNode, c.step, old.timeJson, table.timeJson)
+    const [startNode, step] = fn(c.startNode, c.step, oldTimeJson, table.timeJson)
     return { ...c, startNode, step }
   })
   await db.courses.bulkPut(remapped)
@@ -821,16 +810,24 @@ export async function duplicateTable(id: number, requestedName?: string): Promis
   let newId = -1
   beginBatch()
   try {
-    newId = await insertTable({ ...source, id: undefined, name, isDefault: 0, createdAt: Date.now() })
-    if (courses.length > 0) {
-      const groupMap = new Map<string, string>()
-      const mapped = courses.map((c) => {
-        if (!groupMap.has(c.groupId)) groupMap.set(c.groupId, crypto.randomUUID())
-        const { id: _drop, ...rest } = c
-        return { ...rest, groupId: groupMap.get(c.groupId)!, tableId: newId }
-      })
-      await insertCoursesKeepingGroups(mapped as Course[])
-    }
+    // 建表与插课同一事务: 插课失败不留空副本; periodTables 在内是撤回快照要读它
+    newId = await db.transaction('rw', db.timetables, db.courses, db.periodTables, async () => {
+      const tableId = await insertTable({ ...source, id: undefined, name, isDefault: 0, createdAt: Date.now() })
+      if (courses.length > 0) {
+        const groupMap = new Map<string, string>()
+        const mapped = courses.map((c) => {
+          // 空 groupId 不是组 (ref #144), 保持为空, 不能把无关课程并成一组
+          if (c.groupId !== '' && !groupMap.has(c.groupId)) groupMap.set(c.groupId, randomUuid())
+          const { id: _drop, ...rest } = c
+          return { ...rest, groupId: groupMap.get(c.groupId) ?? '', tableId }
+        })
+        await insertCoursesKeepingGroups(mapped as Course[])
+      }
+      return tableId
+    })
+    // 调休映射按表存放, 副本需另写一份
+    const transfers = getHolidayTransfers(id)
+    if (transfers.length > 0) restoreHolidayTransfers(newId, transfers)
   } finally {
     await endBatch()
   }

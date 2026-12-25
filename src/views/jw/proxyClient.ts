@@ -1,4 +1,4 @@
-import { JW_WEB_UNSUPPORTED } from '../../domain/jw/webPolicy'
+import { jwWebUnsupported } from '../../domain/jw/webPolicy'
 /**
  * proxyClient — 教务页面抓取客户端 (worker/sleepy-jw-proxy.ts 的调用侧)。
  *
@@ -74,7 +74,7 @@ export async function fetchViaProxy(
 ): Promise<FetchOutcome> {
   void options
   void fetchImpl
-  return { ok: false, kind: 'invalid', status: 0, detail: JW_WEB_UNSUPPORTED, finalUrl: target }
+  return { ok: false, kind: 'invalid', status: 0, detail: jwWebUnsupported(), finalUrl: target }
 }
 
 /** 生产用 fetcher (依赖注入点集中在 fetchImpl) */

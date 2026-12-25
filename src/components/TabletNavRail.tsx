@@ -6,6 +6,7 @@
  * 底栏契约 (App.test.tsx): 页面内 <nav> 数 = 底栏数 → 本组件不用 nav 标签。
  */
 
+import { tr } from '../i18n/tr'
 import { IconCalendarMonth, IconToday, IconSettings, IconPerson } from './startupIcons'
 
 export type RailTab = 'today' | 'manage' | 'mine'
@@ -34,7 +35,7 @@ function CombinedRailItem({
     <button data-glass-plain
       type="button"
       onClick={onClick}
-      aria-label={`课表·${label}`}
+      aria-label={tr('nav_rail_schedule_combined', '课表·{{v1}}', { v1: label })}
       aria-current={selected ? 'page' : undefined}
       style={{
         display: 'flex',
@@ -145,7 +146,7 @@ export function TabletNavRail({
   const order: RailTab[] = ['today', 'manage', 'mine']
   return (
     <aside
-      aria-label="导航栏"
+      aria-label={tr('nav_rail_label', '导航栏')}
       style={{
         width: 80,
         flexShrink: 0,

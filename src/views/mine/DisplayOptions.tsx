@@ -5,14 +5,14 @@ import { FlatCard, ToggleRow, SettingsCard } from './shared'
 import { TimePickerField } from '../../components/DateTimePickers'
 import { useState } from 'react'
 
-export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid' | 'holiday' }) {
+export function DisplayOptions({ section, embedded = false }: { section: 'common' | 'week' | 'grid' | 'holiday'; embedded?: boolean }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore(s => s.prefs)
   const update = usePrefsStore(s => s.update)
   const [daysOpen, setDaysOpen] = useState(false)
   const toggle = (key: keyof Prefs, label: string, subtitle?: string) => <ToggleRow key={key} label={t(label)} subtitle={subtitle ? t(subtitle) : undefined} checked={prefs[key] as boolean} onChange={value => void update({ [key]: value })} />
   const card = (key: keyof Prefs, label: string, options: string[], values: unknown[]) => <FlatCard title={t(label)} options={options.map(label => t(label))} selectedKey={values.indexOf(prefs[key])} onSelect={i => void update({ [key]: values[i] })} />
-  return <div style={{ display: 'grid', gap: 8, padding: 16, borderRadius: 16, background: 'var(--md-surface-container)' }}>
+  return <div style={{ display: 'grid', gap: 8, padding: embedded ? 0 : 16, borderRadius: 16, background: embedded ? 'transparent' : 'var(--md-surface-container)' }}>
     {section === 'common' && <>
       {card('startView', 'settings_appearance_default_view', ['settings_start_view_full', 'settings_start_view_cards', 'settings_start_view_today'], ['full', 'cards', 'today'])}
       {toggle('showViewSwitcher', 'settings_show_view_switcher')}
@@ -30,14 +30,13 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
         {toggle('nearestBusyDaySchedule', 'settings_nearest_busy_day_scope_schedule')}
         {toggle('nearestBusyDayToday', 'settings_nearest_busy_day_scope_today')}
         {toggle('nearestBusyDayWidgetToday', 'settings_nearest_busy_day_scope_widget_today')}
-        {toggle('nearestBusyDayWidgetTwoDay', 'settings_nearest_busy_day_scope_widget_twoday')}
         {toggle('nearestBusyDayWidgetWeekGrid', 'settings_nearest_busy_day_scope_widget_weekgrid', 'settings_nearest_busy_day_scope_widget_weekgrid_sub')}
         {toggle('nearestBusyDayWidgetWeekList', 'settings_nearest_busy_day_scope_widget_weeklist')}
       </>}
     </>}
     {section === 'week' && <>
       {toggle('weekTwoColumn', 'settings_week_two_column')}
-      {prefs.weekTwoColumn && card('weekTwoColumnMode', 'settings_week_two_column', ['settings_week_two_column_days', 'settings_week_two_column_balance'], ['days', 'balance'])}
+      {prefs.weekTwoColumn && card('weekTwoColumnMode', 'settings_week_two_column_mode', ['settings_week_two_column_days', 'settings_week_two_column_balance'], ['days', 'balance'])}
       {toggle('weekHideEmptyDays', 'settings_week_hide_empty')}
       {toggle('weekUseAlias', 'settings_week_alias')}
     </>}
@@ -54,7 +53,7 @@ export function DisplayOptions({ section }: { section: 'common' | 'week' | 'grid
     {section === 'holiday' && <>
       {toggle('holidayGreyHoliday', 'settings_holiday_holiday')}
       {toggle('holidayGreyWeekend', 'settings_holiday_weekend')}
-      {toggle('holidayIgnoreWorkday', 'settings_appearance_workday_visible')}
+      {toggle('holidayIgnoreWorkday', 'settings_appearance_workday_visible', 'settings_holiday_workday_sub')}
       {card('holidayStyle', 'settings_holiday_style', ['settings_holiday_style_grey', 'settings_holiday_style_strikethrough'], ['grey', 'strikethrough'])}
     </>}
   </div>

@@ -36,10 +36,10 @@ export function DialogActionButtons({
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
-    ro.observe(el)
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => setWidth(el.clientWidth))
+    ro?.observe(el)
     setWidth(el.clientWidth)
-    return () => ro.disconnect()
+    return () => ro?.disconnect()
   }, [])
 
   const labels = [dismissText, thirdText, confirmText].filter((x): x is string => x != null)
@@ -109,9 +109,8 @@ function BlockButton({
       style={{
         height: 48, borderRadius: 16, border: 'none',
         cursor: enabled ? 'pointer' : 'not-allowed',
-        background: enabled ? container : 'var(--md-on-surface)',
-        color: enabled ? content : 'var(--md-on-surface)',
-        opacity: enabled ? 1 : 0.12,
+        background: enabled ? container : 'color-mix(in srgb, var(--md-on-surface) 12%, transparent)',
+        color: enabled ? content : 'color-mix(in srgb, var(--md-on-surface) 38%, transparent)',
         fontWeight: 500, whiteSpace: 'nowrap',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         padding: '0 16px', ...style,

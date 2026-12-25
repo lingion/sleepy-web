@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconArrowBack, IconCheck, IconExpandMore } from '../../components/icons'
+import { IconArrowBack, IconCheck, IconChevronRight, IconExpandMore } from '../../components/icons'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import '../../components/IntRangeSlider.css'
 import {useGlassLens} from '../../components/glass/useGlassLens'
@@ -15,6 +15,11 @@ import {haptic} from '../../components/glass/physics'
 // AnimatedVisibility 默认 expandVertically/fadeIn = spring(StiffnessMediumLow) 临界阻尼 ≈330ms 收束
 const EXPAND_MS = 330
 const EXPAND_EASE = 'cubic-bezier(0.2, 0, 0, 1)'
+
+/** 行内错误提示 — 错误色 + role="alert" */
+export function InlineError({ children }: { children: ReactNode }) {
+  return <p role="alert" className="m3-body-medium" style={{ color: 'var(--md-error)', margin: 0 }}>{children}</p>
+}
 
 /** AnimatedVisibility(expandVertically + fadeIn / shrinkVertically + fadeOut): 退场动画结束后才卸载内容 */
 export function ExpandVisibility({ visible, children }: { visible: boolean; children: ReactNode }) {
@@ -174,6 +179,43 @@ export function SettingsScaffold({ title, onBack, children, bg, gap = 16,actions
   )
 }
 
+/**
+ * 进入下一步的入口行, 全站唯一样式: titleSmall + ChevronRight 20, 可带副标题。
+ * grouped = 放在已有圆角容器内, 自身不画底色和圆角。
+ */
+export function EntryRow({ title, subtitle, disabled = false, grouped = false, onClick }: {
+  title: string
+  subtitle?: string
+  disabled?: boolean
+  grouped?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      data-glass-plain
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box', padding: '14px 16px',
+        border: 'none', borderRadius: grouped ? 0 : 16, textAlign: 'left', font: 'inherit', cursor: 'pointer',
+        background: grouped ? 'transparent' : 'var(--md-surface-container)', color: 'var(--md-on-surface)',
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+        <span className="m3-title-small" style={{ display: 'block' }}>{title}</span>
+        {subtitle !== undefined && (
+          <span className="m3-body-small" style={{ display: 'block', marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</span>
+        )}
+      </span>
+      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
+        <IconChevronRight size={20} />
+      </span>
+    </button>
+  )
+}
+
 /** SectionHeader: titleSmall SemiBold onBackground + 上距 8; 可选副标题 bodySmall onSurfaceVariant (间 2) */
 export function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
@@ -206,8 +248,8 @@ export function FlatCard({
         background: 'var(--md-surface-container)', color: 'var(--md-on-surface)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span className="m3-title-small" style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{title}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+        <span className="m3-title-small" style={{ fontWeight: 600, flex: '1 1 auto', minWidth: 0 }}>{title}</span>
         <SegmentedSwitcher
           options={options}
           selected={selectedKey}
@@ -215,6 +257,7 @@ export function FlatCard({
           fit
           height={36}
           containerColor="var(--md-surface-container-highest)"
+          style={{ marginLeft: 'auto', maxWidth: '100%' }}
         />
       </div>
       {subtitle !== undefined && (

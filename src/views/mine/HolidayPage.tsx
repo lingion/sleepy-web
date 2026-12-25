@@ -1,7 +1,8 @@
 /**
  * HolidayPage — HolidaySettingsScreen.kt 1:1。
- * 卡序: 年份 → 数据源(刷新/失败) → 三开关 → 调休说明(卡内课表切换) → 灰显样式 →
- * [Loaded] 每个放假日段一张调休卡 → 失效映射卡 → 已删除区 → 添加假期段。
+ * 卡序: 年份 → 数据源(刷新/失败) → 调休说明(卡内课表切换) →
+ * 每个放假日段一张调休卡 → 失效映射卡 → 已删除区 → 添加假期段 (自定义内容不依赖网络状态)。
+ * 灰显开关与灰显样式只在课表设置页 (DisplayOptions section=holiday)。
  * 调休映射按表存 (holidayStore.updateTransfer, AppPrefs.holiday_transfer_<id> 同构);
  * 卡内切表只换"正在编辑哪张表", 不动默认课表。覆盖段走 holidayStore (KEY_HOLIDAY_OVERRIDES)。
  */
@@ -9,7 +10,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { usePrefsStore } from '../../state/prefsStore'
 import { getHolidayTransfers, useHolidayStore } from '../../state/holidayStore'
 import { db } from '../../data/db'
 import {
@@ -35,7 +35,7 @@ import { DatePickerDialog, DatePickerField } from '../../components/DateTimePick
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { FilledTextField } from '../../components/FilledTextField'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
-import { SettingsScaffold, ToggleRow, HDiv, FlatCard, SectionHeader } from './shared'
+import { SettingsScaffold, HDiv, SectionHeader } from './shared'
 
 const MIN_YEAR = 2005
 const MAX_YEAR = 2049
@@ -86,8 +86,6 @@ function resolveEditTarget(segment: HolidayRange, userRangeIds: Set<string>): Ed
 
 export function HolidayPage({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation()
-  const prefs = usePrefsStore((s) => s.prefs)
-  const update = usePrefsStore((s) => s.update)
   const entries = useHolidayStore((s) => s.entries)
   const status = useHolidayStore((s) => s.status)
   const overrides = useHolidayStore((s) => s.overrides)
@@ -126,9 +124,30 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
   const holidaySegments = merged.active.filter((s) => s.type === TYPE_PUBLIC_HOLIDAY)
   const workdaySegments = merged.active.filter((s) => s.type === TYPE_TRANSFER_WORKDAY)
   const workdayDates = [...new Set(workdaySegments.flatMap((s) => datesInRange(s.startDate, s.endDate)))].sort()
-  const yearDates = new Set(holidaySegments.flatMap((s) => datesInRange(s.startDate, s.endDate)))
+  const transferYears = useMemo(
+    () => [...new Set(transfers.map((e) => Number(e.sourceDate.slice(0, 4))))],
+    [transfers],
+  )
+  useEffect(() => {
+    transferYears.forEach((y) => void load(y))
+  }, [transferYears, load])
+  // 失效按映射自身日期所在年份判定; 该年数据未加载时不判定, 避免把其他年份的有效映射当失效清掉
   const orphanEntries = transfers
-    .filter((e) => !yearDates.has(e.sourceDate))
+    .filter((e) => {
+      const y = Number(e.sourceDate.slice(0, 4))
+      if (status[y] !== 'loaded') return false
+      return !mergeSegments(entries[y] ?? [], overrides).active.some(
+        (s) => s.type === TYPE_PUBLIC_HOLIDAY && s.startDate <= e.sourceDate && e.sourceDate <= s.endDate,
+      )
+    })
+    .sort((a, b) => a.sourceDate.localeCompare(b.sourceDate))
+  // 该年数据拉取失败时无法判定是否失效, 但映射仍在生效: 没有对应假期段行的单独列出供查看和清除
+  const unverifiedEntries = transfers
+    .filter(
+      (e) =>
+        status[Number(e.sourceDate.slice(0, 4))] === 'failed' &&
+        !holidaySegments.some((s) => s.startDate <= e.sourceDate && e.sourceDate <= s.endDate),
+    )
     .sort((a, b) => a.sourceDate.localeCompare(b.sourceDate))
 
   /** 设/清某放假日的"调到哪天上课"; 表 id 为空不落盘 */
@@ -138,7 +157,7 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <SettingsScaffold title={t('holiday_page_title')} onBack={onBack}>
+    <SettingsScaffold title={t('settings_holidays')} onBack={onBack}>
       <div style={{ ...cardStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 8px' }}>
         <IconBtn label={t('holiday_year_prev')} disabled={year <= MIN_YEAR} onClick={() => setYear((y) => y - 1)}>
           <IconChevronLeft />
@@ -180,29 +199,6 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
       </div>
 
       <div style={{ ...cardStyle, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <ToggleRow
-          label={t('settings_holiday_holiday')}
-          subtitle={t('settings_holiday_holiday_sub')}
-          checked={prefs.holidayGreyHoliday}
-          onChange={(v) => void update({ holidayGreyHoliday: v })}
-        />
-        <HDiv />
-        <ToggleRow
-          label={t('settings_holiday_weekend')}
-          subtitle={t('settings_holiday_weekend_sub')}
-          checked={prefs.holidayGreyWeekend}
-          onChange={(v) => void update({ holidayGreyWeekend: v })}
-        />
-        <HDiv />
-        <ToggleRow
-          label={t('settings_holiday_workday')}
-          subtitle={t('settings_holiday_workday_sub')}
-          checked={prefs.holidayIgnoreWorkday}
-          onChange={(v) => void update({ holidayIgnoreWorkday: v })}
-        />
-      </div>
-
-      <div style={{ ...cardStyle, padding: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span className="m3-title-small" style={{ fontWeight: 600 }}>{t('holiday_makeup_title')}</span>
         <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
           {t(tableId === null ? 'holiday_makeup_no_table' : 'holiday_makeup_subtitle')}
@@ -219,66 +215,60 @@ export function HolidayPage({ onBack }: { onBack: () => void }) {
         )}
       </div>
 
-      <FlatCard
-        title={t('settings_holiday_style')}
-        options={[t('settings_holiday_style_grey'), t('settings_holiday_style_strikethrough')]}
-        selectedKey={prefs.holidayStyle === 'strikethrough' ? 1 : 0}
-        onSelect={(i) => {
-          const next = i === 1 ? 'strikethrough' : 'grey'
-          if (prefs.holidayStyle !== next) void update({ holidayStyle: next })
-        }}
-      />
-
-      {yearStatus === 'loaded' && (
+      {/* 自定义假期段、调休映射与添加入口不依赖网络数据: 加载中或离线失败时照常显示 */}
+      {holidaySegments.map((seg) => (
+        <HolidayTransferCard
+          key={seg.id}
+          segment={seg}
+          transfers={transfers}
+          workdayDates={workdayDates}
+          dayNames={dayNames}
+          onPick={(source, target) => saveTransfer(source, target, seg.id)}
+          onEditSegment={() => setEditing(resolveEditTarget(seg, userRangeIds))}
+        />
+      ))}
+      {unverifiedEntries.length > 0 && (
+        <HolidayMappingCard
+          title={t('holiday_transfer_unverified_title')}
+          hint={t('holiday_transfer_unverified_hint')}
+          entries={unverifiedEntries}
+          dayNames={dayNames}
+          onClear={(source) => saveTransfer(source, null, 'unverified')}
+        />
+      )}
+      {orphanEntries.length > 0 && (
+        <HolidayMappingCard
+          title={t('holiday_transfer_orphan_title')}
+          hint={t('holiday_transfer_orphan_hint')}
+          entries={orphanEntries}
+          dayNames={dayNames}
+          onClear={(source) => saveTransfer(source, null, 'orphan')}
+        />
+      )}
+      {merged.removed.length > 0 && (
         <>
-          {holidaySegments.length > 0 && (
-            <>
-              {holidaySegments.map((seg) => (
-                <HolidayTransferCard
-                  key={seg.id}
-                  segment={seg}
-                  transfers={transfers}
-                  workdayDates={workdayDates}
-                  dayNames={dayNames}
-                  onPick={(source, target) => saveTransfer(source, target, seg.id)}
-                  onEditSegment={() => setEditing(resolveEditTarget(seg, userRangeIds))}
-                />
-              ))}
-              {orphanEntries.length > 0 && (
-                <HolidayOrphanCard
-                  entries={orphanEntries}
-                  dayNames={dayNames}
-                  onClear={(source) => saveTransfer(source, null, 'orphan')}
-                />
-              )}
-            </>
-          )}
-          {merged.removed.length > 0 && (
-            <>
-              <SectionHeader title={t('holiday_removed_section')} />
-              <HolidayRemovedCard segments={merged.removed} onRestore={restoreRange} />
-            </>
-          )}
-          <TonalButton
-            fullWidth
-            onClick={() =>
-              setEditing({
-                range: {
-                  id: newId(),
-                  name: '',
-                  startDate: `${year}-01-01`,
-                  endDate: `${year}-01-01`,
-                  type: TYPE_PUBLIC_HOLIDAY,
-                  sourceKey: null,
-                },
-                isNew: true,
-              })
-            }
-          >
-            {t('holiday_add_entry')}
-          </TonalButton>
+          <SectionHeader title={t('holiday_removed_section')} />
+          <HolidayRemovedCard segments={merged.removed} onRestore={restoreRange} />
         </>
       )}
+      <TonalButton
+        fullWidth
+        onClick={() =>
+          setEditing({
+            range: {
+              id: newId(),
+              name: '',
+              startDate: `${year}-01-01`,
+              endDate: `${year}-01-01`,
+              type: TYPE_PUBLIC_HOLIDAY,
+              sourceKey: null,
+            },
+            isNew: true,
+          })
+        }
+      >
+        {t('holiday_add_entry')}
+      </TonalButton>
 
       {editing && (
         <HolidayRangeEditDialog
@@ -391,10 +381,12 @@ function HolidayTransferCard({
   )
 }
 
-/** 失效映射卡: sourceDate 已不在今年任何放假日段里; 不自动删, 行尾"清除"手动处理 */
-function HolidayOrphanCard({
-  entries, dayNames, onClear,
+/** 映射列表卡 (失效 / 暂无法核对): 不自动删, 行尾"清除"手动处理 */
+function HolidayMappingCard({
+  title, hint, entries, dayNames, onClear,
 }: {
+  title: string
+  hint: string
   entries: HolidayTransferEntry[]
   dayNames: string[]
   onClear: (source: string) => void
@@ -402,8 +394,8 @@ function HolidayOrphanCard({
   const { t } = useTranslation()
   return (
     <div style={{ ...cardStyle, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>{t('holiday_transfer_orphan_title')}</span>
-      <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('holiday_transfer_orphan_hint')}</span>
+      <span className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface-variant)' }}>{title}</span>
+      <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{hint}</span>
       {entries.map((entry) => (
         <div key={entry.sourceDate} style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}>
           <span className="m3-body-medium" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface-variant)' }}>
@@ -418,7 +410,7 @@ function HolidayOrphanCard({
 
 /**
  * 放假日一行: 左"M/d (星期)" → 右格 = ExposedDropdownMenuBox 锚字段 (未映射 surfaceContainerHighest /
- * 已映射 primaryContainer)。菜单贴锚正下方、同宽同色同圆角: 当年全部补班日(不过滤不禁用) → 分隔 → 无 → 其他日期…
+ * 已映射 primaryContainer)。菜单贴锚正下方、同宽, 外观与其他下拉菜单一致: 当年全部补班日(不过滤不禁用) → 分隔 → 无 → 其他日期…
  */
 function HolidayTransferRow({
   date, targetDate, workdayDates, dayNames, onPick,
@@ -462,12 +454,12 @@ function HolidayTransferRow({
         {menuOpen && (
           <>
             <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 900 }} />
-            <div data-glass-plain
+            <div data-glass-role="menu" data-glass-motion="static"
               role="menu"
               style={{
-                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 901, padding: '8px 0', borderRadius: 12,
-                background: targetColor, maxHeight: '50vh', overflowY: 'auto',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15)',
+                position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 901, marginTop: 4, padding: '8px 0', borderRadius: 16,
+                background: 'var(--md-surface-container-highest)', maxHeight: '50vh', overflowY: 'auto',
+                boxShadow: '0 4px 18px color-mix(in srgb, var(--md-scrim) 25%, transparent)',
               }}
             >
               {workdayDates.map((wd) => (

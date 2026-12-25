@@ -16,6 +16,7 @@ import {
   toSpecItems,
   type ImportFormat,
 } from './formatHelp'
+import { useDialogFocus } from './useDialogFocus'
 
 export type { ImportFormat } from './formatHelp'
 
@@ -23,7 +24,7 @@ export type { ImportFormat } from './formatHelp'
 const COPIED_RESET_MS = 2000
 
 /** 剪贴板写入 — navigator.clipboard 在非安全上下文缺失时退回 execCommand */
-async function writeClipboard(text: string): Promise<void> {
+export async function writeClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text)
     return
@@ -49,6 +50,7 @@ export function FormatDetailDialog({
   format: ImportFormat
   onDismiss: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const keys = FORMAT_KEYS[format]
   const [copied, setCopied] = useState(false)
@@ -91,7 +93,7 @@ export function FormatDetailDialog({
       onClick={onDismiss}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t(keys.title)}
         className="m3-card"

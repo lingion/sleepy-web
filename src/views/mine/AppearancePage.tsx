@@ -10,9 +10,9 @@ import { usePrefsStore } from '../../state/prefsStore'
 import { THEME_PRESETS, resolveThemeScheme, type ThemePreset } from '../../theme/themes'
 import { deriveCustomScheme } from '../../theme/customSchemeDeriver'
 import { CUSTOM_KEY_PREFIX, getAllThemes, type CustomTheme } from '../../data/customThemeStore'
-import { IconAdd, IconAutoAwesome, IconChevronRight, IconEdit } from '../../components/icons'
+import { IconAdd, IconAutoAwesome, IconEdit } from '../../components/icons'
 import type { Prefs } from '../../data/types'
-import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey } from './shared'
+import { SettingsScaffold, SectionHeader, CheckIcon, onActivateKey, EntryRow, InlineError } from './shared'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import { FlatCard, SliderRow } from './shared'
 import { refreshCourseHues } from '../../data/courseHueStore'
@@ -34,7 +34,7 @@ function chunked<T>(list: T[], size: number): T[][] {
   return out
 }
 
-export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDisplay }: { onBack: () => void; onOpenThemeEditor?: (id: string | null) => void; onOpenPeriodHeader?: () => void; onOpenScheduleDisplay?: () => void }) {
+export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDisplay }: { onBack: () => void; onOpenThemeEditor?: (id: string | null) => void; onOpenScheduleDisplay?: () => void }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   const update = usePrefsStore((s) => s.update)
@@ -115,14 +115,14 @@ export function AppearancePage({ onBack, onOpenThemeEditor, onOpenScheduleDispla
       <SectionHeader title={t('settings_appearance_navigation', '导航')} />
       <FlatCard title={t('settings_nav_style')} options={[t('settings_nav_style_docked'), t('settings_nav_style_floating')]} selectedKey={prefs.navDock ? 1 : 0} onSelect={(i) => void update({ navDock: i === 1 })} />
       <SectionHeader title={t('appearance_section_dock_theme', '界面风格')} />
-      <SegmentedSwitcher options={[t('dock_theme_classic', '经典'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
-      {styleError && <div role="alert">
-        <p>{t('read_failed', { v1: styleError })}</p>
+      <SegmentedSwitcher options={[t('dock_theme_classic', 'Material Design'), t('dock_theme_liquid_glass', '液态玻璃')]} selected={prefs.uiStyle === 'liquid_glass' ? 1 : 0} onSelect={(i) => selectStyle(i === 1 ? 'liquid_glass' : 'classic')} />
+      {styleError && <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+        <InlineError>{t('read_failed', { v1: styleError })}</InlineError>
         <button type="button" className="m3-button-tonal" onClick={() => selectStyle('liquid_glass')}>{t('update_retry')}</button>
       </div>}
       <SectionHeader title={t('appearance_section_course_color', '课程配色')} />
       <CourseColorSettings />
-      <AppearanceNavigationRow title={t('appearance_section_schedule_display')} onClick={() => onOpenScheduleDisplay?.()} />
+      <EntryRow title={t('mine_schedule_settings')} onClick={() => onOpenScheduleDisplay?.()} />
     </SettingsScaffold>
   )
 }
@@ -294,27 +294,6 @@ function CustomThemeCard({
       <div style={{ height: 12 }} />
       <NameRow name={theme.name.trim() === '' ? t('theme_new') : theme.name} selected={selected} ellipsis />
     </ThemeSurface>
-  )
-}
-
-/** AppearanceNavigationRow.kt — surfaceContainer r12, padding 16/16, bodyLarge onSurface + ChevronRight onSurfaceVariant */
-function AppearanceNavigationRow({ title, onClick }: { title: string; onClick: () => void }) {
-  return (
-    <div data-glass-plain
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => onActivateKey(e, onClick)}
-      style={{
-        display: 'flex', alignItems: 'center', padding: 16, borderRadius: 12, cursor: 'pointer',
-        background: 'var(--md-surface-container)',
-      }}
-    >
-      <span className="m3-body-large" style={{ flex: 1, minWidth: 0, color: 'var(--md-on-surface)' }}>{title}</span>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={24} />
-      </span>
-    </div>
   )
 }
 

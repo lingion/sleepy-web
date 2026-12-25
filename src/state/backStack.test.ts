@@ -64,6 +64,12 @@ describe('useBackStack — 每页 hash 地址 (tab + 全部二级页)', () => {
     expect(useBackStack.getState().stack).toEqual([])
   })
 
+  it('tabFromHash: 畸形百分号编码不抛异常, 回落默认 tab', () => {
+    expect(() => tabFromHash('#%')).not.toThrow()
+    expect(tabFromHash('#%')).toBe('schedule')
+    expect(tabFromHash('#/%E4%')).toBe('schedule')
+  })
+
   it('tabFromHash: 解码还原 — 编码 hash/#/今日/#/我的/#未匹配', () => {
     expect(tabFromHash(encodeURIComponent('#/今日'))).toBe('today')
     expect(tabFromHash('#/今日')).toBe('today')
@@ -237,6 +243,21 @@ describe('useBackStack — 刷新/直达恢复链 (chainFromHash + restoreChain)
     expect(pushed).toEqual([HASH_BY_KEY.about, HASH_BY_KEY.license])
     expect(pushState.mock.calls[0][0]).toEqual({ sleepyBack: true, key: 'about' })
   })
+
+  it('我的 tab 的全部课表/导出/课程清单: 地址归 mine, 刷新恢复原页', async () => {
+    const { minePageFromHash } = await import('../views/MineView')
+    for (const [hash, key, page] of [
+      ['#/我的/全部课表', 'allTables', 'alltables'],
+      ['#/我的/导出', 'export', 'export'],
+      ['#/我的/课程清单', 'courseList', 'courseList'],
+    ] as const) {
+      expect(tabFromHash(hash)).toBe('mine')
+      expect(chainFromHash(hash)).toEqual([key])
+      expect(minePageFromHash(hash)).toBe(page)
+      restoreChain([key], hash)
+      expect(hashState).toBe(hash)
+    }
+  }, 30000)
 
   it('minePageFromHash: 链顶 → 初始 page;非子页 hash → main', async () => {
     const { minePageFromHash } = await import('../views/MineView')

@@ -6,12 +6,13 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconArrowBack, IconCheck, IconDelete } from '../components/icons'
+import { IconCheck, IconDelete } from '../components/icons'
+import { AlertDialog } from '../components/AlertDialog'
 import { DialogActionButtons } from '../components/DialogActionButtons'
 import { Switch } from './mine/shared'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
-import type { Table } from '../data/types'
+import type { PeriodTable, Table } from '../data/types'
 import { usePendingTable } from '../state/pendingTable'
 import {
   updateTableRemappingCourses,
@@ -22,7 +23,10 @@ import {
   updateTableMetadataAndBind,
   executePolicyAndSave,
   getTablesBoundTo,
+  setTableReminderEnabled,
 } from '../data/repository'
+import { resolveReminderTableScope } from '../domain/reminders/tableScope'
+import { undoManager } from '../data/undoStore'
 import { EditPolicyState, SchedulePolicy } from '../domain/schedulePolicy'
 import { validatePeriodRows, periodValidationMessage } from '../domain/periodValidation'
 import { ScheduleConflictBottomSheet, PendingPolicyBanner } from './mine/ScheduleConflictSheet'
@@ -40,6 +44,21 @@ import {
 import { normalizeStartDateToMonday } from './importExportUtils'
 import { TimeSlotSection } from './mine/TimeSlotSection'
 import { resolveAutoPeriodConfig } from '../domain/periodEditor'
+import { SubPageHeader } from '../components/SubPageHeader'
+import { FilledTextField } from '../components/FilledTextField'
+import { useDiscardGuard } from '../components/useDiscardGuard'
+
+/** 总周数上限, 与原生格式导入的钳制范围一致 */
+const MAX_WEEK_LIMIT = 60
+
+type RebindPolicy = Exclude<SchedulePolicy, SchedulePolicy.NONE>
+
+/** 编辑区内容与目标作息表是否不同; 按编辑区载入时的同一套归一化比较 */
+function scheduleDiffers(target: PeriodTable, timeJson: string, smartConfigJson: string): boolean {
+  const rows = parseTimeSlotRows(target.timeJson)
+  const config = resolveAutoPeriodConfig(rows, decodeSmartConfig(target.smartConfigJson)) ?? inferSmartConfig(rows)
+  return buildTimeJsonFromRows(rows) !== timeJson || encodeSmartConfig(config) !== smartConfigJson
+}
 
 /** normalizeStartDate — DateUtils.kt: 任意日期归一到该周周一 */
 function normalizeStartDate(raw: string): string {
@@ -81,8 +100,8 @@ export function EditTableView({
   const [name, setName] = useState<string | null>(null)
   const [startDate, setStartDate] = useState<string | null>(null)
   const [maxWeekText, setMaxWeekText] = useState<string | null>(null)
-  // ref #143 每表提醒开关 (缺列旧行 = 开, reminderEnabled !== 0 判定)
-  const [reminderEnabled, setReminderEnabled] = useState<boolean | null>(null)
+  // ref #143 每表提醒开关: null = 本次未拨动, 显示调度器实际采用的生效值
+  const [reminderChoice, setReminderChoice] = useState<boolean | null>(null)
   const [timeSlotsExpanded, setTimeSlotsExpanded] = useState(false)
   // 节次草稿 + 智慧节次配置提升到父层 — Android slotRows mutableStateListOf 同构:
   // 编辑器直接改草稿, 主保存按钮持久化草稿 (旧版主保存用原始 rows, 编辑会被静默丢弃)
@@ -90,7 +109,11 @@ export function EditTableView({
   const [smartConfig, setSmartConfig] = useState<SmartPeriodConfig | null>(null)
   const [editorSource, setEditorSource] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // 节次草稿载入时的内容, 用于判断是否改过
+  const scheduleBaseline = useRef('')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   // issue#40: 换绑选择(§5.3) — null 起始 = 未动过; 确认时才写 periodTableId。
   // pendingBind != table.periodTableId 时保存流程走换绑分支。
   const [pendingBind, setPendingBind] = useState<number | null>(null)
@@ -100,6 +123,8 @@ export function EditTableView({
   // 甲案 §2.2: 作息冲突三选项 — 绑定共享作息表时改了作息内容, 保存先弹三选项。
   const [showConflictSheet, setShowConflictSheet] = useState(false)
   const [boundCount, setBoundCount] = useState(0)
+  // 换绑同时改了节次且目标表另有课表在用: 三选项确认, 选定前不落库
+  const [rebindConflict, setRebindConflict] = useState<{ target: PeriodTable; rows: TimeSlotRow[] } | null>(null)
   // 甲案: 会话状态 remember(table.id) 语义 — 只随 table.id 重建;
   // 首载 (allPeriodTablesLive===undefined) 时不建会话, 防止把未加载误判成未绑定 (original=null)
   const editStateRef = useRef<{ tableId: number; state: EditPolicyState } | null>(null)
@@ -135,15 +160,16 @@ export function EditTableView({
   if (table && name === null) setName(table.name)
   if (table && startDate === null) setStartDate(table.startDate)
   if (table && maxWeekText === null) setMaxWeekText(String(table.maxWeek))
-  if (table && reminderEnabled === null) setReminderEnabled(table.reminderEnabled !== 0)
   const initBindId = pendingBindInit ? pendingBind : (table?.periodTableId ?? null)
   const initPeriod = initBindId != null ? allPeriodTables.find((pt) => pt.id === initBindId) : undefined
   const sourceKey = table ? JSON.stringify([table.id, initPeriod?.id ?? null, initPeriod?.timeJson ?? table.timeJson]) : null
   if (table && allPeriodTablesLive !== undefined && (rowsDraft === null || editorSource !== sourceKey)) {
     const rows = parseTimeSlotRows(initPeriod?.timeJson ?? table.timeJson)
     const stored = decodeSmartConfig(initPeriod?.smartConfigJson ?? table.smartConfigJson)
+    const loaded = resolveAutoPeriodConfig(rows, stored) ?? inferSmartConfig(rows)
+    scheduleBaseline.current = buildTimeJsonFromRows(rows) + encodeSmartConfig(loaded)
     setRowsDraft(rows)
-    setSmartConfig(resolveAutoPeriodConfig(rows, stored) ?? inferSmartConfig(rows))
+    setSmartConfig(loaded)
     setEditorSource(sourceKey)
   }
   // pendingBind 初始化一次性 — table.periodTableId (remember(table.id, table.periodTableId) 等价)
@@ -152,18 +178,34 @@ export function EditTableView({
     setPendingBindInit(true)
   }
 
-  if (!table || name === null || startDate === null || maxWeekText === null || reminderEnabled === null || rowsDraft === null || smartConfig === null) {
-    if (tables.length > 0 && !table) {
-      return (
-        <div style={{ padding: 24 }}>
-          <p className="m3-body-medium">{t('edit_table_not_found')}</p>
-        </div>
-      )
-    }
-    return <div style={{ padding: 24 }} />
+  const dirty = !!table && name !== null && startDate !== null && maxWeekText !== null && rowsDraft !== null && smartConfig !== null && (
+    name !== table.name
+    || startDate !== table.startDate
+    || maxWeekText !== String(table.maxWeek)
+    || reminderChoice !== null
+    || pendingBind !== (table.periodTableId ?? null)
+    || buildTimeJsonFromRows(rowsDraft) + encodeSmartConfig(smartConfig) !== scheduleBaseline.current
+  )
+  // 保存中不拦返回: 写库已经发出, 放弃确认不再有意义
+  const { requestLeave, discardDialog } = useDiscardGuard(dirty && !saving, handleBack)
+
+  if (!table || name === null || startDate === null || maxWeekText === null || rowsDraft === null || smartConfig === null) {
+    return (
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <SubPageHeader onBack={handleBack} title={t('edit_table_title')} />
+        <p className="m3-body-medium" role="status">
+          {tables.length > 0 && !table ? t('edit_table_not_found') : t('loading')}
+        </p>
+      </div>
+    )
   }
 
   const slotRows: TimeSlotRow[] = rowsDraft
+  // 导入可带入超过上限的周数, 库里已有的值保留可保存, 否则连改名都存不了
+  const maxWeekLimit = Math.max(MAX_WEEK_LIMIT, table.maxWeek)
+  const maxWeekInvalid = !/^\d+$/.test(maxWeekText) || Number(maxWeekText) < 1 || Number(maxWeekText) > maxWeekLimit
+  const reminderChecked = reminderChoice
+    ?? resolveReminderTableScope(tables).some((x) => x.id === table.id && x.reminderEnabled !== 0)
   // null/undefined 守卫后取本地常量 — TS 闭包不收窄 React state / useLiveQuery 值
   const tbl = table
   const tableName = name
@@ -185,8 +227,12 @@ export function EditTableView({
 
   /** 返回 true = 已提交(或异步提交中); false = 校验失败; 'confirm' = 弹出换绑确认框;
    *  'conflict' = 弹出作息三选项 Sheet (EditTableScreen.kt:397-422 三选项闸门) */
-  function handleSave(newRows: TimeSlotRow[], skipBindConfirm = false): Promise<boolean> | 'confirm' | 'conflict' | false {
-    const maxWeek = Math.max(1, /^\d+$/.test(tableMaxWeek) ? parseInt(tableMaxWeek, 10) : 20)
+  function handleSave(
+    newRows: TimeSlotRow[], skipBindConfirm = false, rebindPolicy?: RebindPolicy,
+  ): Promise<boolean> | 'confirm' | 'conflict' | false {
+    // 总周数非法时行内已有提示, 这里只阻止提交
+    if (maxWeekInvalid) return false
+    const maxWeek = Number(tableMaxWeek)
     // ref sleepy#289: 节次校验与 Android validatePeriodRows 同构
     const validation = validatePeriodRows(newRows)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tableStart)) {
@@ -214,7 +260,6 @@ export function EditTableView({
       timeJson: newTimeJson,
       smartConfigJson: smartJson,
       nodeCount: Math.max(1, newRows.length),
-      reminderEnabled: reminderEnabled ? 1 : 0,
     }
     // 甲案 §2.2 三选项闸门 (绑定保持不变 + 编辑区是共享作息表时):
     // ①改了作息+无策略 → 弹窗 (invariant ②; 选择后再改的策略已被 updateDraft
@@ -247,18 +292,36 @@ export function EditTableView({
         const targetPt = pendingBind != null
           ? allPeriodTables.find((pt) => pt.id === pendingBind) ?? null
           : null
-        await updateTableMetadataAndBind(
-          metaTable,
-          pendingBind,
-          targetPt
-            ? {
-                ...targetPt,
-                timeJson: newTimeJson,
-                smartConfigJson: smartJson,
-                nodesPerDay: Math.max(1, newRows.length),
-              }
-            : undefined,
-        )
+        const edited = targetPt
+          ? { ...targetPt, timeJson: newTimeJson, smartConfigJson: smartJson, nodesPerDay: Math.max(1, newRows.length) }
+          : undefined
+        const changed = targetPt != null && scheduleDiffers(targetPt, newTimeJson, smartJson)
+        if (targetPt && edited && changed && rebindPolicy) {
+          // 先只换绑, 再按所选策略写节次; 两步并成一个撤回点
+          undoManager.beginBatch()
+          try {
+            await updateTableMetadataAndBind(metaTable, targetPt.id)
+            const bound = await db.timetables.get(tbl.id)
+            if (!bound) return false
+            await executePolicyAndSave(
+              tbl.id,
+              { ...metaTable, periodTableId: targetPt.id, preBindSnapshotJson: bound.preBindSnapshotJson },
+              newTimeJson, smartJson, edited.nodesPerDay, rebindPolicy, edited,
+            )
+          } finally {
+            await undoManager.endBatch()
+          }
+          return true
+        }
+        if (targetPt && changed) {
+          const others = await getTablesBoundTo(targetPt.id)
+          if (others > 0) {
+            setBoundCount(others + 1)
+            setRebindConflict({ target: targetPt, rows: newRows })
+            return false
+          }
+        }
+        await updateTableMetadataAndBind(metaTable, pendingBind, changed ? edited : undefined)
       } else if (effectivePeriodTable != null) {
         // issue#40: 节次编辑区改的是共享作息表 — 同时保存当前课表元数据，
         // 再同步全部绑定课表兼容列(§5.2); 课程行零改动(§9.1)
@@ -276,47 +339,61 @@ export function EditTableView({
   }
 
   /** 主保存按钮: 提交成功后再导航 (确认框直通路径同理) */
-  function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false) {
-    const r = handleSave(newRows, skipBindConfirm)
-    if (r === 'confirm' || r === 'conflict') return
-    if (r === false) return
-    void r.then((ok) => {
+  function saveAndSettle(newRows: TimeSlotRow[], skipBindConfirm = false, rebindPolicy?: RebindPolicy) {
+    if (savingRef.current) return
+    // 提醒开关走提醒范围接口 (调度器读的是 reminderOverride); 与本次保存并成一个撤回点
+    const choice = reminderChoice
+    if (choice !== null) undoManager.beginBatch()
+    const endBatch = async () => { if (choice !== null) await undoManager.endBatch() }
+    const r = handleSave(newRows, skipBindConfirm, rebindPolicy)
+    if (r === 'confirm' || r === 'conflict' || r === false) {
+      void endBatch()
+      return
+    }
+    savingRef.current = true
+    setSaving(true)
+    void r.then(async (ok) => {
+      if (ok && choice !== null) await setTableReminderEnabled(tbl.id, choice)
+      return ok
+    }).finally(endBatch).then((ok) => {
       if (ok) settle(onSaved)()
+    }).catch(() => setError(t('save_failed'))).finally(() => {
+      savingRef.current = false
+      setSaving(false)
     })
   }
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <Header onBack={handleBack} title={t('edit_table_title')} />
+      <SubPageHeader onBack={requestLeave} title={t('edit_table_title')} />
+      {discardDialog}
 
-      {/* 基础信息 */}
-      <div className="m3-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* 基础信息 — 圆角与下方作息表卡一致 (Android EditTableScreen 为 extraLarge 28) */}
+      <div className="m3-card" style={{ borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="m3-title-medium" style={{ fontWeight: 600 }}>{t('edit_table_basic_info')}</div>
-        <Field label={t('edit_table_name')} value={name} onChange={setName} />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {t('edit_table_start_date')}
-          </span>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            style={fieldStyle}
+        <FilledTextField label={t('edit_table_name')} value={name} onChange={setName} />
+        <FilledTextField type="date" label={t('edit_table_start_date')} value={startDate} onChange={setStartDate} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <FilledTextField
+            label={t('edit_table_max_week')}
+            value={maxWeekText}
+            onChange={(v) => setMaxWeekText(v.replace(/\D/g, ''))}
+            inputMode="numeric"
+            isError={maxWeekInvalid}
           />
-        </label>
-        <Field
-          label={t('edit_table_max_week')}
-          value={maxWeekText}
-          onChange={(v) => setMaxWeekText(v.replace(/\D/g, ''))}
-          inputMode="numeric"
-        />
+          {maxWeekInvalid && (
+            <span role="alert" className="m3-body-small" style={{ color: 'var(--md-error)' }}>
+              {t('edit_table_max_week_error', { v1: maxWeekLimit })}
+            </span>
+          )}
+        </div>
         {/* 每表独立提醒开关: 关闭后本表不发课前提醒/每日摘要/流体云(全局开关仍总控) — Android EditTableScreen 同位 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="m3-body-medium">{t('edit_table_reminder_enable')}</div>
             <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('edit_table_reminder_desc')}</div>
           </div>
-          <Switch checked={reminderEnabled} onChange={setReminderEnabled} />
+          <Switch checked={reminderChecked} onChange={setReminderChoice} label={t('edit_table_reminder_enable')} />
         </div>
       </div>
 
@@ -384,13 +461,14 @@ export function EditTableView({
       {/* 保存 — Buttons.ctaHeight 56 / shape large r16 */}
       <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"
         onClick={() => saveAndSettle(slotRows)}
+        disabled={maxWeekInvalid || saving}
         style={{
-          height: 56, borderRadius: 16, border: 'none', cursor: 'pointer',
+          height: 56, borderRadius: 16, border: 'none', cursor: maxWeekInvalid || saving ? 'not-allowed' : 'pointer', opacity: maxWeekInvalid || saving ? 0.38 : 1,
           background: 'var(--md-primary)', color: 'var(--md-on-primary)',
           fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         }}
       >
-        <IconCheck size={18} /> {t('edit_table_save')}
+        <IconCheck size={18} /> {saving ? t('course_saving') : t('edit_table_save')}
       </button>
 
       {/* 删除 — 最后一张表也可删 (用户 2026-09-03), 空态由 Schedule 兜底;
@@ -410,46 +488,61 @@ export function EditTableView({
       )}
 
       {showDeleteConfirm && (
-        <Overlay onDismiss={() => setShowDeleteConfirm(false)}>
-          <h2 className="m3-title-medium" style={{ margin: 0 }}>{t('edit_table_delete_confirm')}</h2>
-          <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {courseCount > 0
-              ? t('edit_table_delete_msg_count', { v1: table.name, v2: courseCount })
-              : t('edit_table_delete_msg', { v1: table.name })}
-          </p>
-          <DialogActionButtons
-            confirmText={t('delete')}
-            onConfirm={() => {
-              setShowDeleteConfirm(false)
-              void deleteTable(table.id).then(settle(onDeleted))
-            }}
-            dismissText={t('cancel')}
-            onDismiss={() => setShowDeleteConfirm(false)}
-            destructive
-          />
-        </Overlay>
+        <AlertDialog title={t('edit_table_delete_confirm')} onDismiss={() => setShowDeleteConfirm(false)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {courseCount > 0
+                ? t('edit_table_delete_msg_count', { v1: table.name, v2: courseCount })
+                : t('edit_table_delete_msg', { v1: table.name })}
+            </p>
+            <DialogActionButtons
+              confirmText={t('delete')}
+              onConfirm={() => {
+                setShowDeleteConfirm(false)
+                void deleteTable(table.id).then(settle(onDeleted)).catch(() => setError(t('save_failed')))
+              }}
+              dismissText={t('cancel')}
+              onDismiss={() => setShowDeleteConfirm(false)}
+              destructive
+            />
+          </div>
+        </AlertDialog>
       )}
 
       {/* issue#40 §5.3: 换绑确认 — 换绑后本课表按新作息表解释节次, 自定义时间课程不受影响 */}
       {pendingRebind != null && (
-        <Overlay onDismiss={() => setPendingRebind(null)}>
-          <h2 className="m3-title-medium" style={{ margin: 0 }}>
-            {t('period_table_bind_preview_title')}
-          </h2>
-          <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
-            {t('period_table_bind_preview_body')}
-          </p>
-          <DialogActionButtons
-            confirmText={t('period_table_preview_confirm')}
-            onConfirm={() => {
-              setPendingRebind(null)
-              // 确认后整单提交 — 元数据 + 换绑 + 编辑区内容原子落库 (不再裸写指针)
-              saveAndSettle(rowsDraft ?? [], true)
-            }}
-            dismissText={t('cancel')}
-            onDismiss={() => setPendingRebind(null)}
-          />
-        </Overlay>
+        <AlertDialog title={t('period_table_bind_preview_title')} onDismiss={() => setPendingRebind(null)}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+              {t('period_table_bind_preview_body')}
+            </p>
+            <DialogActionButtons
+              confirmText={t('period_table_preview_confirm')}
+              onConfirm={() => {
+                setPendingRebind(null)
+                // 确认后整单提交 — 元数据 + 换绑 + 编辑区内容原子落库 (不再裸写指针)
+                saveAndSettle(rowsDraft ?? [], true)
+              }}
+              dismissText={t('cancel')}
+              onDismiss={() => setPendingRebind(null)}
+            />
+          </div>
+        </AlertDialog>
+      )}
+
+      {rebindConflict && (
+        <ScheduleConflictBottomSheet
+          periodTableName={rebindConflict.target.name}
+          boundTableCount={boundCount}
+          onSelect={(policy) => {
+            setRebindConflict(null)
+            if (policy !== SchedulePolicy.NONE) saveAndSettle(rebindConflict.rows, true, policy)
+          }}
+          onCancel={() => {
+            setRebindConflict(null)
+            setRowsDraft(null)
+          }}
+        />
       )}
 
       {/* 甲案 §4.1: 三选项底部弹层。「取消」/点外部 = 撤销本次作息改动,
@@ -470,86 +563,6 @@ export function EditTableView({
           }}
         />
       )}
-    </div>
-  )
-}
-
-// ── 基础组件 ─────────────────────────────────────────────────────────────
-
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-high)',
-  color: 'var(--md-on-surface)',
-  border: '1px solid var(--md-outline)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  fontSize: 14,
-}
-
-
-function Field({
-  label, value, onChange, inputMode,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  inputMode?: 'numeric' | 'text'
-}) {
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{label}</span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        inputMode={inputMode}
-        style={fieldStyle}
-      />
-    </label>
-  )
-}
-
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 64 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back', { defaultValue: '返回' })}
-        style={{
-          width: 48, height: 48, padding: 0, borderRadius: 24, border: 'none', cursor: 'pointer',
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          background: 'transparent', color: 'var(--md-on-surface)', fontSize: 18,
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0 }}>{title}</h1>
-    </div>
-  )
-}
-
-function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
-  return (
-    <div
-      onClick={onDismiss}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'color-mix(in srgb, var(--md-scrim) 40%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 16,
-      }}
-    >
-      <div
-        data-glass-role={glassRole || undefined}
-        data-glass-motion={glassRole ? "static" : undefined}
-        data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
-        aria-modal="true"
-        className="m3-card"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 400, width: '100%', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: 20 }}
-      >
-        {children}
-      </div>
     </div>
   )
 }

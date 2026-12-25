@@ -3,15 +3,17 @@
  * 通用设置保留语言、性能和编辑；完整备份使用独立页面。语言浮层退出后才切换语言。
  */
 
+import { Toast } from '../../components/Toast'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePrefsStore } from '../../state/prefsStore'
-import { IconChevronRight } from '../../components/icons'
-import { AlertDialog, TextButton } from '../../components/AlertDialog'
+import { reloadAfterImport } from '../../state/reloadAfterImport'
+import { AlertDialog } from '../../components/AlertDialog'
+import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { LanguageMenu } from './LanguageMenu'
 import { exportBackup, importBackup, backupFileName, EXPORTABLE_MODULES } from '../../domain/migration/backupExecutor'
 import {
-  SettingsScaffold, SectionHeader, FlatCard, HDiv, Switch,
+  SettingsScaffold, SectionHeader, FlatCard, HDiv, Switch, EntryRow,
 } from './shared'
 
 const TOAST_SHORT_MS = 2000
@@ -51,7 +53,7 @@ function UndoDepthRow() {
   )
 }
 
-export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: () => void; onOpenHoliday?: () => void; backupOnly?: boolean }) {
+export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: () => void; backupOnly?: boolean }) {
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   const update = usePrefsStore((s) => s.update)
@@ -110,8 +112,12 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
     setBusy(true)
     try {
       const report = await importBackup(bytes, mode)
+      // 重读失败不改变导入结果的提示 (数据已经落库)
+      await reloadAfterImport().catch(() => {})
       showToast(t('settings_migration_import_done', { v1: report.counts.timeTables, v2: report.counts.courses }), TOAST_LONG_MS)
     } catch {
+      // 数据库与偏好分两步写入, 中途失败时已写入的部分同样要重读
+      await reloadAfterImport().catch(() => {})
       showToast(t('settings_migration_import_fail'), TOAST_LONG_MS)
     } finally {
       setBusy(false)
@@ -127,17 +133,19 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
         {t('settings_migration_sub')}
       </div>
       <div style={{ borderRadius: 16, overflow: 'hidden', background: 'var(--md-surface-container)' }}>
-        <MigrationRow
-          title={t('settings_migration_export')}
+        <EntryRow
+          grouped
+          title={t('settings_backup_create')}
           subtitle={t('settings_migration_export_sub')}
-          busy={busy}
+          disabled={busy}
           onClick={() => { void onMigrationExport() }}
         />
         <HDiv />
-        <MigrationRow
-          title={t('settings_migration_import')}
+        <EntryRow
+          grouped
+          title={t('settings_backup_restore')}
           subtitle={t('settings_migration_import_sub')}
-          busy={busy}
+          disabled={busy}
           onClick={() => { if (!busy) importInputRef.current?.click() }}
         />
       </div>
@@ -169,13 +177,15 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
           title={t('settings_migration_import_dialog_title')}
           onDismiss={() => setPendingImport(null)}
           buttons={
-            <>
-              <TextButton glassRole={false} label={t('cancel')} onClick={() => setPendingImport(null)} />
-              <span style={{ display: 'flex' }}>
-                <TextButton glassRole={false} label={t('settings_migration_import_overwrite')} onClick={() => { void runMigrationImport('OVERWRITE') }} />
-                <TextButton glassRole={false} label={t('settings_migration_import_merge')} onClick={() => { void runMigrationImport('MERGE') }} />
-              </span>
-            </>
+            <DialogActionButtons
+              dismissText={t('cancel')}
+              onDismiss={() => setPendingImport(null)}
+              thirdText={t('settings_migration_import_overwrite')}
+              onThird={() => { void runMigrationImport('OVERWRITE') }}
+              thirdDestructive
+              confirmText={t('settings_migration_import_merge')}
+              onConfirm={() => { void runMigrationImport('MERGE') }}
+            />
           }
         >
           {t('settings_migration_import_dialog_text')}
@@ -183,18 +193,7 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
       )}
 
       {toast !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {toast}
-        </div>
+        <Toast>{toast}</Toast>
       )}
     </SettingsScaffold>
   )
@@ -209,46 +208,6 @@ export function SingleToggleCard({ title, subtitle, checked, onChange }: { title
         {subtitle && <div className="m3-body-small" style={{ marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
       </div>
       <Switch checked={checked} onChange={onChange} compact />
-    </div>
-  )
-}
-
-/** 二级页入口行 — 仅标题 titleSmall + ChevronRight 20 */
-export function EntryRow({ title, onClick }: { title: string; onClick: () => void }) {
-  return (
-    <div data-glass-plain
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick()
-        }
-      }}
-      style={{
-        display: 'flex', alignItems: 'center', padding: '14px 16px', borderRadius: 16, cursor: 'pointer',
-        background: 'var(--md-surface-container)', color: 'var(--md-on-surface)',
-      }}
-    >
-      <span className="m3-title-small" style={{ flex: 1, minWidth: 0 }}>{title}</span>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={20} />
-      </span>
-    </div>
-  )
-}
-
-function MigrationRow({ title, subtitle, busy, onClick }: { title: string; subtitle: string; busy: boolean; onClick: () => void }) {
-  return (
-    <div onClick={onClick} style={{ display: 'flex', alignItems: 'center', padding: 16, cursor: 'pointer', opacity: busy ? 0.5 : 1 }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-title-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
-      </div>
-      <span style={{ display: 'inline-flex', color: 'var(--md-on-surface-variant)' }}>
-        <IconChevronRight size={24} />
-      </span>
     </div>
   )
 }

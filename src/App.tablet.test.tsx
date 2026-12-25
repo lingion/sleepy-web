@@ -131,7 +131,7 @@ describe('宽屏打开子页', () => {
   it('我的 → 所有课表: 子页可见, 返回恢复双栏', async () => {
     render(<App />)
     railTo('tab_mine')
-    fireEvent.click(await button('all_tables'))
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(i18next.t('mine_stat_tables')) }, SLOW))
     expect(await screen.findByText(i18next.t('all_tables_new'), {}, SLOW)).toBeTruthy()
     expect(rail()).toBeNull()
     await goBack('#/我的')

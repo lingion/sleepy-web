@@ -4,7 +4,7 @@ import './mealBreak.css'
  * 双层架构: 时间栏 (renderSlots 逐行) + 课程卡绝对定位 (非簇单卡 + 冲突簇整簇)。
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import type { Course } from '../../data/types'
@@ -29,6 +29,8 @@ export interface CardsGridViewProps {
   /** 学期开始周一 (yyyy-MM-dd); 空串 = 不显示日期 */
   startDate: string
   currentWeek: number
+  /** 当前自然日标识; 跨零点后变化, 让缓存的视图重算今天 */
+  todayKey?: string
   containerWidth: number
   /** 节假日灰显天 */
   greyDays?: Set<number>
@@ -47,6 +49,7 @@ export function CardsGridView(props: CardsGridViewProps) {
     timeJson,
     startDate,
     currentWeek,
+    todayKey,
     containerWidth,
     greyDays = new Set(),
     onCourseClick,
@@ -106,8 +109,16 @@ export function CardsGridView(props: CardsGridViewProps) {
     ),
     [courses, timeJson, dayCount, containerWidth, measuredWidth, prefs.gridScale, prefs.gridAdaptiveHeight, prefs.gridAutoHideEmptyEvening, prefs.gridEveningStart, prefs.gridPinchZoom, prefs.gridRowScale, prefs.gridLongBreakSpacing, prefs.periodHeaderLayout, prefs.periodHeaderStyle, prefs.periodHeaderHanging, prefs.periodHeaderShowX,hideTime,prefs.periodHeaderTimeAlignment]
   )
-  const today = useMemo(() => new Date(), [])
-  const updatePrefs = usePrefsStore((s) => s.update)
+  const today = useMemo(() => new Date(), [todayKey])
+  const previewPrefs = usePrefsStore((s) => s.preview)
+  // 缩放手势进行中只改内存, 结束时落库一次
+  const pendingRowScale = useRef(false)
+  const persistRowScale = () => {
+    if (!pendingRowScale.current) return
+    pendingRowScale.current = false
+    const { prefs: latest, update } = usePrefsStore.getState()
+    void update({ gridRowScale: latest.gridRowScale })
+  }
   const pinch = useRef<{ distance: number } | null>(null)
   // ref sleepy#287: 捏合缩放时锚定两指中点下的行, 缩放后回写滚动位置, 中点内容不漂移。
   const pinchAnchor = useRef<{
@@ -151,7 +162,8 @@ export function CardsGridView(props: CardsGridViewProps) {
     pinch.current.distance = distance
     const a = pinchAnchor.current
     const newScale = Math.min(1.8, Math.max(0.7, prefs.gridRowScale + delta))
-    void updatePrefs({ gridRowScale: newScale })
+    pendingRowScale.current = true
+    previewPrefs({ gridRowScale: newScale })
     if (a && a.scale0 > 0) {
       // 行距 = 行高 + 固定间隙: 只按比例缩放行高部分 (与 gridGeometry 的 rowH 构造一致)
       const newRowH = (a.rowH0 - geo.gapH) * (newScale / a.scale0) + geo.gapH
@@ -162,14 +174,33 @@ export function CardsGridView(props: CardsGridViewProps) {
     }
   }
   const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
-    if (event.touches.length < 2) pinch.current = null
+    if (event.touches.length < 2) {
+      pinch.current = null
+      persistRowScale()
+    }
     if (event.touches.length === 0) pinchAnchor.current = null
   }
-  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (!prefs.gridPinchZoom || !event.ctrlKey) return
-    event.preventDefault()
-    void updatePrefs({ gridRowScale: prefs.gridRowScale - event.deltaY / 800 })
-  }
+  // React 的 onWheel 是 passive 监听, preventDefault 无效; 原生绑定才能拦住浏览器整页缩放。
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    let timer = 0
+    const onWheel = (event: WheelEvent) => {
+      const { prefs: latest, preview } = usePrefsStore.getState()
+      if (!latest.gridPinchZoom || !event.ctrlKey) return
+      event.preventDefault()
+      pendingRowScale.current = true
+      preview({ gridRowScale: latest.gridRowScale - event.deltaY / 800 })
+      window.clearTimeout(timer)
+      timer = window.setTimeout(persistRowScale, 200)
+    }
+    root.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      root.removeEventListener('wheel', onWheel)
+      window.clearTimeout(timer)
+      persistRowScale()
+    }
+  }, [])
 
   const maxNode = geo.slots.length
 
@@ -202,7 +233,7 @@ export function CardsGridView(props: CardsGridViewProps) {
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
-      onWheel={onWheel}
+      onTouchCancel={onTouchEnd}
       style={{
         touchAction: prefs.gridPinchZoom ? 'pan-x pan-y' : undefined,
         background: 'var(--md-surface-container-high)',
@@ -239,7 +270,7 @@ export function CardsGridView(props: CardsGridViewProps) {
           data-grid-rows={JSON.stringify(geo.slots.filter((slot) => !slot.isPlaceholder).map((slot) => { const i=geo.slots.indexOf(slot); return { node:slot.nodeStart,y:yOfRows(geo.plan,i,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra),height:rowHeightAt(geo.plan,i,geo.rowH)-geo.gapH } }))}
           style={{ position: 'relative', height: geo.gridH }}>
           {prefs.gridShowSeparators && <GridSeparators geo={geo} dayCount={dayCount} />}
-          {[...geo.mealBreakAfterRows].map((row) => <div key={`meal-${row}`} className="meal-break-band" style={{ position: 'absolute', top: yOfRows(geo.plan,row+1,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra)-geo.mealGapExtra, height:geo.mealGapExtra,left:0,right:0 }}><span>{Number(geo.slots[row].end.slice(0,2)) < 15 ? '午餐' : '晚餐'}</span><i /></div>)}
+          {[...geo.mealBreakAfterRows].map((row) => <div key={`meal-${row}`} className="meal-break-band" style={{ position: 'absolute', top: yOfRows(geo.plan,row+1,geo.rowH,geo.mealBreakAfterRows,geo.mealGapExtra)-geo.mealGapExtra, height:geo.mealGapExtra,left:0,right:0 }}><span>{Number(geo.slots[row].end.slice(0,2)) < 15 ? t('meal_lunch', { defaultValue: '午餐' }) : t('meal_dinner', { defaultValue: '晚餐' })}</span><i /></div>)}
           {/* 时间栏 */}
           {geo.slots.map((slot, i) => (
             <div
@@ -419,6 +450,25 @@ export function SingleTimeHeadCell({
     </div>
   )
 }
+/** 可点击课程块的键盘与读屏属性 (网格卡 / 周视图行 / 折角虚线轮廓共用) */
+export function courseButtonProps(label: string, activate: () => void) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': label,
+    'data-glass-plain': true,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      activate()
+    },
+  }
+}
+
+export function courseAriaLabel(course: Course, name: string, lang: string, nodeLabel: string): string {
+  return [name, localizedDay(course.day, lang), nodeLabel, course.room, course.teacher].filter(Boolean).join(' ')
+}
+
 export function CourseOverlayCard({
   course,
   groupRows,
@@ -446,6 +496,8 @@ export function CourseOverlayCard({
   border?: string
 }) {
   const prefs = usePrefsStore((s) => s.prefs)
+  const { t, i18n } = useTranslation()
+  const lastNode = course.startNode + course.step - 1
   // CourseColorUtil.pickCourseColorComposeWithGroupRows 同源取色;
   // 统一底色 neutral/onSurface 单一事实来源 courseNeutralTokens — Android 权威源
   // = colors.secondaryContainer/onSurface (CourseTableView.kt:859,1521)。
@@ -463,6 +515,10 @@ export function CourseOverlayCard({
   return (
     <div
       onClick={onClick}
+      {...courseButtonProps(
+        courseAriaLabel(course, name, i18n.language, t('course_period_range', { v1: course.startNode, v2: lastNode, defaultValue: `${course.startNode}-${lastNode}节` })),
+        () => onClick?.(),
+      )}
       data-course-id={course.id} data-course-day={course.day} data-course-node={course.startNode} data-course-step={course.step}
       style={{
         position: 'absolute',
@@ -489,7 +545,7 @@ export function CourseOverlayCard({
           alignItems: 'center',
           cursor: 'pointer',
           overflow: 'hidden',
-          textDecoration: isGrey ? 'line-through' : undefined,
+          textDecoration: isGrey && prefs.holidayStyle === 'strikethrough' ? 'line-through' : undefined,
           border,
         }}
       >
@@ -631,11 +687,13 @@ function textColorOnHex(bg: string, isDark: boolean, onSurface: string): string 
   return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-export function localizedDay(day: number, lang: string): string {
+// i18n 未初始化时 useTranslation 给出的 language 是 undefined, 按默认语言兜底
+export function localizedDay(day: number, lang: string = 'zh-CN'): string {
   const zh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
   const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const ja = ['月', '火', '水', '木', '金', '土', '日']
   const es = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+  if (/^zh-(TW|HK|MO|Hant)/.test(lang)) return zh[day - 1].replace('周', '週')
   if (lang.startsWith('zh')) return zh[day - 1]
   if (lang.startsWith('ja')) return ja[day - 1]
   if (lang.startsWith('es')) return es[day - 1]

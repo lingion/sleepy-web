@@ -20,7 +20,7 @@ export function SharedScheduleBanner({
       aria-label={t('shared_preview_banner_label', '临时分享课表预览')}
       style={{
         display: 'flex',
-        flexWrap: 'nowrap',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
@@ -31,7 +31,7 @@ export function SharedScheduleBanner({
         flexShrink: 0,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 0%', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 200px', overflow: 'hidden' }}>
         <span
           className="m3-label-small"
           style={{
@@ -65,7 +65,7 @@ export function SharedScheduleBanner({
           {t('shared_preview_course_count', { v1: courseCount, defaultValue: `${courseCount} 门课` })}
         </span>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
         <button
           type="button"
           className="m3-button-filled"

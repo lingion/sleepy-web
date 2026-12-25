@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { db } from '../data/db'
 import { initI18n } from '../i18n'
 import { ExportView, ShareScheduleSheetView } from './ExportView'
@@ -41,4 +41,64 @@ it('failed clipboard writes show a failure instead of copied success',async()=>{
   fireEvent.click(screen.getByText('分享文本'))
   await waitFor(()=>expect(screen.getByText('导出失败，请重试。')).toBeTruthy())
   expect(screen.queryByText('已复制')).toBeNull()
+})
+
+function captureDownloads(){
+  const blobs:Blob[]=[];const names:string[]=[]
+  Object.defineProperty(URL,'createObjectURL',{configurable:true,value:vi.fn((b:Blob)=>{blobs.push(b);return 'blob:x'})})
+  Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:vi.fn()})
+  vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(function(this:HTMLAnchorElement){names.push(this.download)})
+  const read=(b:Blob)=>new Promise<string>((resolve)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.readAsText(b)})
+  return {blobs,names,read}
+}
+async function openExport(){
+  render(<ExportView onBack={()=>{}} />)
+  await waitFor(()=>expect(screen.getByText(/1 门课程|1 门|1 个/)).toBeTruthy())
+}
+
+it('导出页条目按分享、日历与助手分组排序',async()=>{
+  await seed();await openExport()
+  const text=document.body.textContent??''
+  const positions=['分享网页预览链接','课表原生文件','分享文本','WakeUp 兼容 JSON','日历与助手','添加到系统日历','ICS 日历'].map((s)=>text.indexOf(s))
+  expect(positions.every((p)=>p>=0)).toBe(true)
+  expect([...positions].sort((a,b)=>a-b)).toEqual(positions)
+})
+
+it('ICS 条目默认周循环, 学期已结束也能导出事件',async()=>{
+  await seed();await db.timetables.update(1,{startDate:'2020-09-07'});await db.courses.update(1,{fixedDate:'2020-09-15'} as Partial<Course>)
+  const downloads=captureDownloads();await openExport()
+  fireEvent.click(screen.getByText('ICS 日历'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'ICS 日历'}))
+  await waitFor(()=>expect(downloads.blobs).toHaveLength(1))
+  expect(await downloads.read(downloads.blobs[0])).toContain('BEGIN:VEVENT')
+})
+
+it('所选范围内没有课程时提示且不下载',async()=>{
+  await seed();await db.timetables.update(1,{startDate:'2020-09-07'});await db.courses.update(1,{fixedDate:'2020-09-15'} as Partial<Course>)
+  const downloads=captureDownloads();await openExport()
+  fireEvent.click(screen.getByText('添加到系统日历'))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'ICS 日历'}))
+  await waitFor(()=>expect(screen.getByText('所选范围内没有课程，未导出文件')).toBeTruthy())
+  expect(downloads.blobs).toHaveLength(0)
+})
+
+it('分享弹层的原生文件条目下载 .sleepy, 不写剪贴板',async()=>{
+  await seed()
+  const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})
+  const downloads=captureDownloads()
+  render(<ShareScheduleSheetView table={table} courses={[course]} onDismiss={()=>{}} />)
+  fireEvent.click(screen.getByText('课表原生文件'))
+  await waitFor(()=>expect(downloads.names).toHaveLength(1))
+  expect(downloads.names[0].endsWith('.sleepy')).toBe(true)
+  expect(writeText).not.toHaveBeenCalled()
+})
+
+it('分享链接生成失败时显示具体原因',async()=>{
+  await seed()
+  Object.defineProperty(globalThis.crypto,'subtle',{configurable:true,value:undefined})
+  try{
+    render(<ShareScheduleSheetView table={table} courses={[course]} onDismiss={()=>{}} />)
+    fireEvent.click(screen.getByText('分享网页预览链接'))
+    await waitFor(()=>expect(screen.getByText(/非安全上下文/)).toBeTruthy())
+  }finally{delete (globalThis.crypto as unknown as Record<string,unknown>).subtle}
 })

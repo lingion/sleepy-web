@@ -121,7 +121,10 @@ export function CustomThemeEditorView({
   }
 
   const onSave = () => {
-    saveTheme({ ...draft, id: draft.id || newId() })
+    const id = draft.id || newId()
+    saveTheme({ ...draft, id })
+    // 改的是正在使用的主题时重写一次, 让界面色与课程配色跟上
+    if (usePrefsStore.getState().prefs.theme === CUSTOM_KEY_PREFIX + id) void update({ theme: CUSTOM_KEY_PREFIX + id })
     onBack()
   }
 

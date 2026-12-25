@@ -1,13 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFS, type Prefs } from '../data/types'
 
-const control = vi.hoisted(() => ({ prepare: vi.fn(), save: vi.fn(), read: vi.fn(), theme: vi.fn() }))
+const control = vi.hoisted(() => ({ prepare: vi.fn(), save: vi.fn(), read: vi.fn(), theme: vi.fn(), row: {} as Record<string, unknown>, hues: vi.fn() }))
 vi.mock('../components/glass/runtime', () => ({ prepareGlassRuntime: control.prepare }))
-vi.mock('../data/db', () => ({ loadPrefs: control.read, savePrefs: control.save }))
+vi.mock('../data/db', () => ({
+  loadPrefs: control.read,
+  // 模拟按行合并: save 收到的是合并后的整行
+  patchPrefs: async (patch: Record<string, unknown>) => {
+    control.row = { ...control.row, ...patch }
+    return control.save(control.row)
+  },
+}))
 vi.mock('../data/undoStore', () => ({ undoManager: { applyMaxDepth() {} } }))
 vi.mock('../i18n', () => ({ changeLang() {} }))
 vi.mock('../theme/themes', () => ({ applyTheme: control.theme }))
-vi.mock('../data/courseHueStore', () => ({ refreshCourseHues: async () => 0, observeCourseHues() {} }))
+vi.mock('../data/courseHueStore', () => ({ refreshCourseHues: () => control.hues(), observeCourseHues() {} }))
 
 function deferred() {
   let resolve!: () => void, reject!: (error: Error) => void
@@ -19,7 +26,9 @@ function deferred() {
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
+  control.row = { ...DEFAULT_PREFS, themeMode: 'light' }
   control.prepare.mockResolvedValue(undefined)
+  control.hues.mockResolvedValue(0)
   control.read.mockResolvedValue({ ...DEFAULT_PREFS, themeMode: 'light' })
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }))
   document.documentElement.dataset.uiStyle = 'classic'
@@ -125,6 +134,25 @@ it('retains the empty-patch refresh used after recalculating course colors', asy
   await prefs.getState().update({})
   expect(prefs.getState().prefs).not.toBe(before)
   expect(control.save).toHaveBeenCalledWith(prefs.getState().prefs)
+})
+
+it('previews gesture changes in memory and persists them on the following update', async () => {
+  const prefs = await store()
+  prefs.getState().preview({ gridRowScale: 1.3 })
+  expect(prefs.getState().prefs.gridRowScale).toBe(1.3)
+  expect(control.save).not.toHaveBeenCalled()
+  await prefs.getState().update({ gridRowScale: prefs.getState().prefs.gridRowScale })
+  expect(control.save).toHaveBeenCalledOnce()
+  expect(control.save.mock.lastCall?.[0].gridRowScale).toBe(1.3)
+})
+
+it('refreshes course colors only for patches that can change them', async () => {
+  const prefs = await store()
+  await prefs.getState().update({ gridRowScale: 1.2 })
+  expect(control.hues).not.toHaveBeenCalled()
+  await prefs.getState().update({ themeMode: 'dark' })
+  await prefs.getState().update({})
+  expect(control.hues).toHaveBeenCalledTimes(2)
 })
 
 it('rebases a pending external liquid load on newer completed preference edits before first publication', async () => {

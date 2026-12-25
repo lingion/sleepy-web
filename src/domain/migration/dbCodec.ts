@@ -5,6 +5,7 @@
 
 import type { Course, ImportDraft, PeriodTable, Table } from '../../data/types'
 import { DEFAULT_TABLE_COLOR } from '../../data/types'
+import { MigrationPackageException } from './backupFormat'
 
 export interface CourseRow {
   id: number
@@ -47,6 +48,7 @@ export interface TimeTableRow {
   reminderEnabled: boolean
   reminderOverride?: boolean | null
   importSourceJson?: string
+  jwSchoolSourceJson?: string
   smartConfigJson: string
   createdAt: number
   periodTableId: number | null
@@ -59,6 +61,7 @@ export interface PeriodTableRow {
   nodesPerDay: number
   timeJson: string
   smartConfigJson: string
+  comboScheduleJson?: string
   createdAt: number
   updatedAt: number
 }
@@ -113,6 +116,7 @@ export function tableToRow(t: Table): TimeTableRow {
     createdAt: t.createdAt, periodTableId: t.periodTableId ?? null,
     preBindSnapshotJson: t.preBindSnapshotJson ?? '',
     reminderOverride: t.reminderOverride ?? null, importSourceJson: t.importSourceJson ?? '',
+    ...(t.jwSchoolSourceJson ? { jwSchoolSourceJson: t.jwSchoolSourceJson } : {}),
   }
 }
 
@@ -125,6 +129,7 @@ export function rowToTable(r: TimeTableRow): Table {
     smartConfigJson: r.smartConfigJson ?? '', createdAt: r.createdAt,
     periodTableId: r.periodTableId ?? null, preBindSnapshotJson: r.preBindSnapshotJson ?? '',
     reminderOverride: r.reminderOverride ?? null, importSourceJson: r.importSourceJson ?? '',
+    ...(r.jwSchoolSourceJson ? { jwSchoolSourceJson: r.jwSchoolSourceJson } : {}),
   }
 }
 
@@ -132,6 +137,7 @@ export function periodToRow(p: PeriodTable): PeriodTableRow {
   return {
     id: p.id, name: p.name, nodesPerDay: p.nodesPerDay, timeJson: p.timeJson,
     smartConfigJson: p.smartConfigJson ?? '', createdAt: p.createdAt, updatedAt: p.updatedAt,
+    ...(p.comboScheduleJson ? { comboScheduleJson: p.comboScheduleJson } : {}),
   }
 }
 
@@ -139,6 +145,7 @@ export function rowToPeriod(r: PeriodTableRow): PeriodTable {
   return {
     id: r.id, name: r.name, nodesPerDay: r.nodesPerDay ?? 12, timeJson: r.timeJson,
     smartConfigJson: r.smartConfigJson ?? '', createdAt: r.createdAt, updatedAt: r.updatedAt,
+    ...(r.comboScheduleJson ? { comboScheduleJson: r.comboScheduleJson } : {}),
   }
 }
 
@@ -161,12 +168,11 @@ export function encodeDatabase(s: DatabaseSnapshot): string {
   return JSON.stringify(s)
 }
 
+/** 两端导出恒带四个数组; 缺任何一个都视为损坏包, 不按空数组兜底 (覆盖导入会清库) */
 export function decodeDatabase(text: string): DatabaseSnapshot {
-  const raw = JSON.parse(text) as Partial<DatabaseSnapshot>
-  return {
-    periodTables: raw.periodTables ?? [],
-    timeTables: raw.timeTables ?? [],
-    courses: raw.courses ?? [],
-    importDrafts: raw.importDrafts ?? [],
+  const raw = JSON.parse(text) as Partial<Record<keyof DatabaseSnapshot, unknown>> | null
+  for (const key of ['periodTables', 'timeTables', 'courses', 'importDrafts'] as const) {
+    if (!Array.isArray(raw?.[key])) throw new MigrationPackageException(`database module is incomplete: ${key}`)
   }
+  return raw as DatabaseSnapshot
 }

@@ -146,7 +146,8 @@ describe('sleepyNativeParser', () => {
     expect(r.courses[0].day).toBe(1)
     expect(r.courses[1].day).toBe(7)
     expect(r.courses[2].day).toBe(7)
-    expect(r.droppedLines.length).toBeGreaterThan(0)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(3)
   })
 
   it('illegal shape line dropped', () => {
@@ -175,7 +176,8 @@ describe('sleepyNativeParser', () => {
     const r = parse(`#sleepy-v1\n${line}`)
     expect(r.courses).toHaveLength(1)
     expect(r.courses[0]).toMatchObject({ day: 3, startWeek: 1, endWeek: 16, fixedDate: null })
-    expect(r.droppedLines).toEqual([line.slice(0, 40)])
+    expect(r.droppedLines).toEqual([])
+    expect(r.warnings).toEqual([`「${line.slice(0, 40)}」有超出范围的值，已调整后导入`])
   })
 
   it.each(['2026-03-04', ''])('valid or empty fixed date is not reported: "%s"', (date) => {
@@ -195,7 +197,8 @@ describe('sleepyNativeParser', () => {
     expect(r.courses[0].step).toBe(2)
     expect(r.courses[0].startWeek).toBe(1)
     expect(r.courses[0].endWeek).toBe(16)
-    expect(r.droppedLines.length).toBeGreaterThan(0)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(1)
   })
 
   it('illegal time span: time dropped course kept', () => {
@@ -402,5 +405,24 @@ describe('sleepyNativeParser', () => {
 
   it('no magic → internal error', () => {
     expect(() => parse('高数 张三 周一')).toThrow(/内部错误/)
+  })
+})
+
+describe('P 区块表名以 n 或 d 开头', () => {
+  for (const name of ['new campus', 'day', 'n1', 'd']) {
+    it(`表头「${name}」不被当成节次行或预设行`, () => {
+      const r = parse(`#sleepy-v1\nP${name}|3|2\nPn1|08:00|08:45\nPn2|09:00|09:45\nC甲|1|1-2|1-16`)
+      expect(r.periodTable).toMatchObject({ name, sourceId: 3, nodesPerDay: 2 })
+      expect(r.droppedLines).toHaveLength(0)
+    })
+  }
+})
+
+describe('内容相同的课程行', () => {
+  it('文件声明了 n= 计数时全部保留', () => {
+    const r = parse('#sleepy-v1\nT表|2026-03-02|20|12|n=2\nC甲|1|1-2|1-16\nC甲|1|1-2|1-16')
+    expect(r.courses).toHaveLength(2)
+    expect(r.droppedLines).toHaveLength(0)
+    expect(r.warnings).toHaveLength(0)
   })
 })

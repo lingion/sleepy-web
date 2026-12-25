@@ -53,6 +53,7 @@ export interface ParsedPeriodTable {
 export interface ParseResultV1 {
   tableName: string
   importSourceJson?: string
+  jwSchoolSourceJson?: string
   startDate: string
   courses: ParsedCourse[]
   /** 稀疏语义: 只写声明过的节; 空=无作息声明 */
@@ -84,6 +85,7 @@ export function parseSleepyV1(
 
   // ---- pass 1: T 行 ----
   let importSourceJson = ''
+  let jwSchoolSourceJson = ''
   const originalLines = original.split('\n').map(line => line.replace(/\r$/, ''))
   let tSeen = false
   let tableName = ''
@@ -107,7 +109,8 @@ export function parseSleepyV1(
     if (!tSeen && line.toUpperCase().startsWith('T') && !line.toUpperCase().startsWith('ND')) {
       tSeen = true
       const cols = splitRespectingEscape(line.substring(1))
-      tableName = unescape((cols[0] ?? '').trim())
+      const originalName = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1))[0]
+      tableName = unescape((originalName ?? cols[0] ?? '').trim())
       startDateStr = (cols[1] ?? '').trim()
       maxWeekRaw = toIntOrNull((cols[2] ?? '').trim())
       nodesPerDayRaw = toIntOrNull((cols[3] ?? '').trim())
@@ -119,6 +122,7 @@ export function parseSleepyV1(
           const v = kv.substring(eq + 1).trim()
           if (k === 'n') declaredCount = toIntOrNull(v)
           if (k === 'source') { const originalCol = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1)).find(c => c.trim().startsWith('source=')); importSourceJson = unescape((originalCol ?? kv).trim().substring(7)) }
+          if (k === 'jw') { const originalCol = splitRespectingEscape((originalLines[idx] ?? line).trim().substring(1)).find(c => c.trim().startsWith('jw=')); jwSchoolSourceJson = unescape((originalCol ?? kv).trim().substring(3)) }
         }
       }
     }
@@ -175,7 +179,8 @@ export function parseSleepyV1(
       secondTableHeader = true
       continue
     }
-    if (seenExactLines.has(line)) {
+    // 声明了 n= 计数的导出文件里, 内容相同的课程行是两门真实课程
+    if (seenExactLines.has(line) && !(line.startsWith('C') && declaredCount !== null)) {
       dropped.push(shorten(line))
       continue
     } // 字节级重复(§7.9)
@@ -199,12 +204,13 @@ export function parseSleepyV1(
     } else if (prefix === 'P') {
       // issue#40 §6: 独立时间节次表区块 — P(头) / Pd(预设) / Pn(逐节)。
       // 旧版本把 P 系行走"未知行类型"通道丢弃并上报; 本版本解析恢复共享关系。
-      if (line.length >= 2 && (line[1] === 'd' || line[1] === 'D')) {
+      // 表名也可能以 n/d 开头, 所以先按结构认表头(第 2、3 列是纯整数), 节次行这两列是钟点
+      if (line.toLowerCase() === 'pd') {
         pdSeen = true
-      } else if (line.length >= 3 && (line[1] === 'n' || line[1] === 'N') && line[2] !== '|' && line[2] !== '\\') {
+      } else if (/^p[n]/i.test(line) && !isPeriodHeaderShape(line)) {
         parsePeriodNodeLine(line.substring(2), periodNodeTimes, dropped)
       } else if (line.includes('|')) {
-        parsePeriodHeader(line, periodHeaders, dropped, warnings)
+        parsePeriodHeader(line, periodHeaders, dropped, warnings, (originalLines[i] ?? line).trim())
       } else {
         // 裸 P / Pd 变体残缺 — 上报不硬拒
         dropped.push(shorten(line))
@@ -212,7 +218,7 @@ export function parseSleepyV1(
     } else if (prefix === 'C') {
       seenCourseLines = true
       seenExactLines.add(line)
-      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, warnings, tokens)
+      parseCourseLine(line, defaultTableId, defaultColor, tableName, courses, dropped, warnings, tokens, (originalLines[i] ?? line).trim())
     } else {
       // 未知行类型(v2 信号)或无前缀垃圾 → dropped(诚实上报)
       dropped.push(shorten(line))
@@ -305,6 +311,7 @@ export function parseSleepyV1(
   return {
     tableName,
     importSourceJson,
+    jwSchoolSourceJson,
     startDate,
     courses: courses.map((c) => finalizeCourse(c, defaultTableId)),
     timeJson,
@@ -449,6 +456,7 @@ function parsePeriodHeader(
   into: PeriodHeaderInfo[],
   dropped: string[],
   warnings: string[],
+  originalLine: string,
 ): void {
   // into 最多收一条 — 二次 P 头 = 形状异常, 丢弃上报
   if (into.length > 0) {
@@ -456,7 +464,7 @@ function parsePeriodHeader(
     return
   }
   const cols = splitRespectingEscape(line.substring(1))
-  const name = unescape((cols[0] ?? '').trim())
+  const name = unescape((splitRespectingEscape(originalLine.substring(1))[0] ?? cols[0] ?? '').trim())
   const id = toIntOrNull((cols[1] ?? '').trim())
   const npd = toIntOrNull((cols[2] ?? '').trim())
   if (name === '' || id === null || id < 1) {
@@ -465,6 +473,11 @@ function parsePeriodHeader(
     return
   }
   into.push({ sourceId: id, name, nodesPerDay: npd ?? 12 })
+}
+
+function isPeriodHeaderShape(line: string): boolean {
+  const cols = splitRespectingEscape(line.substring(1))
+  return cols.length >= 3 && cols.slice(1, 3).every((c) => /^\s*\d+\s*$/.test(c))
 }
 
 /** Pn 节次行: 同 N 行文法(node|start|end), body=line.substring(2) */
@@ -499,18 +512,24 @@ function parseCourseLine(
   dropped: string[],
   warnings: string[],
   tokens: string[],
+  originalLine: string,
 ): void {
   void tableName
   let cols = splitRespectingEscape(line.substring(1))
+  let originalCols = splitRespectingEscape(originalLine.substring(1))
   // 全角｜次级分隔符: 仅当半角切分 < 10 列且全角重切恰好落在 {10,11} 时(§7.6)
   if (cols.length < 10 && !cols.some((c) => c.includes('|'))) {
     const alt = splitRespectingEscape(line.substring(1).replace(/｜/g, '|'))
     // 精确重切仅在 alt.size ∈ {10, 11} 时采纳
-    if (alt.length === 10 || alt.length === 11) cols = alt
+    if (alt.length === 10 || alt.length === 11) {
+      cols = alt
+      originalCols = splitRespectingEscape(originalLine.substring(1).replace(/｜/g, '|'))
+    }
   }
 
   const col = (i: number): string => (cols[i] ?? '').trim()
-  const text = (i: number): string => unescape(col(i))
+  // 自由文本取全角归一化之前的原文, 数字与时间仍看归一化后的列
+  const text = (i: number): string => unescape((originalCols[i] ?? cols[i] ?? '').trim())
 
   const name = text(0)
   if (name === '') {
@@ -533,7 +552,7 @@ function parseCourseLine(
     return
   } else if (dayParsed < 1 || dayParsed > 7) {
     day = Math.min(7, Math.max(1, dayParsed))
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   } else {
     day = dayParsed
   }
@@ -556,11 +575,11 @@ function parseCourseLine(
     const t = nodeStart
     nodeStart = nodeEnd
     nodeEnd = t
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (nodeStart < 1) {
     nodeStart = 1
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   const step = nodeEnd - nodeStart + 1
 
@@ -583,15 +602,15 @@ function parseCourseLine(
     const t = wStart
     wStart = wEnd
     wEnd = t
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (wStart < 1) {
     wStart = 1
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
   if (wEnd > 300) {
     wEnd = 300
-    markClamped(line, dropped)
+    markClamped(line, warnings)
   }
 
   // teacher(5) room(6) — 自由文本无非法态
@@ -605,7 +624,7 @@ function parseCourseLine(
     color = defaultColor === '' ? AUTO_COLOR : defaultColor
   } else {
     const n = toIntOrNull(colorRaw)
-    if (n !== null && n > 9) markClamped(line, dropped)
+    if (n !== null && n > 9) markClamped(line, warnings)
     color = colorFromToken(colorRaw)
   }
 
@@ -627,15 +646,15 @@ function parseCourseLine(
         startTime = fmtClock(st)
         endTime = fmtClock(et)
       } else {
-        markClamped(line, dropped) // 时间列非法: 课程仍按节点落位
+        markClamped(line, warnings) // 时间列非法: 课程仍按节点落位
       }
     } else {
-      markClamped(line, dropped)
+      markClamped(line, warnings)
     }
   }
 
   // group(10)
-  const token = text(9)
+  const token = unescape(col(9))
 
   // issue#26: 可选第 11 列 = 课程别名。缺列/空值 → ""(向后兼容 v1); 形状宽容。
   const alias = cols.length >= 11 ? text(10) : ''
@@ -643,7 +662,7 @@ function parseCourseLine(
   // 可选第 12 列 = 单次日期; 无效日期按周次导入并上报
   const fixedDateRaw = text(11)
   const fixedDate = validFixedDate(fixedDateRaw)
-  if (fixedDateRaw !== '' && fixedDate === null) markClamped(line, dropped)
+  if (fixedDateRaw !== '' && fixedDate === null) markClamped(line, warnings)
 
   courses.push({
     groupId: '', // 分区在 pass 结束后统一分配
@@ -677,8 +696,10 @@ function parseCourseLine(
   tokens.push(token)
 }
 
-function markClamped(line: string, dropped: string[]): void {
-  dropped.push(shorten(line))
+/** 课程已导入、只是数值被调整: 记提示而不是丢弃清单, 同一行只记一次 */
+function markClamped(line: string, warnings: string[]): void {
+  const message = `「${shorten(line)}」有超出范围的值，已调整后导入`
+  if (!warnings.includes(message)) warnings.push(message)
 }
 
 /** §3.4: 非空 token 按分区; 空 token 按归一化课名; 确定性 UUID */

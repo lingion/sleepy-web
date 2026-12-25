@@ -2,7 +2,7 @@
  * 时间节次编辑共用件 — EditTableView / PeriodTableEditPage 共用 (issue#40 T6 同构)。
  * 从 EditTableView.tsx 原样抽出: TimeSlotSection (折叠壳+手动/自动 Tab) 及
  * ManualTimeSlotEditor / SmartPeriodEditor / BreakGroupSection / PreviewList /
- * AddBreakChip / NumberField 子组件与 fieldStyle 等本地样式。
+ * AddBreakChip / NumberField 子组件等本地样式。
  * 语义不变 — Android 两侧共用 TimeSlotEditor 同款交互。
  */
 
@@ -22,6 +22,7 @@ import {
 } from '../../domain/smartPeriod'
 import { appendEmptyRow, removeAndRenumber, type TimeSlotRow } from '../../domain/timeTable'
 import { mergeAutoRows, resolveAutoPeriodConfig } from '../../domain/periodEditor'
+import { compactFieldStyle } from '../../components/fieldStyle'
 
 // ── 节次时间表折叠节 — TimeSlotEditor.kt 1:1 (手动/自动 Tab + 智慧节次) ─────
 
@@ -246,7 +247,7 @@ function ManualTimeSlotEditor({
                 next[i] = { ...r, start: e.target.value }
                 onRowsChange(next)
               }}
-              style={{ ...fieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
+              style={{ ...compactFieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
             />
             <input
               type="time"
@@ -257,7 +258,7 @@ function ManualTimeSlotEditor({
                 next[i] = { ...r, end: e.target.value }
                 onRowsChange(next)
               }}
-              style={{ ...fieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
+              style={{ ...compactFieldStyle, flex: 1, minWidth: 0, textAlign: 'center' }}
             />
             {rows.length > 1 ? (
               <button data-glass-role="regular" data-glass-icon="true"
@@ -321,7 +322,7 @@ function SmartPeriodEditor({
           type="time"
           value={config.startTime}
           onChange={(e) => set({ startTime: e.target.value })}
-          style={fieldStyle}
+          style={compactFieldStyle}
         />
       </label>
 
@@ -399,15 +400,15 @@ function DurationGroupSection({
   )
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>每节时长分组</div>
+      <div className="m3-title-small" style={{ fontWeight: 500, paddingInline: 4 }}>{t('timeslot_duration_groups_title')}</div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <AddBreakChip label="+ 短课时" color="var(--md-on-tertiary-container)" bg="var(--md-tertiary-container)" onAdd={() => addDuration(false)} />
-        <AddBreakChip label="+ 长课时" color="var(--md-on-primary-container)" bg="var(--md-primary-container)" onAdd={() => addDuration(true)} />
+        <AddBreakChip label={t('short_duration')} color="var(--md-on-tertiary-container)" bg="var(--md-tertiary-container)" onAdd={() => addDuration(false)} />
+        <AddBreakChip label={t('long_duration')} color="var(--md-on-primary-container)" bg="var(--md-primary-container)" onAdd={() => addDuration(true)} />
       </div>
       {durations.map((duration, groupIdx) => (
         <div key={groupIdx} style={{ background: 'var(--md-surface-container)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ flex: 1 }} className="m3-label-large">{duration.isLong ? '长课时' : '短课时'} {duration.minutes} 分钟</span>
+            <span style={{ flex: 1 }} className="m3-label-large">{t(duration.isLong ? 'long_duration' : 'short_duration')} {duration.minutes} {t('unit_minutes')}</span>
             <NumberField label="" unit={t('unit_minutes')} value={duration.minutes} onChange={(minutes) => onChange(durations.map((d, i) => i === groupIdx ? { ...d, minutes } : d), assignments)} style={{ width: 110 }} />
             <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t('delete')} onClick={() => onChange(durations.filter((_, i) => i !== groupIdx), assignments.map((value) => value === groupIdx ? null : value != null && value > groupIdx ? value - 1 : value))} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, width: 48, height: 48, borderRadius: 24, flexShrink: 0, color: 'var(--md-on-surface-variant)' }}><IconClose size={18} /></button>
           </div>
@@ -571,7 +572,7 @@ function NumberField({
               if (!Number.isNaN(p)) onChange(p)
             }
           }}
-          style={{ ...fieldStyle, width: '100%', paddingInlineEnd: unit !== '' ? 40 : undefined }}
+          style={{ ...compactFieldStyle, width: '100%', paddingInlineEnd: unit !== '' ? 40 : undefined }}
         />
         {unit !== '' && (
           <span
@@ -586,15 +587,6 @@ function NumberField({
   )
 }
 
-
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-high)',
-  color: 'var(--md-on-surface)',
-  border: '1px solid var(--md-outline)',
-  borderRadius: 8,
-  padding: '8px 10px',
-  fontSize: 14,
-}
 
 function ChevronDownIcon() {
   return (

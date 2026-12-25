@@ -228,6 +228,11 @@ body {
   background: color-mix(in srgb, var(--md-scrim) 40%, transparent);
 }
 
+/* 底部弹层遮罩 — M3 ModalBottomSheet 默认 scrim alpha 0.32 */
+.m3-sheet-scrim {
+  background: color-mix(in srgb, var(--md-scrim) 32%, transparent);
+}
+
 /* 形状档位 — Theme.kt SleepyShapes (280-286) shapes.large=16dp */
 .m3-card-shape-large {
   border-radius: 16px;

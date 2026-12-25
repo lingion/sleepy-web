@@ -9,9 +9,10 @@ import { exportBackup, importBackup, backupFileName } from './backupExecutor'
 import { writeZip, readZipEntries, listZipNames } from './zipCodec'
 import { MigrationPackageException } from './backupFormat'
 import { db } from '../../data/db'
+import { useUndoStore } from '../../data/undoStore'
 import {
   insertTable, insertCourse, insertPeriodTable, getCourses, getTable,
-  loadImportDrafts, saveImportDraft, bindPeriodTable,
+  bindPeriodTable,
 } from '../../data/repository'
 import { loadPrefs, savePrefs } from '../../data/db'
 import { DEFAULT_PREFS, type Prefs } from '../../data/types'
@@ -39,7 +40,7 @@ async function seed(): Promise<number> {
     smartConfigJson: '', createdAt: 1001, updatedAt: 1001,
   })
   await bindPeriodTable(tableId, ptId) // 绑定制 → 备份含 periodTableId, merge 侧可测 FK 重映射
-  await saveImportDraft({
+  await db.importDrafts.put({
     id: 'draft-1', sourceType: 'jw-html', sourceUrl: 'https://x/',
     payloadJson: '{"html":"<html/>"}', createdAt: 1002, updatedAt: 1002,
   })
@@ -106,7 +107,7 @@ describe('importBackup OVERWRITE 往返', () => {
     const periods = await db.periodTables.toArray()
     expect(periods).toHaveLength(1)
     expect(periods[0].name).toBe('春季作息')
-    const drafts = await loadImportDrafts()
+    const drafts = await db.importDrafts.orderBy('updatedAt').reverse().toArray()
     expect(drafts).toHaveLength(1)
     const prefs = await loadPrefs()
     expect(prefs.gridScale).toBe(1.2)
@@ -146,19 +147,19 @@ describe('importBackup MERGE', () => {
     const seededCourses = await getCourses(localTableId)
     expect(seededCourses.map((c) => c.courseName)).toEqual(['高等数学'])
     expect(await db.periodTables.toArray()).toHaveLength(2)
-    expect(await loadImportDrafts()).toHaveLength(1)
+    expect(await db.importDrafts.orderBy('updatedAt').reverse().toArray()).toHaveLength(1)
     void getTable
   })
 
   it('草稿按业务字符串 ID upsert (同 id 覆盖)', async () => {
     await seed()
     const { bytes } = await exportBackup(['database'])
-    await saveImportDraft({
+    await db.importDrafts.put({
       id: 'draft-1', sourceType: 'jw-html', sourceUrl: 'https://local/',
       payloadJson: '{"html":"<local/>"}', createdAt: 1, updatedAt: 9999,
     })
     await importBackup(bytes, 'MERGE')
-    const drafts = await loadImportDrafts()
+    const drafts = await db.importDrafts.orderBy('updatedAt').reverse().toArray()
     expect(drafts).toHaveLength(1)
     expect(drafts[0].payloadJson).toBe('{"html":"<html/>"}')
   })
@@ -196,14 +197,42 @@ describe('坏包守卫', () => {
     await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/illegal zip entry/)
   })
 
-  it('重复条目 → 拒绝 (中央目录扫描)', async () => {
-    // 手工拼一个含重复名的 ZIP: 两个同名 manifest
-    const enc = new TextEncoder()
-    const a = writeZip([['manifest.json', '{"format":"sleepy-migration","version":1,"createdAt":0,"modules":[]}']])
-    void enc
-    // fflate 不产重复名; 构造两个同名单文件包拼接不合法, 用 listZipNames 直接断言读出的名字
-    expect(listZipNames(a)).toEqual(['manifest.json'])
-    await expect(Promise.resolve()).resolves.toBeUndefined()
+  it('重复条目 → 拒绝, 不写任何数据', async () => {
+    await seed()
+    const manifest = JSON.stringify({ format: 'sleepy-migration', version: 1, createdAt: 0, modules: ['database'] })
+    const empty = JSON.stringify({ periodTables: [], timeTables: [], courses: [], importDrafts: [] })
+    // fflate 不产重名条目: 先写同长度的占位名, 再把本地头和中央目录里的名字改成重名
+    const bytes = writeZip([['manifest.json', manifest], ['modules/database.json', empty], ['modules/databasf.json', empty]])
+    const needle = new TextEncoder().encode('databasf')
+    for (let i = 0; i <= bytes.length - needle.length; i++) {
+      if (needle.every((b, j) => bytes[i + j] === b)) bytes[i + needle.length - 1] = 'e'.charCodeAt(0)
+    }
+    await expect(importBackup(bytes, 'OVERWRITE')).rejects.toThrow(/duplicate zip entry/)
+    expect(await db.timetables.toArray()).toHaveLength(1)
+  })
+
+  const manifestFor = (modules: string[]) =>
+    JSON.stringify({ format: 'sleepy-migration', version: 1, createdAt: 0, modules })
+
+  it('清单声明的模块缺失 → 拒绝', async () => {
+    await seed()
+    const bad = writeZip([['manifest.json', manifestFor(['database'])]])
+    await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/declared in manifest is missing/)
+    expect(await db.timetables.toArray()).toHaveLength(1)
+  })
+
+  it.each(['{}', '{"periodTables":[],"timeTables":[],"courses":[]}', 'null'])(
+    'database 模块结构不完整 (%s) → 覆盖导入拒绝, 本机数据保留', async text => {
+      await seed()
+      const bad = writeZip([['manifest.json', manifestFor(['database'])], ['modules/database.json', text]])
+      await expect(importBackup(bad, 'OVERWRITE')).rejects.toThrow(/database module is incomplete/)
+      expect(await db.timetables.toArray()).toHaveLength(1)
+      expect(await db.courses.toArray()).toHaveLength(1)
+    })
+
+  it('条目超过 32MB → 拒绝而不是跳过', () => {
+    const bytes = writeZip([['modules/database.json', ' '.repeat(32 * 1024 * 1024)]])
+    expect(() => readZipEntries(bytes)).toThrow(/too large/)
   })
 })
 
@@ -260,9 +289,9 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     expect(tables[0].reminderEnabled).toBe(0)
   })
 
-  it('MERGE 追加: 新表携带备份中的开关值', async () => {
+  it('MERGE 追加: 本机已有表时新表不带默认标记与提醒选择', async () => {
     const localId = await seed()
-    await db.timetables.update(localId, { reminderEnabled: 0 })
+    await db.timetables.update(localId, { reminderEnabled: 1, reminderOverride: true })
     const { bytes } = await exportBackup(['database'])
 
     await insertTable({
@@ -273,6 +302,47 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     const tables = await db.timetables.toArray()
     const imported = tables.find((t) => t.name === '主表' && t.id !== localId)!
     expect(imported.reminderEnabled).toBe(0)
+    expect(imported.isDefault).toBe(0)
+    expect(imported.reminderOverride).toBeNull()
+  })
+
+  it('MERGE 到空库: 保留备份中的默认标记与提醒选择', async () => {
+    const localId = await seed()
+    await db.timetables.update(localId, { reminderEnabled: 1, reminderOverride: true })
+    const { bytes } = await exportBackup(['database'])
+    await db.delete()
+    await db.open()
+
+    await importBackup(bytes, 'MERGE')
+    const [imported] = await db.timetables.toArray()
+    expect(imported.isDefault).toBe(1)
+    expect(imported.reminderEnabled).toBe(1)
+    expect(imported.reminderOverride).toBe(true)
+  })
+
+  it('MERGE: 调休映射改挂新表 ID, 映射不到的丢弃', async () => {
+    const localId = await seed()
+    const transfers = JSON.stringify([{ sourceDate: '2026-10-01', targetDate: '2026-10-10' }])
+    localStorage.setItem(`sleepy_holiday_transfers_${localId}`, transfers)
+    localStorage.setItem('sleepy_holiday_transfers_999', transfers)
+    const { bytes } = await exportBackup(['database', 'preferences'])
+    localStorage.clear()
+
+    await importBackup(bytes, 'MERGE')
+    const imported = (await db.timetables.toArray()).find((t) => t.id !== localId)!
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${imported.id}`)).toBe(transfers)
+    expect(localStorage.getItem(`sleepy_holiday_transfers_${localId}`)).toBeNull()
+    expect(localStorage.getItem('sleepy_holiday_transfers_999')).toBeNull()
+  })
+
+  it('导入数据库后清空撤销栈', async () => {
+    await seed()
+    const { bytes } = await exportBackup(['database'])
+    useUndoStore.setState({ undoStack: [{} as never], redoStack: [{} as never] })
+
+    await importBackup(bytes, 'MERGE')
+    expect(useUndoStore.getState().undoStack).toHaveLength(0)
+    expect(useUndoStore.getState().redoStack).toHaveLength(0)
   })
 
   it('Android v1.0.61 旧包无 reminderEnabled 字段 → 导入默认开 (升级零行为变化)', async () => {
@@ -292,5 +362,25 @@ describe('reminderEnabled 备份保真 (ref #143)', () => {
     const tables = await db.timetables.toArray()
     expect(tables).toHaveLength(1)
     expect(tables[0].reminderEnabled).toBe(1)
+  })
+})
+
+describe('作息组合表与教务来源保真', () => {
+  it.each(['OVERWRITE', 'MERGE'] as const)('%s 导入后再导出仍带 comboScheduleJson 与 jwSchoolSourceJson', async mode => {
+    const tableId = await seed()
+    const combo = '{"combos":[{"from":"05-01"}]}'
+    const jw = '{"school":"demo"}'
+    const period = (await db.periodTables.toArray())[0]
+    await db.periodTables.put({ ...period, comboScheduleJson: combo })
+    await db.timetables.update(tableId, { jwSchoolSourceJson: jw })
+    const { bytes } = await exportBackup(['database'])
+    await db.delete()
+    await db.open()
+
+    await importBackup(bytes, mode)
+
+    const again = JSON.parse(readZipEntries((await exportBackup(['database'])).bytes)['modules/database.json'])
+    expect(again.periodTables[0].comboScheduleJson).toBe(combo)
+    expect(again.timeTables[0].jwSchoolSourceJson).toBe(jw)
   })
 })

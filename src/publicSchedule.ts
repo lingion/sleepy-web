@@ -1,5 +1,6 @@
 import { db } from './data/db'
-import type { Course, Table } from './data/types'
+import type { Table } from './data/types'
+import { toCourseRows } from './domain/import/courseRows'
 import { parseSchedule } from './domain/import/scheduleParser'
 
 /** Build-time opt-in for a static, read-only family schedule deployment. */
@@ -36,31 +37,7 @@ export async function loadPublicSchedule(): Promise<boolean> {
     createdAt: 1,
     periodTableId: hasPeriodTable ? 1 : null,
   }
-  const courses: Course[] = result.courses.map((course, index) => ({
-    id: index + 1,
-    groupId: course.groupId,
-    tableId: 1,
-    courseName: course.courseName,
-    teacher: course.teacher,
-    room: course.room,
-    note: course.note,
-    alias: course.alias,
-    day: course.day,
-    startNode: course.startNode,
-    step: course.step,
-    startWeek: course.startWeek,
-    endWeek: course.endWeek,
-    type: course.type as Course['type'],
-    color: course.color,
-    colorMode: 0,
-    ownTime: course.ownTime,
-    isIrregularNode: false,
-    isIrregularTime: course.ownTime,
-    startTime: course.startTime,
-    endTime: course.endTime,
-    credit: 0,
-    level: 0,
-  }))
+  const courses = toCourseRows(result.courses, 1)
   await db.transaction('rw', db.timetables, db.courses, db.periodTables, db.prefs, async () => {
     await db.timetables.clear()
     await db.courses.clear()

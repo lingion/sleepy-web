@@ -5,7 +5,7 @@
  * 纯函数, 不碰 React — 便于 vitest 直测 (Kotlin JVM 可测同构)。
  */
 
-import { decodeSelectedWeeks, encodeSelectedWeeks, type Course, type WeekType, type ColorMode } from '../data/types'
+import { decodeSelectedWeeks, encodeSelectedWeeks, inWeek, type Course, type WeekType, type ColorMode } from '../data/types'
 import { parseTimeSlotRows, timeToNode, maxStandardNode, effectiveCourseTime } from './timeTable'
 
 /** 归一课程名用于同名判重（忽略大小写、首尾空格、连续空格；词间有无空格仍算不同） */
@@ -304,7 +304,7 @@ export function validateCourseDraft(
       const secondRange = blockRangeMinutes(second, timeJson)
       if (!firstRange || !secondRange) continue
       if (firstRange[0] < secondRange[1] && secondRange[0] < firstRange[1]) {
-        if (!weekRangesOverlap(first.startWeek, first.endWeek, first.weekType, second.startWeek, second.endWeek, second.weekType)) continue
+        if (!weekRangesOverlap(first, second)) continue
         const dayText = overlapDays.sort((a, b) => a - b).map(strs.localizedDay).join(' / ')
         issues.push({ blockId: second.id, message: strs.slot_time_overlap(i + 1, j + 1, dayText) })
       }
@@ -313,23 +313,22 @@ export function validateCourseDraft(
   return issues
 }
 
-/** weekRangesOverlap — 两周次区间+奇偶限定是否有公共周 */
-function weekRangesOverlap(
-  s1: number, e1: number, t1: WeekType,
-  s2: number, e2: number, t2: WeekType,
-): boolean {
-  const lo = Math.max(s1, s2)
-  const hi = Math.min(e1, e2)
-  if (lo > hi) return false
-  for (let w = lo; w <= hi; w++) {
-    const hit = (week: number, type: WeekType): boolean => {
-      if (type === 1) return week % 2 === 1
-      if (type === 2) return week % 2 === 0
-      return true
-    }
-    if (hit(w, t1) && hit(w, t2)) return true
+/** weekRangesOverlap — 两时段是否有公共周 (区间 / 单双周 / 自定义周集合) */
+function weekRangesOverlap(a: MeetingBlockDraft, b: MeetingBlockDraft): boolean {
+  const second = new Set(blockWeeks(b))
+  return blockWeeks(a).some((w) => second.has(w))
+}
+
+/** 时段实际上课周 — 与 buildCourseEntity 同源: 自定义周以所选集合为准 */
+function blockWeeks(block: MeetingBlockDraft): number[] {
+  if (block.weekType === 3 && block.selectedWeeks?.length) return block.selectedWeeks
+  const out: number[] = []
+  for (let w = block.startWeek; w <= block.endWeek; w++) {
+    if (block.weekType === 1 && w % 2 === 0) continue
+    if (block.weekType === 2 && w % 2 === 1) continue
+    out.push(w)
   }
-  return false
+  return out
 }
 
 // ── ConflictDetailReporter — util/ConflictDetailReporter.kt 1:1 ──────────
@@ -380,12 +379,7 @@ function commonWeeks(a: Course, b: Course): [number, number, number | null] | nu
   let first = -1
   let last = -1
   for (let w = lo; w <= hi; w++) {
-    const hit = (week: number, type: WeekType): boolean => {
-      if (type === 1) return week % 2 === 1
-      if (type === 2) return week % 2 === 0
-      return true
-    }
-    if (hit(w, a.type) && hit(w, b.type)) {
+    if (inWeek(a, w) && inWeek(b, w)) {
       if (first < 0) first = w
       last = w
     }

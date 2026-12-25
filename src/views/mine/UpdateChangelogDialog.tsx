@@ -7,7 +7,9 @@
  */
 
 import { useTranslation } from 'react-i18next'
+import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { parse, parseInline, type Inline } from '../../domain/markdownBlocks'
+import { useDialogFocus } from '../../components/useDialogFocus'
 
 export type UpdateDialogState =
   | { kind: 'available'; version: string; changelog: string; url: string }
@@ -24,6 +26,7 @@ export function UpdateChangelogDialog({
   onDownload: (url: string) => void
   onRetry: () => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const failed = state.kind === 'failed'
   return (
@@ -36,7 +39,7 @@ export function UpdateChangelogDialog({
       }}
     >
       <div data-glass-role="alert" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -46,44 +49,26 @@ export function UpdateChangelogDialog({
         }}
       >
         <div className="m3-title-large" style={{ fontWeight: 700, color: 'var(--md-on-surface)' }}>
-          {t('update_found_title', { v1: state.version })}
+          {failed ? t('update_check_failed_title') : t('update_found_title', { v1: state.version })}
         </div>
         <div style={{ overflowY: 'auto', flex: 1, color: 'var(--md-on-surface-variant)' }}>
           {state.kind === 'failed' && (
             <div className="m3-body-medium" style={{ color: 'var(--md-error)', marginBottom: 8 }}>
-              {t('update_download_failed', { v1: state.message })}
+              {t('update_check_failed_detail', { v1: state.message })}
             </div>
           )}
           {state.changelog.trim() !== '' && <MarkdownChangelog markdown={state.changelog} />}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          <DialogButton label={t('update_cancel')} onClick={onDismiss} secondary />
-          <DialogButton
-            label={failed ? t('update_retry') : t('update_download')}
-            onClick={failed ? onRetry : () => onDownload(state.url)}
+        <div style={{ marginTop: 8 }}>
+          <DialogActionButtons
+            dismissText={t('update_cancel')}
+            onDismiss={onDismiss}
+            confirmText={failed ? t('update_retry') : t('update_download')}
+            onConfirm={failed ? onRetry : () => onDownload(state.url)}
           />
         </div>
       </div>
     </div>
-  )
-}
-
-/** M3 Button (min 40, 24/8 内边距) + SleepyTheme.Buttons.shape 16; 次级动作 secondaryContainer 色块 */
-function DialogButton({ label, onClick, secondary = false }: { label: string; onClick: () => void; secondary?: boolean }) {
-  return (
-    <button data-glass-role="tinted" data-glass-tint={secondary ? "var(--md-secondary-container)" : "var(--md-primary)"}
-      type="button"
-      onClick={onClick}
-      className="m3-label-large"
-      style={{
-        flex: 1, minWidth: 0, minHeight: 40, padding: '8px 24px', borderRadius: 16, border: 'none', cursor: 'pointer',
-        background: secondary ? 'var(--md-secondary-container)' : 'var(--md-primary)',
-        color: secondary ? 'var(--md-on-secondary-container)' : 'var(--md-on-primary)',
-        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-      }}
-    >
-      {label}
-    </button>
   )
 }
 

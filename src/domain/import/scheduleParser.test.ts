@@ -17,8 +17,11 @@ import {
   type ParseResult,
   type ParsedCourse,
 } from './scheduleParser'
+import { exportSleepyV1File } from './sleepyNativeExporter'
 import {
   exportIcs,
+  exportWakeUpJson,
+  exportWakeUpShareText,
   type ExportTable,
   type ExportCourse,
 } from './scheduleExporter'
@@ -792,7 +795,7 @@ describe('IcsWakeUpImportTest: WakeUp ICS', () => {
     expect(r.nodesPerDay).toBe(10)
   })
 
-  it('裸 DTSTART 稀疏文件不收割不炸', () => {
+  it('只有裸 DTSTART 的文件明确报错, 不返回空课表', () => {
     const sparse = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -803,7 +806,7 @@ describe('IcsWakeUpImportTest: WakeUp ICS', () => {
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\n')
-    expect(ok(sparse, 999).timeJson).toBe('')
+    expect(() => ok(sparse, 999)).toThrow('没有可导入的课程事件')
   })
 })
 
@@ -917,5 +920,187 @@ describe('NeuRoundTripIcsTest: NEU 往返闭环(issue #28)', () => {
     expect(second.nodesPerDay).toBe(first.nodesPerDay)
     expect(parseTimeSlotRows(first.timeJson).some((r) => r.edgeClass === null)).toBe(true)
     expect(parseTimeSlotRows(second.timeJson).some((r) => r.edgeClass === null)).toBe(true)
+  })
+})
+
+describe('没有课程事件的 ICS', () => {
+  it('返回解析错误, 不生成空课表', () => {
+    for (const ics of [
+      'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR',
+      'BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:待办\nEND:VTODO\nEND:VCALENDAR',
+    ]) {
+      expect(parseOrNull(ics)).toBeInstanceOf(Error)
+    }
+  })
+})
+
+describe('JSON 导入的数值字段校验', () => {
+  const json = (course: string) =>
+    `{"name":"表","startDate":"2026-03-02","courses":[{"name":"高数",${course}}]}`
+
+  it('越界值钳制并给出提示', () => {
+    const r = ok(json('"day":9,"startNode":0,"step":-1,"startWeek":16,"endWeek":1,"type":7'))
+    expect(r.courses[0]).toMatchObject({ day: 7, startNode: 1, step: 1, startWeek: 1, endWeek: 16, type: 3 })
+    expect(r.warnings.some((w) => w.includes('高数'))).toBe(true)
+  })
+
+  it('数字串转成数值, 不算调整', () => {
+    const r = ok(json('"day":"2","startNode":"3","step":"2","startWeek":"1","endWeek":"8","type":"1"'))
+    expect(r.courses[0]).toMatchObject({ day: 2, startNode: 3, step: 2, startWeek: 1, endWeek: 8, type: 1 })
+    expect(r.warnings).toHaveLength(0)
+  })
+})
+
+describe('纯文本 / CSV / HTML 的课程自定义时间', () => {
+  const own = { ownTime: true, startTime: '20:50', endTime: '22:00' }
+  const header = '课程,星期,节次,周次,自定义时间,开始时间,结束时间'
+
+  it('纯文本第 8、9 列或单列区间', () => {
+    const r = ok('晚课 张三 A101 周一 9-10 1-16 0 20:50 22:00\n实验 李四 B202 周二 9-10 1-16 0 20:50-22:00')
+    expect(r.courses[0]).toMatchObject(own)
+    expect(r.courses[1]).toMatchObject(own)
+  })
+
+  it('CSV 自定义时间行恢复起止, 且不进公共作息', () => {
+    const r = ok(`${header}\n晚课,1,9-10,1-16,是,20:50,22:00`)
+    expect(r.courses[0]).toMatchObject(own)
+    expect(r.timeJson).toBe('')
+  })
+
+  it('HTML 自定义时间列', () => {
+    const tr = (cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`
+    const r = ok(`<table>${tr(header.split(','))}${tr(['晚课', '1', '9-10', '1-16', '是', '20:50', '22:00'])}</table>`)
+    expect(r.courses[0]).toMatchObject(own)
+  })
+})
+
+describe('CSV 坏行', () => {
+  it('每条跳过的行都进 droppedLines', () => {
+    const r = ok([
+      '课程,星期,节次,周次',
+      '高数,1,1-2,1-16',
+      ',1,1-2,1-16',
+      '坏星期,九,1-2,1-16',
+      '坏节次,1,甲,1-16',
+      '坏周次,1,1-2,全学期',
+    ].join('\n'))
+    expect(r.courses).toHaveLength(1)
+    expect(r.droppedLines).toHaveLength(4)
+  })
+})
+
+describe('全角字符只归一结构和数字, 文本字段保留原文', () => {
+  const name = '高数Ａ'
+  const room = 'Ａ座１０１'
+  const note = '甲——乙～丙'
+  const expected = { courseName: name, room, startNode: 1, step: 2 }
+
+  it('纯文本', () => {
+    expect(ok(`${name} 张三 ${room} 周一 １－２ 1-16`).courses[0]).toMatchObject(expected)
+  })
+
+  it('CSV', () => {
+    const r = ok(`课程,星期,节次,周次,教室,备注\n${name},1,１－２,1-16,${room},${note}`)
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+
+  it('HTML', () => {
+    const tr = (cells: string[]) => `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`
+    const r = ok(`<table>${tr(['课程', '星期', '节次', '周次', '教室'])}${tr([name, '1', '１－２', '1-16', room])}</table>`)
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
+  it('JSON', () => {
+    const r = ok(`{"name":"表Ａ","courses":[{"name":"${name}","position":"${room}","note":"${note}","day":1,"startNode":1,"step":2}]}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+
+  it('JSON 用全角空格缩进仍可解析', () => {
+    const r = ok(`{\n\u3000"name":"表Ａ",\n\u3000"courses":[{"name":"${name}","position":"${room}","day":1,"startNode":1,"step":2}]}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
+  it('JSON 的日期和数值字段仍做归一化', () => {
+    const r = ok(`{"startDate":"２０２６－０９－０７","courses":[{"name":"${name}","day":"３","startNode":１,"step":"２"}]}`)
+    expect(r.startDate).toBe('2026-09-07')
+    expect(r.courses[0]).toMatchObject({ courseName: name, day: 3, startNode: 1, step: 2 })
+    expect(r.warnings).toHaveLength(0)
+  })
+
+  it('WakeUp 分享文本用全角空格缩进仍可解析', () => {
+    const detail = encodeURIComponent(JSON.stringify([{ name, room, day: 1, startNode: 1, step: 2 }]))
+    const r = ok(`课程分享\n{\n\u3000"name":"表Ａ",\n\u3000"courseDetailJson":"${detail}"}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject(expected)
+  })
+
+  it('sleepy-v1', () => {
+    const r = ok(`#sleepy-v1\nT表Ａ\nC${name}|1|１－２|1-16||${room}||${note}`)
+    expect(r.tableName).toBe('表Ａ')
+    expect(r.courses[0]).toMatchObject({ ...expected, note })
+  })
+})
+
+describe('教务来源字段的导入导出', () => {
+  const jw = '{"school":"哈工程","url":"https://jw.example.edu.cn/a|b"}'
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4', jwSchoolSourceJson: jw,
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高数', alias: '', teacher: '', room: '', note: '',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 16, type: 0, color: '#FF6750A4',
+    ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('sleepy-v1、JSON、分享文本往返后保持原值', () => {
+    for (const text of [
+      exportSleepyV1File(table.name, table.startDate, 20, 12, '', [course], null, '', jw),
+      exportWakeUpJson(table, [course]),
+      exportWakeUpShareText(table, [course]),
+    ]) {
+      expect(ok(text).jwSchoolSourceJson).toBe(jw)
+    }
+  })
+})
+
+describe('ICS 导出指定周次', () => {
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4',
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高数', alias: '', teacher: '张', room: 'A', note: '',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 8, type: 3, selectedWeeks: '1,3,4,8',
+    color: '#FF6750A4', ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('只生成选中周次的事件, 且 UID 不重复', () => {
+    const ics = exportIcs(table, [course])
+    expect([...ics.matchAll(/^DTSTART:(\d{8})/gm)].map((m) => m[1])).toEqual(['20260302', '20260316', '20260420'])
+    expect(new Set(ics.match(/^UID:.*$/gm)).size).toBe(3)
+    const weeks = ok(ics).courses.flatMap((c) =>
+      Array.from({ length: c.endWeek - c.startWeek + 1 }, (_, i) => c.startWeek + i))
+    expect(weeks.sort((a, b) => a - b)).toEqual([1, 3, 4, 8])
+  })
+})
+
+describe('JSON 与分享文本携带备注和别名', () => {
+  const table = {
+    id: 1, name: '表', startDate: '2026-03-02', maxWeek: 20, nodesPerDay: 12,
+    timeJson: '', color: '#FF6750A4',
+  }
+  const course = {
+    id: 1, groupId: 'g', tableId: 1, courseName: '高等数学', alias: '高数', teacher: '', room: '', note: '带计算器',
+    day: 1, startNode: 1, step: 2, startWeek: 1, endWeek: 16, type: 0, color: '#FF6750A4',
+    ownTime: false, startTime: '', endTime: '', isIrregularTime: false,
+  }
+
+  it('往返后保持原值', () => {
+    for (const text of [exportWakeUpJson(table, [course]), exportWakeUpShareText(table, [course])]) {
+      expect(ok(text).courses[0]).toMatchObject({ note: '带计算器', alias: '高数' })
+    }
   })
 })

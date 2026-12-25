@@ -1,4 +1,4 @@
-import { JW_WEB_UNSUPPORTED } from '../../domain/jw/webPolicy'
+import { jwWebUnsupported } from '../../domain/jw/webPolicy'
 import type { FetchOutcome, ProxyFetcher } from './proxyClient'
 import type { SchoolInfo } from './schools'
 
@@ -11,6 +11,6 @@ export function JwCapturePage({ school }: {
 }) {
   return <div className="m3-card" style={{padding:20}}>
     <h2>{school.name}</h2>
-    <p role="alert">{JW_WEB_UNSUPPORTED}</p>
+    <p role="alert">{jwWebUnsupported()}</p>
   </div>
 }

@@ -99,6 +99,17 @@ function setHolidayTransfers(tableId: number, transfers: HolidayTransferEntry[])
   }
 }
 
+/** 整表写回映射 (撤回删表 / 复制课表), 并通知订阅方重读 */
+export function restoreHolidayTransfers(tableId: number, transfers: HolidayTransferEntry[]): void {
+  setHolidayTransfers(tableId, transfers)
+  useHolidayStore.setState((s) => ({ transferRevision: s.transferRevision + 1 }))
+}
+
+/** 备份导入改写了本地键: 重读覆盖段, 并通知订阅方重读调休映射 */
+export function reloadHolidayLocalState(): void {
+  useHolidayStore.setState((s) => ({ overrides: loadOverrides(), transferRevision: s.transferRevision + 1 }))
+}
+
 /** AppPrefs.clearHolidayTransfers: 删表时清掉该表映射 */
 export function clearHolidayTransfers(tableId: number): void {
   try {
@@ -116,7 +127,9 @@ function readDisk(year: number): HolidayEntry[] | null {
   try {
     const raw = localStorage.getItem(diskKey(year))
     if (raw === null) return null
-    return parseEntries(raw)
+    const entries = parseEntries(raw)
+    // 空结果按未缓存处理, 旧版本写下的坏缓存会重新拉取
+    return entries.length > 0 ? entries : null
   } catch {
     return null
   }
@@ -186,6 +199,8 @@ export const useHolidayStore = create<HolidayState>((set, get) => ({
       if (!r.ok) throw new Error(String(r.status))
       const text = await r.text()
       const entries = parseEntries(text)
+      // 状态 200 的认证门户网页等解析后为空, 按失败处理且不写缓存
+      if (entries.length === 0) throw new Error('empty holiday data')
       memCache.set(year, entries)
       writeDisk(year, entries)
       set((s) => ({ entries: { ...s.entries, [year]: entries }, status: { ...s.status, [year]: 'loaded' } }))

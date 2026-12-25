@@ -11,6 +11,7 @@
 import { useTranslation } from 'react-i18next'
 import { IconInfo } from '../../components/icons'
 import { SchedulePolicy } from '../../domain/schedulePolicy'
+import { useDialogFocus } from '../../components/useDialogFocus'
 
 export function ScheduleConflictBottomSheet({
   periodTableName,
@@ -24,6 +25,7 @@ export function ScheduleConflictBottomSheet({
   onSelect: (policy: SchedulePolicy) => void
   onCancel: () => void
 }) {
+  const dialogRef = useDialogFocus(onCancel)
   const { t } = useTranslation()
 
   const otherCount = Math.max(0, boundTableCount - 1)
@@ -35,15 +37,15 @@ export function ScheduleConflictBottomSheet({
     : t('schedule_conflict_option_sync_sub_other', { v1: otherCount })
 
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onCancel}
       style={{
-        position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.4)',
+        position: 'fixed', inset: 0, zIndex: 1000,
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
-        role="dialog" aria-modal="true" aria-label={t('schedule_conflict_dialog_title')}
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('schedule_conflict_dialog_title')}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',

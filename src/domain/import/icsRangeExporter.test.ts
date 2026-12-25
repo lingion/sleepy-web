@@ -93,7 +93,7 @@ it('exportDatedIcs: VEVENT 结构 / marker / VALARM / 调休文案', () => {
   expect(ics).toContain('BEGIN:VEVENT')
   expect(ics).toContain('DTSTART:20260902T100000') // node3 英语 10:00
   expect(ics).toContain('Sleepy import key:7:2:2026-09-02')
-  expect(ics).toContain('第1周 · 第3—3节') // 9/2 → week1 (学期从 8/31 周一起算)
+  expect(ics).toContain('\\n第1周\\n') // 9/2 → week1 (学期从 8/31 周一起算)
   expect(ics).toContain('调课安排：按周二课程')
   expect(ics).toContain('备注：换教室')
   expect(ics).toContain('TRIGGER:-PT15M')
@@ -107,4 +107,12 @@ it('学期开始前: 请求区间不覆盖上课日 → 空; 范围足够长则�
   expect(before[0].date.toDateString()).toBe('Mon Aug 31 2026') // 从学期始周一排, 非 today
   const broken = buildDatedEvents({ ...table, startDate: '' }, [baseCourse], opts())
   expect(broken).toHaveLength(0)
+})
+
+it('DESCRIPTION 前四行固定为 节次/教室/教师/自定义时间, 与手机端按行读取一致', () => {
+  const lines = (course: ExportCourse) =>
+    /DESCRIPTION:(.*)\r\n/.exec(exportDatedIcs(table, [course], opts()))![1].split('\\n')
+  expect(lines(baseCourse).slice(0, 4)).toEqual(['第1 - 2节', 'A101', '张三', ''])
+  expect(lines({ ...baseCourse, room: '', note: '19:00-20:00 交作业' }).slice(0, 4)).toEqual(['第1 - 2节', '', '张三', ''])
+  expect(lines({ ...baseCourse, ownTime: true, startTime: '15:00', endTime: '16:30' })[3]).toBe('15:00-16:30')
 })

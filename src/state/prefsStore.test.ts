@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import 'fake-indexeddb/auto'
 import { DEFAULT_PREFS } from '../data/types'
+import { loadPrefs, savePrefs } from '../data/db'
 import { usePrefsStore, resolveIsDark } from './prefsStore'
 
 describe('DEFAULT_PREFS 对齐 AppPrefs.kt 兜底值', () => {
@@ -96,6 +97,17 @@ describe('DEFAULT_PREFS 对齐 AppPrefs.kt 兜底值', () => {
     expect(p.conflictRailInset).toBe(20)
     expect(p.conflictFoldSize).toBe(8)
     expect(p.visibleDays).toEqual([1, 3])
+  })
+})
+
+describe('多标签页写入', () => {
+  it('update() 只合并本次改动, 不用本页旧值覆盖别的标签页写入的字段', async () => {
+    ;(window as unknown as { matchMedia: (q: string) => { matches: boolean } }).matchMedia = () => ({ matches: false })
+    usePrefsStore.setState({ prefs: { ...DEFAULT_PREFS } })
+    // 另一标签页写入主题, 本页内存仍是旧值
+    await savePrefs({ ...DEFAULT_PREFS, themeMode: 'dark' })
+    await usePrefsStore.getState().update({ gridScale: 1.2 })
+    expect(await loadPrefs()).toMatchObject({ themeMode: 'dark', gridScale: 1.2 })
   })
 })
 

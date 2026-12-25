@@ -9,7 +9,6 @@ import '../components/schedule/occurrence.css'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  IconArrowBack,
   IconAdd,
   IconCheck,
   IconClose,
@@ -41,6 +40,10 @@ import { AlertDialog } from '../components/AlertDialog'
 import { DialogActionButtons } from '../components/DialogActionButtons'
 import { groupSourceColorHex,parseHex,rgbToHex,SENTINEL_COLOR } from '../domain/courseColor'
 import { SegmentedSwitcher } from '../components/SegmentedSwitcher'
+import { SubPageHeader } from '../components/SubPageHeader'
+import { useDiscardGuard } from '../components/useDiscardGuard'
+import { FilledTextField } from '../components/FilledTextField'
+import { compactFieldStyle } from '../components/fieldStyle'
 import {
   groupSlotsForEdit,
   findTargetBlockIndex,
@@ -61,6 +64,7 @@ import {
   type EdgeCandidate,
   DEFAULT_TIME_JSON,
 } from '../domain/timeTable'
+import { useDialogFocus } from '../components/useDialogFocus'
 
 export function AddCourseView({
   editingCourse,
@@ -210,6 +214,13 @@ export function AddCourseView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, blocksSynced, meetingBlocks.length, activeEditingCourse?.id])
 
+  // 草稿与初始内容的差异; 编辑已有课程时以组内时段回填完成后的内容为基线
+  const draftSnapshot = JSON.stringify([courseName, courseAlias, startWeek, endWeek, meetingBlocks, pendingGroupColor, pendingEdgeInserts, pendingEdgeEdits])
+  const draftBaseline = useRef<string | null>(null)
+  if (draftBaseline.current === null && blocksSynced) draftBaseline.current = draftSnapshot
+  const dirty = draftBaseline.current !== null && draftBaseline.current !== draftSnapshot
+  const { requestLeave, discardDialog } = useDiscardGuard(dirty && !saving, onBack)
+
   const sameNameMatch = !isEditing ? findSameNameCourse(courseName, existingTableCourses ?? []) : null
   const canSave = tableRows !== undefined && courseName.trim() !== '' && meetingBlocks.length > 0 && sameNameMatch == null
 
@@ -283,8 +294,8 @@ export function AddCourseView({
         const id=await createEmptyTable()
         table=await getTable(id)
       }
-      if(!table) throw new Error('请重新选择课表')
-      if(quickAdd && quickAdd.tableId!==undefined && quickAdd.tableId!==table.id) throw new Error('课表已变化，请重新选择时段')
+      if(!table) throw new Error(t('course_error_pick_table'))
+      if(quickAdd && quickAdd.tableId!==undefined && quickAdd.tableId!==table.id) throw new Error(t('course_error_table_changed'))
       const expectedTable={...table}
       const snapshot=await getCourses(table.id)
       const transfers=getHolidayTransfers(table.id)
@@ -293,7 +304,7 @@ export function AddCourseView({
         const colorBlock=block.colorMode===0 ? {...block,color:pendingGroupColor!==null ? pendingGroupColor : (groupColor || block.color)} : block
         const course={...buildCourseEntity(table!.id,groupId,courseName.trim(),colorBlock,day,courseAlias.trim(),effectiveTimeJson),id:0} as Course
         if(block.fixedDate) {
-          if(block.startWeek!==block.endWeek || block.days.length!==1) throw new Error('固定日期课程只能选择一天和一周')
+          if(block.startWeek!==block.endWeek || block.days.length!==1) throw new Error(t('course_error_fixed_date'))
           return {...course,fixedDate:dateOfWeekIso(table!.startDate,block.startWeek,day)} as Course
         }
         return course
@@ -306,9 +317,9 @@ export function AddCourseView({
       const repository=await import('../data/repository') as typeof import('../data/repository') & {
         saveCourseDraft:(drafts:Course[],replacingGroupId:string|null,expectedCourses:Course[],expectedTable:Table,draftTimeJson:string,expectedTransfers:HolidayTransferEntry[],replacingCourseId?:number)=>Promise<boolean>
       }
-      if(!await repository.saveCourseDraft(resolved,isEditing ? activeEditingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !activeEditingCourse!.groupId ? activeEditingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error('课表或调休已变化，请重新打开编辑页')
+      if(!await repository.saveCourseDraft(resolved,isEditing ? activeEditingCourse!.groupId : null,snapshot,expectedTable,effectiveTimeJson,transfers,isEditing && !activeEditingCourse!.groupId ? activeEditingCourse!.id : undefined,pendingGroupColor ?? undefined)) throw new Error(t('course_error_edit_stale'))
       onSaved()
-    } catch(error) {setSaveError(error instanceof Error ? error.message : '保存失败，请重试')}
+    } catch(error) {setSaveError(error instanceof Error ? error.message : t('save_failed'))}
     finally {savingRef.current=false;setSaving(false)}
   }
 
@@ -381,9 +392,10 @@ export function AddCourseView({
   if (compact && quickAdd) {
     const block=meetingBlocks[0]
     return <div style={{ padding:16,display:'flex',flexDirection:'column',gap:16 }}>
-      <Header title="添加本次课程" onBack={()=>{if(!saving)onBack()}} />
+      <SubPageHeader title={t('occurrence_quick_title')} onBack={()=>{if(!saving)requestLeave()}} />
+      {discardDialog}
       <fieldset disabled={saving} style={{ margin:0,border:0,minWidth:0,padding:16,borderRadius:28,background:'var(--md-surface-container)',display:'flex',flexDirection:'column',gap:12 }}>
-        <div className="m3-body-medium">{quickAdd.date}，{localizedDay(quickAdd.day,i18n.language)}，第 {quickAdd.startNode}–{quickAdd.startNode+quickAdd.step-1} 节</div>
+        <div className="m3-body-medium">{[quickAdd.date, localizedDay(quickAdd.day,i18n.language), t('occurrence_periods',{v1:quickAdd.startNode,v2:quickAdd.startNode+quickAdd.step-1})].join(t('course_summary_separator'))}</div>
         <Field inputRef={nameInputRef} label={t('course_name_required')} value={courseName} onChange={setCourseName} />
         {sameNamePrompt}
         <Field label={t('course_alias')} value={courseAlias} onChange={setCourseAlias} />
@@ -394,8 +406,8 @@ export function AddCourseView({
         {validationIssues.map((issue,i) => <div key={i} role="alert" style={{ color:'var(--md-error)' }}>{issue.message}</div>)}
       </fieldset>
       <div className="quick-add-footer">
-      <button data-glass-role="tinted" data-glass-tint="var(--md-primary)" className="occurrence-primary" style={{minHeight:56}} disabled={!canSave || saving} onClick={() => void performSave()}>{saving ? '正在保存' : '保存课程'}</button>
-      <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" disabled={saving} onClick={() => setCompact(false)}>更多设置</button>
+      <button data-glass-role="tinted" data-glass-tint="var(--md-primary)" className="occurrence-primary" style={{minHeight:56}} disabled={!canSave || saving} onClick={() => void performSave()}>{saving ? t('course_saving') : t('save_course')}</button>
+      <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" disabled={saving} onClick={() => setCompact(false)}>{t('course_more_settings')}</button>
       </div>
       {saveError && <p role="alert" style={{color:'var(--md-error)'}}>{saveError}</p>}
       {saveDialogs}
@@ -404,7 +416,8 @@ export function AddCourseView({
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <Header onBack={()=>{if(!saving)onBack()}} title={isEditing ? t('edit_course') : t('create_course')} />
+      <SubPageHeader onBack={()=>{if(!saving)requestLeave()}} title={isEditing ? t('edit_course') : t('create_course')} />
+      {discardDialog}
 
       {validationIssues.length > 0 && (
         <div
@@ -430,12 +443,11 @@ export function AddCourseView({
         </div>
       )}
 
-      {/* 基础信息 — 28dp 圆角 + surfaceContainer (§10 区块卡片档位) */}
+      {/* 基础信息 — 与时段卡同用 large 圆角 (Android AddCourseScreen CardSection) */}
       <div
-        className="m3-card"
+        className="m3-card m3-card-shape-large"
         style={{
           padding: 16,
-          borderRadius: 28,
           background: 'var(--md-surface-container)',
           display: 'flex', flexDirection: 'column', gap: 12,
         }}
@@ -465,10 +477,9 @@ export function AddCourseView({
 
       {/* 周次范围 — 28dp 圆角 + surfaceContainer */}
       <div
-        className="m3-card"
+        className="m3-card m3-card-shape-large"
         style={{
           padding: 16,
-          borderRadius: 28,
           background: 'var(--md-surface-container)',
           display: 'flex', flexDirection: 'column', gap: 12,
         }}
@@ -734,7 +745,12 @@ function MeetingBlockCard({
               ? t('select_at_least_one_day')
               : t('selected_days', { v1: block.days.slice().sort((a, b) => a - b).map((d) => localizedDay(d, i18n.language)).join(' / ') })}
           </div>
-          <div className="m3-label-small">第 {block.startWeek}–{block.endWeek} 周，{block.isIrregularTime ? `${block.startTime}–${block.endTime}` : `第 ${block.startNode}–${block.startNode + block.step - 1} 节`}{block.room ? `，${block.room}` : ''}{block.teacher ? `，${block.teacher}` : ''}</div>
+          <div className="m3-label-small">{[
+            t('slot_summary_week_range', { v1: block.startWeek, v2: block.endWeek }),
+            block.isIrregularTime ? `${block.startTime}–${block.endTime}` : t('occurrence_periods', { v1: block.startNode, v2: block.startNode + block.step - 1 }),
+            block.room,
+            block.teacher,
+          ].filter(Boolean).join(t('course_summary_separator'))}</div>
         </div>
         {canRemove && (
           <button data-glass-role="regular" data-glass-icon="true"
@@ -749,7 +765,7 @@ function MeetingBlockCard({
             <IconClose size={18} />
           </button>
         )}
-        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={expanded ? '收起时段' : '展开时段'} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} style={{ width: 48, height: 48, flexShrink:0, border: 'none', background: 'transparent', borderRadius: 18, cursor: 'pointer', transform: expanded ? 'rotate(90deg)' : 'none', color: 'var(--md-on-surface-variant)' }}><IconChevronRight size={20} /></button>
+        <button data-glass-role="regular" data-glass-icon="true" type="button" aria-label={t(expanded ? 'course_slot_collapse' : 'course_slot_expand')} aria-expanded={expanded} onClick={() => setExpanded(!expanded)} style={{ width: 48, height: 48, flexShrink:0, border: 'none', background: 'transparent', borderRadius: 18, cursor: 'pointer', transform: expanded ? 'rotate(90deg)' : 'none', color: 'var(--md-on-surface-variant)' }}><IconChevronRight size={20} /></button>
       </div>
 
       {expanded && <>
@@ -800,7 +816,7 @@ function MeetingBlockCard({
 
       {/* 标准节次 — max=maxStd (§10); 任一字段成功编辑复位 clamped */}
       {!block.isIrregularNode && (
-        <IntRangeSlider label={`第 ${block.startNode}–${block.startNode + block.step - 1} 节`} max={maxStd} start={Math.max(1, Math.min(maxStd, block.startNode))} end={Math.max(1, Math.min(maxStd, block.startNode + block.step - 1))} initialStart={isEditing ? baseline.current.startNode : undefined} initialEnd={isEditing ? baseline.current.endNode : undefined} onChange={(s,e) => onChange({ startNode: s, step: e-s+1, clamped: false })} />
+        <IntRangeSlider label={t('occurrence_periods', { v1: block.startNode, v2: block.startNode + block.step - 1 })} max={maxStd} start={Math.max(1, Math.min(maxStd, block.startNode))} end={Math.max(1, Math.min(maxStd, block.startNode + block.step - 1))} initialStart={isEditing ? baseline.current.startNode : undefined} initialEnd={isEditing ? baseline.current.endNode : undefined} onChange={(s,e) => onChange({ startNode: s, step: e-s+1, clamped: false })} />
       )}
 
       {/* 非常规选项折叠栏 — surfaceContainerHighest 底, 12dp 圆角, chevron 旋转动画 (§4) */}
@@ -831,6 +847,7 @@ function MeetingBlockCard({
                     block.isIrregularTime,
                     block.startTime,
                     block.endTime,
+                    t('edge_node_label', { v1: block.selectedEdgeNode }),
                     block.selectedEdgeNode,
                     t('irregular_node_switch'),
                     t('irregular_time_switch'),
@@ -944,7 +961,7 @@ function MeetingBlockCard({
       </div>
 
       {/* 每卡周次 */}
-      <IntRangeSlider label={`第 ${block.startWeek}–${block.endWeek} 周`} max={maxWeek} start={block.startWeek} end={block.endWeek} initialStart={isEditing ? baseline.current.startWeek : undefined} initialEnd={isEditing ? baseline.current.endWeek : undefined} onChange={(s,e) => onChange({ startWeek:s, endWeek:e })} />
+      <IntRangeSlider label={t('slot_summary_week_range', { v1: block.startWeek, v2: block.endWeek })} max={maxWeek} start={block.startWeek} end={block.endWeek} initialStart={isEditing ? baseline.current.startWeek : undefined} initialEnd={isEditing ? baseline.current.endWeek : undefined} onChange={(s,e) => onChange({ startWeek:s, endWeek:e })} />
 
       {/* 单双周 4 态 — AddCourseScreen.kt: SegmentedSwitcher fillMaxWidth, 默认容器 */}
       <SegmentedSwitcher
@@ -1134,13 +1151,14 @@ function irregularOptionsSummary(
   isIrregularTime: boolean,
   startTime: string,
   endTime: string,
+  edgeNodeLabel: string,
   selectedEdgeNode: number,
   nodeSwitchLabel: string,
   timeSwitchLabel: string,
 ): string {
   const parts: string[] = []
   if (isIrregularNode) {
-    parts.push(selectedEdgeNode > 0 ? `${nodeSwitchLabel} · 第${selectedEdgeNode}节` : nodeSwitchLabel)
+    parts.push(selectedEdgeNode > 0 ? `${nodeSwitchLabel} · ${edgeNodeLabel}` : nodeSwitchLabel)
   }
   if (isIrregularTime) {
     if (startTime && endTime) parts.push(`${timeSwitchLabel} · ${startTime}–${endTime}`)
@@ -1226,19 +1244,19 @@ function ColorSection({
       {!useDifferent && <GroupColorValue hex={groupColor}/>}
       {useDifferent && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* 自动 — 32dp 圆点, 选中 primaryContainer 底, 内文 t('label_from') 11px */}
+          {/* 自动 — 32dp 高胶囊, 选中 primaryContainer 底, 文字随语言加宽 */}
           <button data-glass-plain
             onClick={() => onChange({ colorMode: 1, color: '' })}
             aria-label={t('color_auto')}
             style={{
-              width: 32, height: 32, borderRadius: 16, border: 'none', cursor: 'pointer',
+              minWidth: 32, height: 32, padding: '0 8px', borderRadius: 16, border: 'none', cursor: 'pointer',
               background: block.colorMode === 1 ? 'var(--md-primary-container)' : 'var(--md-surface-variant)',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 11, fontWeight: 500,
               color: block.colorMode === 1 ? 'var(--md-on-primary-container)' : 'var(--md-on-surface-variant)',
             }}
           >
-            {t('label_from')}
+            {t('color_auto')}
           </button>
           {/* 自定义 — 32dp 圆点, 有色显该色, 无色 surfaceVariant + 「＋」 */}
           <button data-glass-plain
@@ -1277,14 +1295,7 @@ function ColorSection({
 
 // ── 通用 UI ─────────────────────────────────────────────────────────────
 
-const fieldStyle: React.CSSProperties = {
-  background: 'var(--md-surface-container-highest)',
-  color: 'var(--md-on-surface)',
-  border: 'none',
-  borderRadius: 12,
-  padding: '10px 12px',
-  fontSize: 14,
-}
+const fieldStyle = compactFieldStyle
 
 const ghostStyle: React.CSSProperties = {
   padding: '8px 14px',
@@ -1297,10 +1308,11 @@ const ghostStyle: React.CSSProperties = {
 }
 
 function Field({ label, value, onChange, multiline = false, inputRef }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; inputRef?: React.RefObject<HTMLInputElement> }) {
+  if (!multiline) return <FilledTextField inputRef={inputRef} label={label} value={value} onChange={onChange} style={{ flexShrink: 0 }} />
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{label}</span>
-      {multiline ? <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} /> : <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} style={fieldStyle} />}
+      <textarea rows={2} value={value} onChange={(e)=>onChange(e.target.value)} style={{...fieldStyle,resize:'vertical'}} />
     </label>
   )
 }
@@ -1366,7 +1378,7 @@ function SwitchRow({
         <span className="m3-body-medium">{label}</span>
         <span className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>{sub}</span>
       </div>
-      <Switch checked={checked} onChange={onChange} />
+      <Switch checked={checked} onChange={onChange} label={label} />
     </div>
   )
 }
@@ -1412,27 +1424,8 @@ function NewEdgeSlotDialog({
   )
 }
 
-function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <button data-glass-role="regular" data-glass-icon="true"
-        type="button"
-        onClick={onBack}
-        aria-label={t('back')}
-        style={{
-          width:48,height:48,padding:0,display:'inline-flex',alignItems:'center',justifyContent:'center', borderRadius:24,border:'none',cursor:'pointer',
-          background:'transparent',color:'var(--md-on-surface)',fontSize:18,flexShrink:0,
-        }}
-      >
-        <IconArrowBack size={20} />
-      </button>
-      <h1 className="m3-title-large" style={{ margin: 0 }}>{title}</h1>
-    </div>
-  )
-}
-
 function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React.ReactNode; onDismiss: () => void; glassRole?: 'alert' | 'menu' | false }) {
+  const dialogRef = useDialogFocus(onDismiss)
   return (
     <div
       onClick={onDismiss}
@@ -1446,7 +1439,7 @@ function Overlay({ children, onDismiss, glassRole = 'alert' }: { children: React
         data-glass-role={glassRole || undefined}
         data-glass-motion={glassRole ? "static" : undefined}
         data-glass-plain={glassRole === false ? true : undefined}
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         className="m3-card"
         onClick={(e) => e.stopPropagation()}

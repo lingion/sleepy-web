@@ -5,7 +5,7 @@
 
 import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest'
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { usePrefsStore } from '../../state/prefsStore'
 import { resetUpdateCheckerForTest } from '../../domain/update/updateChecker'
 import { versionCodeOf } from '../../domain/feedback'
@@ -59,7 +59,10 @@ describe('AboutPage', () => {
     render(<AboutPage onBack={() => {}} />)
     fireEvent.click(screen.getAllByText('获取更新').find((el) => el.closest('button')) as HTMLElement)
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
-    expect(screen.getByText('下载失败：HTTP 503')).toBeTruthy()
+    expect(screen.getByText('检查更新失败')).toBeTruthy()
+    expect(screen.getByText('无法获取最新版本信息：HTTP 503')).toBeTruthy()
+    // 只看弹窗: 页面上自动检查开关的说明里也有「发现新版本」
+    expect(within(screen.getByRole('dialog')).queryByText(/发现新版本|下载失败/)).toBeNull()
     expect(screen.getByText('重试')).toBeTruthy()
   })
 })

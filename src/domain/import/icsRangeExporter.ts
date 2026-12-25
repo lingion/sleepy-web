@@ -8,7 +8,7 @@
  *  - 每日课次 = day == effectiveDayOfWeek(date, transfers) && inWeek(week)
  *    (transfers 由调用方在 applyTransfers=false 时传空数组);
  *  - 时间非法 (end <= start) 的课跳过 (Android invalid++);
- *  - DESCRIPTION 带 week/节次/教师/备注/调课标注 + "Sleepy import key:" 标记;
+ *  - DESCRIPTION 前四行与周循环导出同序 (节次/教室/教师/时间), 其后 周次/备注/调课标注 + "Sleepy import key:" 标记;
  *  - VALARM 提前提醒 (Android REMINDER_MINUTES 对位), 首日首课闹钟标记保留在描述文本。
  */
 
@@ -105,12 +105,19 @@ export function exportDatedIcs(table: ExportTable, courses: ExportCourse[], opts
     sb.push(`X-SLEEPY-NOTE:${esc(ev.course.note)}`)
     sb.push(`SUMMARY:${esc(ev.course.courseName)}`)
     if (ev.course.room.trim() !== '') sb.push(`LOCATION:${esc(ev.course.room)}`)
-    let desc = `第${ev.week}周 · 第${ev.course.startNode}—${ev.course.startNode + ev.course.step - 1}节`
-    if (ev.course.teacher.trim() !== '') desc += `\n教师：${ev.course.teacher}`
-    if (ev.course.note.trim() !== '') desc += `\n备注：${ev.course.note}`
-    if (ev.transferred) desc += `\n调课安排：按${CN_DAY[ev.course.day - 1] ?? ''}课程`
-    if (wantsFirstAlarm) desc += `\n首课闹钟：提前 ${opts.firstAlarmMinutes} 分钟`
-    desc += `\n${marker}`
+    // 前四行位置固定, 手机端按行号读取: 节次 / 教室 / 教师 / 自定义时间; 空值也占行, 其余信息排在后面
+    const lines = [
+      `第${ev.course.startNode} - ${ev.course.startNode + ev.course.step - 1}节`,
+      ev.course.room,
+      ev.course.teacher,
+      ev.course.ownTime || ev.course.isIrregularTime ? `${ev.start}-${ev.end}` : '',
+      `第${ev.week}周`,
+    ]
+    if (ev.course.note.trim() !== '') lines.push(`备注：${ev.course.note}`)
+    if (ev.transferred) lines.push(`调课安排：按${CN_DAY[ev.course.day - 1] ?? ''}课程`)
+    if (wantsFirstAlarm) lines.push(`首课闹钟：提前 ${opts.firstAlarmMinutes} 分钟`)
+    lines.push(marker)
+    const desc = lines.join('\n')
     sb.push(`DESCRIPTION:${esc(desc)}`)
     if (opts.reminderMinutes !== null) {
       sb.push('BEGIN:VALARM')

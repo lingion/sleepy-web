@@ -3,11 +3,8 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Prefs } from '../../data/types'
 import { IconCheck, IconExpandMore } from '../../components/icons'
+import { LANGUAGES } from './languageNames'
 import './LanguageMenu.css'
-
-const LANGUAGES: Array<[Prefs['lang'], string]> = [
-  ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en', 'English'], ['ja', '日本語'], ['es', 'Español'],
-]
 
 /** The current value anchors a separate window; opening never changes the page height. */
 export function LanguageMenu({ lang, onChange }: { lang: Prefs['lang']; onChange: (code: Prefs['lang']) => void }) {

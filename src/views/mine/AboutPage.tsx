@@ -6,6 +6,7 @@
  * 尾部 ABI 下载卡为 web 独有 (浏览器端没有已安装的 APK, 需要给出安装包入口)。
  */
 
+import { Toast } from '../../components/Toast'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -85,7 +86,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
   })
 
   const openGitHubFeedback = () => {
-    openExternal(githubIssueUrl('[Sleepy] ', '请描述你遇到的问题或建议：', diagnostic(), 'bug_report.yml'))
+    openExternal(githubIssueUrl('[Sleepy] ', t('about_feedback_github_body'), diagnostic(), 'bug_report.yml'))
   }
 
   const openEmailFeedback = () => {
@@ -289,18 +290,7 @@ export function AboutPage({ onBack, onOpenLicense }: { onBack: () => void; onOpe
       </div>
 
       {snackbar !== '' && (
-        <div
-          role="status"
-          className="m3-body-medium"
-          style={{
-            position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)',
-            zIndex: 1100, maxWidth: 'calc(100vw - 32px)', padding: '10px 16px', borderRadius: 8,
-            background: 'var(--md-inverse-surface, var(--md-surface-container-highest))',
-            color: 'var(--md-inverse-on-surface, var(--md-on-surface))',
-          }}
-        >
-          {snackbar}
-        </div>
+        <Toast>{snackbar}</Toast>
       )}
 
       {dialog && (
@@ -335,16 +325,26 @@ function CardRow({
   trailing?: ReactNode
   onClick?: () => void
 }) {
+  const body = (
+    <>
+      {icon && <span style={{ color: 'var(--md-primary)', display: 'inline-flex', marginRight: 12, flexShrink: 0 }}>{icon}</span>}
+      <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
+        <span className="m3-body-large" style={{ display: 'block', fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</span>
+        <span className={detailClass} style={{ display: 'block', color: 'var(--md-on-surface-variant)' }}>{detail}</span>
+      </span>
+    </>
+  )
   return (
     <div
       onClick={onClick}
       style={{ display: 'flex', alignItems: 'center', cursor: onClick ? 'pointer' : undefined }}
     >
-      {icon && <span style={{ color: 'var(--md-primary)', display: 'inline-flex', marginRight: 12, flexShrink: 0 }}>{icon}</span>}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-body-large" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        <div className={detailClass} style={{ color: 'var(--md-on-surface-variant)' }}>{detail}</div>
-      </div>
+      {onClick ? (
+        // 键盘触发的 click 冒泡到外层行处理; 尾部按钮是兄弟节点, 不嵌套交互控件
+        <button data-glass-plain type="button" style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0, border: 'none', padding: 0, background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+          {body}
+        </button>
+      ) : body}
       {trailing}
     </div>
   )

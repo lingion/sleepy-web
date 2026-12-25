@@ -1,10 +1,12 @@
 /**
  * ReminderPage — 提醒 (ReminderScreen.kt 581 行 1:1)。
- * 分区顺序与 Android 完全一致:
- *   ① master 卡 (IconBox.Notifications) → 仅 master 开时展开
- *   ② 每日提醒卡 (AccessTime): 开关 → 时间选择行 → 每日示例预览
+ * 分区顺序与 Android 一致:
+ *   ① master 卡 (IconBox.Notifications)
+ *   ② 提醒课表折叠卡
  *   ③ 每节课前提醒卡 (School): 开关 → 提前分钟输入 → 课前示例预览 → 横幅提醒 → 流体云/超级岛 → 胶囊主显示内容
- * 依赖链 (Android `if (masterEnabled)` 嵌套): master 关 → ②③ 整卡隐藏;
+ *   ④ 每日提醒卡 (AccessTime): 开关 → 时间选择行 → 每日示例预览
+ *   ⑤ 日期规则卡
+ * 依赖链 (Android `if (masterEnabled)` 嵌套): master 关 → ③④ 整卡隐藏;
  *   daily 关 → 时间行/预览隐藏; beforeClass 关 → 分钟/预览/横幅/流体云隐藏; fluid 关 → 胶囊字段隐藏。
  * Web 差异 (仅两处, 其余逐行对齐):
  *   · Android POST_NOTIFICATIONS 权限 launcher → Notification.requestPermission(), 拒绝则开关回弹;
@@ -18,8 +20,8 @@ import { AlertDialog } from '../../components/AlertDialog'
 import { DialogActionButtons } from '../../components/DialogActionButtons'
 import { IconExpandMore, IconNotifications, IconSchedule, IconSchool } from '../../components/icons'
 import { postNotify } from '../../domain/reminders/notify'
-import { SettingsScaffold, Switch } from './shared'
-import { EntryRow } from './GeneralSettingsPage'
+import { SettingsScaffold, Switch, SettingsCard } from './shared'
+import { TableReminderContent } from './TableReminderPage'
 import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 import {
   FLUID_PRIMARY_OPTIONS,
@@ -41,7 +43,7 @@ import {
 
 type NotifyState = 'unsupported' | NotificationPermission
 
-export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHoliday = () => {} }: { onBack: () => void; onOpenTableReminder?: () => void; onOpenHoliday?: () => void }) {
+export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () => void; onOpenHoliday?: () => void }) {
   const { t } = useTranslation()
   const prefs = useReminderStore((s) => s.prefs)
   const update = useReminderStore((s) => s.update)
@@ -52,6 +54,7 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
   const [minutesInput, setMinutesInput] = useState(() => String(prefs.beforeClassMinutes))
   const [fieldsMenuExpanded, setFieldsMenuExpanded] = useState(false)
   const [fluidNotice, setFluidNotice] = useState('')
+  const [tablesExpanded, setTablesExpanded] = useState(false)
   const [notifyState, setNotifyState] = useState<NotifyState>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
   )
@@ -94,11 +97,11 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
     window.setTimeout(() => setFluidNotice(''), 3500)
   }
 
+  // 只申请权限, 不改总开关: 总开关与权限的联动仅在 onMasterToggle 首次开启时
   async function requestNotificationPermission(): Promise<void> {
     if (notifyState === 'unsupported' || typeof Notification.requestPermission !== 'function') return
     const result = await Notification.requestPermission()
     setNotifyState(result)
-    update({ masterEnabled: result === 'granted' })
   }
 
   async function sendFluidTest(): Promise<void> {
@@ -165,7 +168,11 @@ export function ReminderPage({ onBack, onOpenTableReminder = () => {}, onOpenHol
         )}
       </ReminderCard>
 
-      <EntryRow title={t('settings_table_reminder_scope')} onClick={onOpenTableReminder} />
+      <SettingsCard title={t('settings_table_reminder_scope')} expanded={tablesExpanded} onToggle={() => setTablesExpanded((v) => !v)}>
+        <div data-settings-card-action style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <TableReminderContent embedded />
+        </div>
+      </SettingsCard>
 
       {vis.beforeClassCard && (
         <ReminderCard>
@@ -516,44 +523,28 @@ function FluidFieldItem({
   )
 }
 
+/** 网页端只有通知权限一项可检测; 仅在尚未决定时浏览器才会弹出授权框, 此时才给按钮 */
 function ReliabilityBlock({ notification, onRequestPermission }: { notification: NotifyState; onRequestPermission: () => void }) {
   const { t } = useTranslation()
   const status = notification === 'granted' ? t('reminder_reliability_ready') : notification === 'denied' ? t('reminder_reliability_missing') : t('reminder_reliability_not_applicable')
-  const row = (key: string, value: string, onClick?: () => void) => (
-    <button data-glass-plain
-      type="button"
-      onClick={onClick}
-      disabled={onClick == null}
-      className="m3-body-small"
-      style={{
-        display: 'block', width: '100%', padding: 0, border: 'none', background: 'transparent', textAlign: 'left',
-        color: onClick == null ? 'var(--md-on-surface-variant)' : 'var(--md-primary)', cursor: onClick == null ? 'default' : 'pointer',
-      }}
-    >
-      {t(key, { v1: value })}
-    </button>
-  )
   return (
     <div style={{ marginTop: 12, padding: '12px 4px 0', borderTop: '1px solid color-mix(in srgb, var(--md-outline-variant) 30%, transparent)' }}>
       <div className="m3-body-medium" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{t('reminder_reliability_title')}</div>
-      {row('reminder_reliability_notification', status, notification !== 'granted' ? onRequestPermission : undefined)}
-      {row('reminder_reliability_exact_alarm', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_battery', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_widget', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_vendor', t('reminder_reliability_not_applicable'))}
-      {row('reminder_reliability_promoted', t('reminder_reliability_not_applicable'))}
+      <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('reminder_reliability_notification', { v1: status })}</div>
       <div className="m3-body-small" style={{ marginTop: 6, color: 'var(--md-on-surface-variant)' }}>{t('reminder_web_only')}</div>
-      <button data-glass-plain
-        type="button"
-        className="m3-label-large"
-        onClick={onRequestPermission}
-        style={{
-          marginTop: 8, minHeight: 40, padding: '0 12px', border: 'none', borderRadius: 20,
-          background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)', cursor: 'pointer',
-        }}
-      >
-        {t('reminder_fluid_go_to_settings')}
-      </button>
+      {notification === 'default' && (
+        <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
+          type="button"
+          className="m3-label-large"
+          onClick={onRequestPermission}
+          style={{
+            marginTop: 8, height: 48, border: 'none', borderRadius: 16, padding: '0 16px', cursor: 'pointer',
+            background: 'var(--md-secondary-container)', color: 'var(--md-on-secondary-container)',
+          }}
+        >
+          {t('reminder_web_notify_allow')}
+        </button>
+      )}
     </div>
   )
 }

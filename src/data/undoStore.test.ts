@@ -8,7 +8,8 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { useUndoStore, undoManager } from './undoStore'
 import { db } from './db'
-import { insertTable, insertCourse } from './repository'
+import { insertTable, insertCourse, deleteTable } from './repository'
+import { useHolidayStore, getHolidayTransfers } from '../state/holidayStore'
 
 async function seedBase(): Promise<number> {
   return insertTable({
@@ -162,5 +163,53 @@ describe('多步深度 (ref sleepy#240)', () => {
 
     undoManager.applyMaxDepth(3)
     expect(useUndoStore.getState().undoStack.length).toBe(3)
+  })
+})
+
+describe('撤回与调休映射 / 重复触发 / 多标签页', () => {
+  it('撤回删表一并恢复调休映射; 取消撤回再清掉', async () => {
+    const keep = await seedBase()
+    const doomed = await insertTable({
+      name: '副表', startDate: '2026-09-01', maxWeek: 20, nodeCount: 12,
+      timeJson: '[]', smartConfigJson: '', isDefault: 0, createdAt: 2000,
+    })
+    useHolidayStore.getState().updateTransfer(doomed, '2026-10-01', '2026-10-10', 'seg')
+    const saved = getHolidayTransfers(doomed)
+    await deleteTable(doomed)
+    expect(getHolidayTransfers(doomed)).toEqual([])
+    // 删表之后在别的表上改的调休不应被撤回带走
+    useHolidayStore.getState().updateTransfer(keep, '2026-10-02', '2026-10-11', 'seg')
+
+    expect(await undoManager.undo()).toBe(true)
+    expect(getHolidayTransfers(doomed)).toEqual(saved)
+    expect(getHolidayTransfers(keep)).toHaveLength(1)
+
+    expect(await undoManager.redo()).toBe(true)
+    expect(getHolidayTransfers(doomed)).toEqual([])
+  })
+
+  it('撤回进行中再次触发被忽略, 不会重复出栈', async () => {
+    await seedBase()
+    await insertTable({
+      name: '副表', startDate: '2026-09-01', maxWeek: 20, nodeCount: 12,
+      timeJson: '[]', smartConfigJson: '', isDefault: 0, createdAt: 2000,
+    })
+    const results = await Promise.all([undoManager.undo(), undoManager.undo()])
+    expect(results).toEqual([true, false])
+    expect(useUndoStore.getState().undoStack).toHaveLength(1)
+    expect(useUndoStore.getState().redoStack).toHaveLength(1)
+  })
+
+  it('其他标签页写库后丢弃本页撤回栈', async () => {
+    await seedBase()
+    expect(useUndoStore.getState().canUndo()).toBe(true)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'sleepy_db_write_epoch', newValue: 'other-tab' }))
+    expect(useUndoStore.getState().canUndo()).toBe(false)
+  })
+
+  it('本页写库会通知其他标签页', async () => {
+    localStorage.removeItem('sleepy_db_write_epoch')
+    await seedBase()
+    expect(localStorage.getItem('sleepy_db_write_epoch')).not.toBeNull()
   })
 })

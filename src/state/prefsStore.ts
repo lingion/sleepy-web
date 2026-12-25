@@ -4,7 +4,7 @@
  */
 
 import { create } from 'zustand'
-import { loadPrefs, savePrefs } from '../data/db'
+import { loadPrefs, patchPrefs } from '../data/db'
 import { DEFAULT_PREFS } from '../data/types'
 import type { Prefs } from '../data/types'
 import { undoManager } from '../data/undoStore'
@@ -18,7 +18,12 @@ interface PrefsState {
   loaded: boolean
   load: (initialPrefs?: Prefs) => Promise<void>
   update: (patch: Partial<Prefs>) => Promise<void>
+  /** 只改内存不落库 — 连续手势进行中用, 结束时再 update() 同一字段 */
+  preview: (patch: Partial<Prefs>) => void
 }
+
+/** 影响课程配色的字段; 其余改动不需要重读课程表 */
+const HUE_KEYS: (keyof Prefs)[] = ['courseColorMode', 'courseColorSeedHue', 'theme', 'themeMode']
 
 let prefsIntent = 0
 const fieldIntents = new Map<string, number>()
@@ -58,6 +63,11 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     observeCourseHues(() => get().prefs, resolveIsDark, () => set({ prefs: { ...get().prefs } }))
   },
 
+  preview: (patch) => {
+    claimPrefs(patch)
+    set({ prefs: clampPrefs({ ...get().prefs, ...patch }) })
+  },
+
   update: async (patch) => {
     const intent = claimPrefs(patch)
     if (patch.uiStyle === 'liquid_glass') await preparePrefsStyle(patch.uiStyle, intent)
@@ -67,7 +77,9 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     const prefs = clampPrefs({ ...get().prefs, ...remaining })
     set({ prefs })
     syncSideEffects(prefs)
-    await savePrefs(prefs)
+    await patchPrefs(Object.fromEntries(Object.keys(remaining).map(key => [key, prefs[key as keyof Prefs]])))
+    // 空补丁 = 课程配色重算后要求刷新
+    if (Object.keys(patch).length && !HUE_KEYS.some(key => key in remaining)) return
     await refreshCourseHues(prefs, resolveIsDark(prefs)).catch(() => 0)
     set({ prefs: { ...get().prefs } })
   },

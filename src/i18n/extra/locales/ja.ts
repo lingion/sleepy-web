@@ -30,10 +30,13 @@ export const holidayExtra: Record<string, string> = {
 }
 
 export const timeslotExtra: Record<string, string> = {
+  "timeslot_duration_groups_title": "コマの長さグループ",
   "timeslot_editor_title": "Class Time Slots"
 }
 
 export const jwImportExtra: Record<string, string> = {
+  "jw_web_unsupported": "ウェブ版は教務システムからの取り込みに対応していません。Android 版をご利用ください。",
+  "jw_custom_school": "カスタム教務システム",
   "jw_import_view_title": "Academic Import",
   "jw_err_dismiss": "Dismiss",
   "jw_diag_session_expired": "The session for {{v1}} has expired or you are not signed in. Sign in again and stay on the \"My Timetable\" page before capturing.",
@@ -78,6 +81,7 @@ export const importSheetExtra: Record<string, string> = {
 export const reminderExtra: Record<string, string> = {
   "reminder_web_notify_unsupported": "This browser has no system notification support; settings are saved locally only.",
   "reminder_web_notify_denied": "Notification permission is blocked by the browser. Re-allow it in site settings.",
+  "reminder_web_notify_allow": "通知を許可",
   "reminder_web_only": "Web reminders only fire while the page is open; nothing is pushed after the tab closes.",
   "reminder_fluid_test_button": "Live update test",
   "reminder_fluid_test_started": "Test card posted — check the top of your notification shade",
@@ -158,6 +162,43 @@ export const portableImportExtra: Record<string, string> = {
   "schedule_next_week": "次の週"
 }
 
+export const webUiExtra: Record<string, string> = {
+  "settings_group_appearance_display": "外観と表示",
+  "settings_group_schedule_reminders": "リマインダーと予定",
+  "settings_group_general_data": "一般とデータ",
+  "settings_state_on": "オン",
+  "settings_state_off": "オフ",
+  "settings_update_available_short": "更新あり",
+  "mine_schedule_settings": "時間割設定",
+  "settings_display_views_section": "ビュー別設定",
+  "update_check_failed_title": "アップデートを確認できませんでした",
+  "update_check_failed_detail": "最新バージョンの情報を取得できません：{{v1}}",
+  "close": "閉じる",
+  "color_hue": "色相",
+  "color_saturation": "彩度",
+  "color_sv": "彩度と明度",
+  "color_value": "明度",
+  "export_web_link_copied": "Webプレビューのリンクをコピーしました",
+  "export_web_link_subtitle": "開くと Sleepy Web で時間割をプレビューできます。リンクを知っている人は誰でも閲覧でき、送信後は取り消せません",
+  "export_web_link_title": "Webプレビューのリンクを共有",
+  "no_courses": "授業はありません",
+  "reset_group_color": "デフォルトに戻す",
+  "save_failed": "保存できませんでした。もう一度お試しください。",
+  "table_name": "時間割名",
+  "table_name_required": "時間割名を入力してください",
+  "shared_preview_back_to_mine": "自分の時間割へ",
+  "shared_preview_badge": "一時共有",
+  "shared_preview_banner_label": "共有された時間割のプレビュー",
+  "shared_preview_course_count": "授業数: {{v1}}",
+  "shared_preview_error_title": "共有された時間割を開けません",
+  "shared_preview_exit": "プレビューを終了",
+  "shared_preview_loading": "共有された時間割を読み込んでいます…",
+  "shared_preview_save": "自分の時間割に保存",
+  "shared_preview_saved": "自分の時間割に保存しました",
+  "shared_preview_saving": "保存中…",
+  "about_feedback_github_body": "問題やアイデアを説明してください："
+}
+
 // Unused locale aggregation has no side effects; keep it out of the startup graph.
 export const translationExtras = /* @__PURE__ */ Object.assign({},
   themeExtra,
@@ -170,4 +211,5 @@ export const translationExtras = /* @__PURE__ */ Object.assign({},
   calendarExportExtra,
   widgetExtra,
   portableImportExtra,
+  webUiExtra,
 )

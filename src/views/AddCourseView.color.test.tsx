@@ -55,6 +55,7 @@ describe('课程级组色与时段三态',()=>{
   fireEvent.click(screen.getByRole('button',{name:'更多设置'}))
   fireEvent.click(screen.getByRole('switch',{name:'自定义颜色'}))
   expect(screen.getByRole('button',{name:'自动'}).hasAttribute('data-glass-role')).toBe(false)
+  expect(screen.getByRole('button',{name:'自动'}).textContent).toBe('自动')
   expect(screen.getByRole('button',{name:'自定义'}).hasAttribute('data-glass-role')).toBe(false)
  })
  it('keeps quick-add fields and multiline notes when opening the full editor',async()=>{

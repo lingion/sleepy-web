@@ -85,7 +85,8 @@ export function decodeManifest(text: string): Manifest {
 /**
  * MigrationPackageCodec.read 守卫 1:1:
  * 条目名以 / 或含 .. → 拒绝 (zip-slip); 重复条目 → 拒绝; 缺 manifest → 拒绝;
- * format 不符 → 拒绝; version 高于本地 → 拒绝。未知模块名归 unknown。
+ * format 不符 → 拒绝; version 高于本地 → 拒绝; 清单声明的模块缺条目 → 拒绝。
+ * 未知模块名归 unknown。
  */
 export function assemblePackage(entries: Record<string, string>): MigrationPackageContent {
   const names = Object.keys(entries)
@@ -114,5 +115,10 @@ export function assemblePackage(entries: Record<string, string>): MigrationPacka
   if (!manifest) throw new MigrationPackageException('manifest.json missing')
   if (manifest.format !== FORMAT) throw new MigrationPackageException(`unknown backup format: ${manifest.format}`)
   if (manifest.version > VERSION) throw new MigrationPackageException(`backup made by newer Sleepy (v${manifest.version})`)
+  for (const module of manifest.modules) {
+    if (!(`${ENTRY_MODULES_DIR}/${module}.json` in entries)) {
+      throw new MigrationPackageException(`module declared in manifest is missing: ${module}`)
+    }
+  }
   return { manifest, modules: known, unknownModules: [...unknown].sort() }
 }

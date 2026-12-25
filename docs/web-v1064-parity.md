@@ -163,7 +163,7 @@ Android依据包括 `ui/screen/imports/ImportSheet.kt`、`ui/nav/SleepyNavHost.k
 | 通知交付 | `widget/notification/CourseNotificationScheduler.kt`、`FluidCloudService.kt` | `src/domain/reminders/notify.ts` 使用授权后的浏览器Notification和页面定时器。流体模式可保存、预览与测试，并以普通通知承接提醒；没有厂商流体云、持续进度、前台服务或锁屏系统容器。 |
 | 可靠性 | Android通知、精确闹钟及电池权限路径 | 网页只申请浏览器通知权限。系统精确闹钟、忽略电池优化、启动器绑定、厂商增强和promoted能力显示不适用。页面关闭、被冻结或后台节流后不能保证准时唤醒；目前没有后台Push服务作为等价实现。 |
 | 小组件画廊 | `widget/WidgetGalleryData.kt`、`WidgetVariant.kt`、`ui/screen/widget/WidgetGalleryScreen.kt` | `src/data/widgetVariants.json`、`src/views/mine/WidgetGalleryPage.tsx`；五类十四变体、尺寸元数据、原版预览图和手风琴展开，选择后明确提示使用安卓版添加桌面。`src/appAssetUrl.ts` 保留应用挂载前缀，使 `/preview/` 与bare `/preview` 的图片和service worker地址正确；主线报告浏览器五张预览真实加载。 |
-| 实时小组件预览与共用外观 | `ui/screen/mine/WidgetSettingsScreen.kt` | `src/views/mine/WidgetSettingsPage.tsx`；读取有效作息与真实课程，今日、周列表、网格及前后周预览，共用无色、分隔、显示设置和实验性标点偏好可保存。 |
+| 实时小组件预览与共用外观 | `ui/screen/mine/WidgetSettingsScreen.kt` | `src/views/mine/WidgetSettingsPage.tsx`；读取有效作息与真实课程，今日、周列表、网格及前后周预览，共用无色、分隔和显示设置可保存；竖排标点偏好网页端不渲染，故不提供开关，备份导入导出仍保留该值。 |
 | 小组件管理与设备配置 | `ui/screen/widget/WidgetManagementScreen.kt`、`WidgetEditScreen.kt` 及 `widget/` | Web管理入口提供原生能力说明和画廊；没有真实appWidgetId、固定到桌面、拖动尺寸、按实例绑定课表、实例别名/滚动窗口编辑或原生刷新任务。画廊及预览不是这些原生能力的完成证据。 |
 
 ## 数据、备份、关于与Web附加模式

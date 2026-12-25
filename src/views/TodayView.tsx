@@ -17,7 +17,7 @@ import { courseTimeString } from '../domain/timeTable'
 import { pickCourseColorWithGroupRows, textColorOn, parseHex } from '../domain/courseColor'
 import { normalizeNode, hydratedWith } from '../data/types'
 import type { Course } from '../data/types'
-import { localizedDay } from '../components/schedule/CardsGridView'
+import { courseAriaLabel, courseButtonProps, localizedDay } from '../components/schedule/CardsGridView'
 import { getHolidayTransfers, useHolidayStore } from '../state/holidayStore'
 import { coursesForDate,courseDateForDate,weekOfDate } from '../domain/courseOccurrence'
 import { resolveWeekDisplay, formatIsoDate } from '../domain/weekDisplayResolver'
@@ -32,14 +32,6 @@ import {installBackHandler,useBackStack} from '../state/backStack'
 import { semesterStatus, currentWeek, type SemesterStatus } from '../domain/semester'
 
 export { semesterStatus }
-
-/** zh-TW 繁体星期名 (values-zh-rTW/strings.xml day_names) — localizedDay 共享函数 zh 一律简体, 此处细分 */
-const DAY_NAMES_ZH_TW = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
-
-function dayName(day: number, lang: string): string {
-  if (lang === 'zh-TW') return DAY_NAMES_ZH_TW[day - 1]
-  return localizedDay(day, lang)
-}
 
 export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   const { t, i18n } = useTranslation()
@@ -90,6 +82,7 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
   const showingNearest = displayContext.status === 'nearest_busy_day' && !forceToday
   const effectiveIso = showingNearest ? displayContext.targetDate : todayIso
   const effectiveDate = useMemo(() => new Date(`${effectiveIso}T12:00:00`), [effectiveIso])
+  const bannerDate = new Intl.DateTimeFormat(i18n.language, { month: 'short', day: 'numeric' }).format(effectiveDate)
   const sourceDate=courseDateForDate(effectiveIso,holidayTransfers) ?? effectiveIso
   const sourceDay=useMemo(()=>new Date(`${sourceDate}T12:00:00`),[sourceDate])
 
@@ -155,8 +148,8 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
         >
           <span className="m3-label-large" style={{ fontWeight: 500 }}>
             {t('nearest_busy_day_banner', {
-              date: `${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
-              defaultValue: `最近有课的一天 · ${effectiveDate.getMonth() + 1}月${effectiveDate.getDate()}日`,
+              date: bannerDate,
+              defaultValue: `最近有课的一天 · ${bannerDate}`,
             })}
           </span>
           <button
@@ -245,13 +238,6 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
       {detailCourse && defaultTable && (
         <CourseDetailSheet
           course={detailCourse}
-          timeString={
-            detailCourse.ownTime && detailCourse.startTime && detailCourse.endTime
-              ? `${detailCourse.startTime}-${detailCourse.endTime}`
-              : t('course_node_format', {
-                  v1: `${detailCourse.startNode}-${detailCourse.startNode + detailCourse.step - 1}`,
-                })
-          }
           allCourses={todayCourses}
           timeJson={defaultTable.timeJson}
           onDismiss={() => {back();setDetailCourse(null)}}
@@ -303,7 +289,7 @@ function TodayHeader({
           className="m3-title-medium"
           style={{ color: 'var(--md-on-surface-variant)', paddingBottom: 4 }}
         >
-          {dayName(date.getDay() === 0 ? 7 : date.getDay(), lang)}
+          {localizedDay(date.getDay() === 0 ? 7 : date.getDay(), lang)}
         </span>
       </div>
       <div style={{ height: 8 }} />
@@ -397,7 +383,7 @@ export function TodayCourseCard({
   groupRows: Course[]
   onClick?: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
   // themeMode='system' 分支 (TodayScreen.kt:315 isPaletteDark 随当前生效主题)
   const isDark = resolveIsDark(prefs)
@@ -423,6 +409,10 @@ export function TodayCourseCard({
   return (
     <div
       onClick={onClick}
+      {...(onClick ? courseButtonProps(
+        courseAriaLabel(course, course.courseName, i18n.language, time && time !== nodeLabel ? `${nodeLabel} ${time}` : nodeLabel),
+        onClick,
+      ) : {})}
       style={{
         borderRadius: 16,
         background: bg,

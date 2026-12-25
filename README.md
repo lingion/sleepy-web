@@ -82,9 +82,9 @@ Sleepy Web 适合以下场景：
 
 ### 教务解析
 
-Web 当前包含 Android 主项目中已经移植到浏览器的协议族和单校解析器。完整注册表以 [`src/domain/jw/parserRegistry.ts`](src/domain/jw/parserRegistry.ts) 为准；协议适配持续以 Android 主项目为事实来源。
+Web 版目前只提供学校目录: 在导入页可以查找学校, 选中后会提示网页端不支持教务导入。请在 Sleepy Android 中完成教务导入, 导出 `.sleepy` 后在 Web 端打开。
 
-浏览器直接抓取教务系统会受到 CORS、登录流程、验证码和 WebView 能力限制。需要跨域抓取时，项目提供独立的 `worker/` CORS 中转 Worker，但它不是公开课表部署的必需组件，也不应存放用户账号或密码。
+浏览器受 CORS、登录流程、验证码和 WebView 能力限制, 无法代替应用完成教务抓取。仓库里的 `worker/` 只转发 WakeUp 分享口令请求, 不转发教务系统。`src/domain/jw/` 下保留着从 Android 移植的解析器代码, 网页界面没有使用入口。
 
 ## 从 Android 导出并查看
 
@@ -207,7 +207,7 @@ npx wrangler deploy --config site/wrangler.toml
 
 #### CI 自动部署
 
-仓库自带 `.github/workflows/deploy-worker.yml`，push 到 `main` 自动构建部署。**上游仓库没有私人课表文件时会显示 notice 并干净跳过**，只有你自己的仓库才会真正部署。
+仓库自带 `.github/workflows/deploy-worker.yml`，push 到 `main` 自动构建部署。仓库里有 `public/schedule.sleepy`（或设置了 `PUBLIC_SCHEDULE_B64`）时部署只读公开版；**没有课表时不会跳过，而是照常构建并部署普通 Web 版**。流程还会运行 `npm test`，并部署 `worker/` 下的 WakeUp 分享中转；没有配置 `CLOUDFLARE_API_TOKEN` 时部署步骤会失败。
 
 Secrets 配置：
 
@@ -329,7 +329,7 @@ sleepy-web/
 │   ├── publicAccess.ts         # 自部署访问闸门
 │   └── publicSchedule.ts       # 构建期课表加载
 ├── site/                       # Cloudflare Workers 静态资产配置
-├── worker/                     # 教务跨域中转 Worker
+├── worker/                     # WakeUp 分享口令中转 Worker
 ├── vercel.json                 # Vercel SPA 回退
 ├── .env.public.example         # 自部署环境变量模板
 └── package.json
@@ -348,7 +348,6 @@ sleepy-web/
 - 多课表、作息表和相关编辑流程 (编辑页跳转点击时段 + 空组防呆 ref #144)
 - 假期调休显示 (改写屏蔽目标列原课 ref #145; 自定义补班日豁免灰显 ref #139)
 - 每张课表独立提醒开关 (ref #143, 备份编解码含该列且旧包导入默认开)
-- 已移植的教务解析器
 - 仓库根 `sponsor.md` 赞助页 (ref #140, 与安卓 235a588b 同形: 纯文档, 无应用内入口)
 - 课程分享文本切换为 sleepy-v1 格式 (ref #180, `exportSleepyV1ShareText`; WakeUp 分享文本导出仅保留于往返兼容测试, 非分享面板默认路径)
 - 长课间留白 (ref #183; Web 侧实现为午间断点后追加固定间距 `mealGapExtra`, 非安卓悬浮薄带形态, 功能目标一致但 UI 呈现不同)
@@ -362,19 +361,13 @@ sleepy-web/
 - Android 系统日历 Provider (Web 侧交付为 ICS 导出)
 - WebView 专属的教务登录拦截和 Cookie 生命周期
 - 教务 WebView 浏览器式 URL 编辑栏 (安卓 v1.0.58; Web 教务通路无 WebView 栈)
-- 平板 master-detail 双栏布局 (安卓专属窗口适配)
-- 学校城市推荐分组 (安卓首页目录形态; Web 目录为平面列表)
 - HFUT 等依赖 Android 侧脚本注入的取数通路
 
 这些能力在 Web 上应使用浏览器通知、ICS 导出、PWA 或 Edge 服务等平台适配方案，而不是伪造 Android 行为。
 
-### v1.0.61 之后待评估 (安卓 main 已有、Web 未移植)
-
-- #105 课前提醒「横幅 / 流体云」互斥形态 tab 重构 (手环兼容并入横幅模式); Web 侧现状为横幅/流体云独立开关级联显隐, 非 tab 互斥
-
 ## 隐私
 
-普通 Web 模式的课程数据保存在当前浏览器的 IndexedDB 中，不默认上传到 Sleepy 服务。教务直连是否请求第三方站点取决于用户主动使用的导入功能。
+普通 Web 模式的课程数据保存在当前浏览器的 IndexedDB 中，不默认上传到 Sleepy 服务。网页端不连接教务系统; 使用 WakeUp 分享口令导入时, 请求经中转服务发往 WakeUp。
 
 自部署模式的静态课表会随部署产物发布到用户自己的托管平台。部署者应自行负责：
 

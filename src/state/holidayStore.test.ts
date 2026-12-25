@@ -3,7 +3,7 @@
  * 锁定: 按表键存储、null 目标清除、互斥写、旧版无后缀键由首读表接管。
  */
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearHolidayTransfers, getHolidayTransfers, useHolidayStore } from './holidayStore'
 
 const key = (id: number) => `sleepy_holiday_transfers_${id}`
@@ -67,5 +67,31 @@ describe('holiday transfers per table', () => {
     clearHolidayTransfers(1)
     expect(localStorage.getItem(key(1))).toBeNull()
     expect(getHolidayTransfers(2)).toHaveLength(1)
+  })
+})
+
+describe('holiday data fetch', () => {
+  const page = () => Promise.resolve(new Response('<html>login</html>', { status: 200 }))
+  const data = () => Promise.resolve(new Response('{"dates":[{"date":"2031-01-01","name":"n","type":"public_holiday"}]}'))
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useHolidayStore.setState({ entries: {}, status: {} })
+  })
+
+  it('a 200 non-JSON response fails and is not cached', async () => {
+    vi.stubGlobal('fetch', vi.fn(page))
+    await useHolidayStore.getState().load(2031)
+    expect(useHolidayStore.getState().status[2031]).toBe('failed')
+    expect(localStorage.getItem('sleepy_holiday_cn_2031')).toBeNull()
+  })
+
+  it('an empty disk cache is refetched', async () => {
+    localStorage.setItem('sleepy_holiday_cn_2032', '{"dates":[]}')
+    const fetchMock = vi.fn(data)
+    vi.stubGlobal('fetch', fetchMock)
+    await useHolidayStore.getState().load(2032)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(useHolidayStore.getState().entries[2032]).toHaveLength(1)
   })
 })

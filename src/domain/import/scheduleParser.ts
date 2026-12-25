@@ -55,9 +55,12 @@ function parseDispatch(rawText: string, defaultTableId: number, defaultColor: st
   const raw = rawText.trim()
   if (raw === '') throw new Error('空内容')
   // 防呆: 先统一全角字符(AI 常输出 １－２ / ～), 再提取标识, 再分派
-  const trimmed = extractMarkedBody(normalizeFullWidth(raw))
-  const original = extractMarkedBody(raw)
-  const originalBody = !original.startsWith('{') && original.includes('{') ? original.substring(original.indexOf('{')) : original
+  const normalized = normalizeFullWidth(raw)
+  const trimmed = extractMarkedBody(normalized)
+  // 归一化是逐字符一换一, 同样的下标就能切出原文; 结构和数字看归一化结果, 文本字段取原文
+  const at = normalized.indexOf(trimmed)
+  const original = raw.substring(at, at + trimmed.length)
+  const originalBody = !trimmed.startsWith('{') && trimmed.includes('{') ? original.substring(trimmed.indexOf('{')) : original
 
   // 兼容: 导出端常在 JSON 前加 "【来自Sleepy】\n课程分享：\n\n" 前缀, 剥掉再判别
   const isCalendar = trimmed.startsWith('BEGIN:VCALENDAR') || trimmed.startsWith('BEGIN:VEVENT')
@@ -76,21 +79,21 @@ function parseDispatch(rawText: string, defaultTableId: number, defaultColor: st
     throw new Error(excelFramesetError(trimmed))
   }
   if (body.includes('"courseDetailJson"')) {
-    return parseWakeUpShareText(body, defaultTableId, originalBody)
+    return parseWakeUpShareText(originalBody, defaultTableId)
   }
   if (body.startsWith('{') && (body.includes('"courses"') || body.includes('"tableInfo"'))) {
-    return parseWakeUpJson(body, defaultTableId, defaultColor, originalBody)
+    return parseWakeUpJson(originalBody, defaultTableId, defaultColor)
   }
   if (isCalendar) {
     return parseIcs(original, defaultTableId, defaultColor)
   }
   if (startsWithAnyTag(trimmed, 'html', 'body', 'table', 'div', 'section', 'article')) {
-    return parseHtml(trimmed, defaultTableId, defaultColor)
+    return parseHtml(trimmed, defaultTableId, defaultColor, original)
   }
   if (isLikelyCsv(trimmed)) {
-    return parseCsv(trimmed, defaultTableId, defaultColor)
+    return parseCsv(trimmed, defaultTableId, defaultColor, original)
   }
-  return parseSimpleText(trimmed, defaultTableId, defaultColor)
+  return parseSimpleText(trimmed, defaultTableId, defaultColor, original)
 }
 
 function startsWithAnyTag(s: string, ...tags: string[]): boolean {
@@ -162,6 +165,35 @@ export function normalizeFullWidth(s: string): string {
 
 // ---- WakeUp 分享文本 / JSON ----
 
+/** 这些键的字符串值是自由文本或原样透传的数据, 保留原文 */
+const JSON_TEXT_KEYS = new Set([
+  'name', 'courseName', 'teacher', 'position', 'room', 'note', 'alias',
+  'courseDetailJson', 'importSourceJson', 'jwSchoolSourceJson',
+])
+
+/** 结构、数值和日期按归一化文本解析, 自由文本字段取原文 */
+function parseJsonKeepingText(text: string): unknown {
+  const normalized = normalizeFullWidth(text)
+  const root: unknown = JSON.parse(normalized)
+  // 归一化逐字符一换一且不产生引号和反斜杠, 字符串字面量两边下标一致;
+  // 字面量内用原文、其余用归一化结果, 全角空格缩进的原文才能解析
+  const hybrid = normalized.replace(
+    /"[^"\\]*(?:\\.[^"\\]*)*"/g,
+    (literal: string, at: number) => text.substring(at, at + literal.length),
+  )
+  return restoreText(root, JSON.parse(hybrid))
+}
+
+function restoreText(normalized: unknown, original: unknown, key = ''): unknown {
+  if (typeof normalized === 'string') {
+    return JSON_TEXT_KEYS.has(key) && typeof original === 'string' ? original : normalized
+  }
+  if (normalized === null || typeof normalized !== 'object') return normalized
+  const source = original as Record<string, unknown> | undefined
+  if (Array.isArray(normalized)) return normalized.map((v, i) => restoreText(v, source?.[i]))
+  return Object.fromEntries(Object.entries(normalized).map(([k, v]) => [k, restoreText(v, source?.[k], k)]))
+}
+
 interface WakeupCourseJson {
   fixedDate?: string | null
   startTime?: string
@@ -172,6 +204,7 @@ interface WakeupCourseJson {
   position?: string
   room?: string
   note?: string
+  alias?: string
   day?: number
   startNode?: number
   step?: number
@@ -182,22 +215,44 @@ interface WakeupCourseJson {
   color?: string
 }
 
-function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string, noteDflt: string): ParsedCourse {
+/**
+ * 外部 JSON 的数值字段: 数字或数字串都收, 按 sleepy-v1 同样的范围钳制;
+ * 改动过原值的课程名记进 warnings (课程仍然导入)。
+ */
+function courseNumbers(o: WakeupCourseJson, warnings: string[]) {
+  let adjusted = false
+  const read = (value: unknown, fallback: number, min: number, max: number): number => {
+    if (value === undefined || value === null) return fallback
+    const raw = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+    const n = Number.isFinite(raw) ? Math.min(max, Math.max(min, Math.trunc(raw))) : fallback
+    if (n !== raw) adjusted = true
+    return n
+  }
+  const day = read(o.day, 1, 1, 7)
+  const startNode = read(o.startNode, 1, 1, Number.MAX_SAFE_INTEGER)
+  const step = read(o.step, 1, 1, Number.MAX_SAFE_INTEGER)
+  let startWeek = read(o.startWeek, 1, 1, 300)
+  let endWeek = read(o.endWeek, 16, 1, 300)
+  if (endWeek < startWeek) {
+    ;[startWeek, endWeek] = [endWeek, startWeek]
+    adjusted = true
+  }
+  const type = read(o.type, 0, 0, 3)
+  if (adjusted) warnings.push(`「${String(o.name ?? o.courseName ?? '未命名')}」的星期、节次或周次超出范围，已调整后导入`)
+  return { day, startNode, step, startWeek, endWeek, type }
+}
+
+function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string, noteDflt: string, warnings: string[]): ParsedCourse {
   return {
     groupId: '',
     tableId,
     courseName: o.name ?? o.courseName ?? '未命名',
-    alias: '',
+    alias: typeof o.alias === 'string' ? o.alias : '',
     fixedDate: validFixedDate(o.fixedDate),
     teacher: o.teacher ?? '',
     room: o.position ?? o.room ?? '',
     note: o.note ?? noteDflt,
-    day: o.day ?? 1,
-    startNode: o.startNode ?? 1,
-    step: o.step ?? 1,
-    startWeek: o.startWeek ?? 1,
-    endWeek: o.endWeek ?? 16,
-    type: o.type ?? 0,
+    ...courseNumbers(o, warnings),
     ...(typeof o.selectedWeeks === 'string' && o.selectedWeeks ? { selectedWeeks: o.selectedWeeks } : {}),
     color: o.color ?? dfltColor,
     ownTime: !!(o.startTime && o.endTime),
@@ -206,11 +261,18 @@ function courseFromJson(o: WakeupCourseJson, tableId: number, dfltColor: string,
   }
 }
 
-function parseWakeUpShareText(text: string, defaultTableId: number, original = text): ParseResult {
+/** 与安卓同序: tableInfo.jwSchoolSourceJson, 其次根节点 */
+function readJwSchoolSource(root: Record<string, unknown>): string {
+  const tableInfo = root['tableInfo'] as Record<string, unknown> | undefined
+  const value = tableInfo?.['jwSchoolSourceJson'] ?? root['jwSchoolSourceJson']
+  return typeof value === 'string' ? value : ''
+}
+
+function parseWakeUpShareText(text: string, defaultTableId: number): ParseResult {
   const jsonStart = text.indexOf('{')
   if (jsonStart < 0) throw new Error('找不到 JSON')
   const jsonStr = text.substring(jsonStart)
-  const root = JSON.parse(jsonStr) as Record<string, unknown>
+  const root = parseJsonKeepingText(jsonStr) as Record<string, unknown>
   const name = (root['name'] as string) ?? '导入的课表'
   const tableInfo = root['tableInfo'] as Record<string, unknown> | undefined
   const startDate = (root['startDate'] as string)
@@ -219,27 +281,30 @@ function parseWakeUpShareText(text: string, defaultTableId: number, original = t
 
   const courseDetailJsonStr = root['courseDetailJson'] as string | undefined
   let courses: ParsedCourse[]
+  const warnings: string[] = []
   if (courseDetailJsonStr !== undefined && courseDetailJsonStr !== '') {
     // courseDetailJson 是 URL-encoded JSON 字符串 (application/x-www-form-urlencoded: + → 空格)
     const decoded = decodeURIComponent(courseDetailJsonStr.replace(/\+/g, ' '))
-    const arr = JSON.parse(decoded) as WakeupCourseJson[]
-    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', ''))
+    const arr = parseJsonKeepingText(decoded) as WakeupCourseJson[]
+    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', '', warnings))
   } else {
     const arr = (root['courses'] ?? tableInfo?.['courses']) as WakeupCourseJson[] | undefined
     if (!arr) throw new Error('找不到 courses 字段')
-    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', ''))
+    courses = arr.map((o) => courseFromJson(o, defaultTableId, '#FF6750A4', '', warnings))
   }
 
   const harvested = harvestTimeFromTableInfo(root, name)
-  const sourceRoot = JSON.parse(original) as {tableInfo?: {importSourceJson?: unknown}}
+  const sourceRoot = root as {tableInfo?: {importSourceJson?: unknown}}
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
+    warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
+    jwSchoolSourceJson: readJwSchoolSource(root),
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
 }
 
-function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: string, original = text): ParseResult {
-  const root = JSON.parse(text) as Record<string, unknown>
+function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: string): ParseResult {
+  const root = parseJsonKeepingText(text) as Record<string, unknown>
   const name = (root['name'] as string) ?? '导入的课表'
   const startDate = (root['startDate'] as string) ?? todayISO()
   // v1.0.56 T11: 纯作息 JSON(只有 tableInfo.timeList, 无 courses)是合法形态 —
@@ -251,11 +316,14 @@ function parseWakeUpJson(text: string, defaultTableId: number, defaultColor: str
   })()
   const arr = rawCourses ?? (timeListNonEmpty ? [] : null)
   if (arr === null) throw new Error('找不到 courses 数组')
-  const courses = arr.map((o) => courseFromJson(o, defaultTableId, defaultColor, ''))
+  const warnings: string[] = []
+  const courses = arr.map((o) => courseFromJson(o, defaultTableId, defaultColor, '', warnings))
   const harvested = harvestTimeFromTableInfo(root, name)
-  const sourceRoot = JSON.parse(original) as {tableInfo?: {importSourceJson?: unknown}}
+  const sourceRoot = root as {tableInfo?: {importSourceJson?: unknown}}
   return {...lossless(name, startDate, courses, harvested.timeJson, harvested.nodesPerDay, false, harvested.periodTable),
+    warnings,
     importSourceJson: typeof sourceRoot.tableInfo?.importSourceJson === 'string' ? sourceRoot.tableInfo.importSourceJson : '',
+    jwSchoolSourceJson: readJwSchoolSource(root),
     maxWeek: Number((root.tableInfo as Record<string,unknown> | undefined)?.maxWeek ?? root.maxWeek ?? 0),
   }
 }
@@ -466,20 +534,7 @@ function parseIcs(text: string, defaultTableId: number, defaultColor: string): P
     events.push({ fixedDate:validFixedDate(extractIcsField(block, 'X-SLEEPY-FIXED-DATE')), ownTime, startTime:ownTime ? clock('DTSTART') : '', endTime:ownTime ? clock('DTEND') : '', note:unescapeIcs(extractIcsField(block, 'X-SLEEPY-NOTE') ?? ''), name: summary, day, startNode, step, teacher, room, firstDate: dtstart, lastDate: lastOccurrence, interval })
   }
 
-  if (events.length === 0) {
-    return {
-      tableName: '导入的 ICS 课表',
-      startDate: todayISO(),
-      courses: [],
-      timeJson: '',
-      nodesPerDay: 0,
-      droppedLines: [],
-      warnings: [],
-      maxWeek: 0,
-      groupIdsAuthoritative: false,
-      periodTable: null,
-    }
-  }
+  if (events.length === 0) throw new Error('ICS 里没有可导入的课程事件')
 
   // 锚点 = 最早 DTSTART 所在周的周一
   const declaredStart = validFixedDate(extractIcsField(text.split('BEGIN:VEVENT')[0], 'X-SLEEPY-START-DATE'))
@@ -782,7 +837,18 @@ function extractTimeBlock(text: string): [string, string] {
   return [lines.slice(i).join('\n'), lines.slice(0, i).filter((l) => l.trim() !== '').join('\n')]
 }
 
-function parseSimpleText(text: string, defaultTableId: number, defaultColor: string): ParseResult {
+/** 剥 Markdown 后按空白/中文逗号切列 */
+function splitSimpleLine(raw: string): { line: string; parts: string[] } | null {
+  let line = raw.trim()
+  if (/^\|?[\s|:-]+\|?$/.test(line)) return null
+  if (line.startsWith('|') || line.endsWith('|')) {
+    line = line.replace(/^\|+/, '').replace(/\|+$/, '').replace(/\s*\|\s*/g, '\t')
+  }
+  line = line.replace(/\*\*/g, '').replace(/`/g, '').trim()
+  return { line, parts: line.split(/\s+|，/).map((p) => p.trim()).filter((p) => p !== '') }
+}
+
+function parseSimpleText(text: string, defaultTableId: number, defaultColor: string, original = text): ParseResult {
   const courses: ParsedCourse[] = []
   const dropped: string[] = []
   const nodeTimes = new Map<number, [Clock, Clock]>()
@@ -800,32 +866,31 @@ function parseSimpleText(text: string, defaultTableId: number, defaultColor: str
     timeBlockDropped.push(tl.trim().slice(0, 40))
   }
 
-  const lines = courseText.split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#'))
+  // courseText 恒为 text 的后缀, 原文按同样长度对齐后逐行对应
+  const originalLines = original.substring(text.length - courseText.length).split('\n')
+  const lines = courseText.split('\n')
+    .map((raw, i) => ({ raw, originalRaw: originalLines[i] ?? raw }))
+    .filter(({ raw }) => raw.trim() !== '' && !raw.startsWith('#'))
 
-  for (const raw of lines) {
+  for (const { raw, originalRaw } of lines) {
     // 裸作息行兼容: "带两个 HH:mm 的行"必是时间表行(课程行不含冒号)
     const tt = TIME_TABLE_REGEX.exec(raw)
     if (tt !== null) {
       applyTimeTableRow(tt, nodeTimes)
       continue
     }
-    // 剥 Markdown: 管道表格行 + |---| 分隔行 + 星号加粗 + 反引号
-    let line = raw.trim()
-    if (/^\|?[\s|:-]+\|?$/.test(line)) continue
-    if (line.startsWith('|') || line.endsWith('|')) {
-      line = line.replace(/^\|+/, '').replace(/\|+$/, '').replace(/\s*\|\s*/g, '\t')
-    }
-    line = line.replace(/\*\*/g, '').replace(/`/g, '').trim()
-
-    const parts = line.split(/\s+|，/).map((p) => p.trim()).filter((p) => p !== '')
+    const split = splitSimpleLine(raw)
+    if (split === null) continue
+    const { line, parts } = split
+    const originalParts = splitSimpleLine(originalRaw)?.parts ?? parts
     if (parts.length < 6) {
       if (line !== '') dropped.push(line.slice(0, 40))
       continue
     }
 
-    const name = parts[0]
-    const teacher = parts[1]
-    const room = parts[2]
+    const name = originalParts[0] ?? parts[0]
+    const teacher = originalParts[1] ?? parts[1]
+    const room = originalParts[2] ?? parts[2]
     // 纯数字 0/8 越界也收(钳 1..7), 其余 parseDay(周一/Monday)
     const dayNum = strictInt(parts[3]) ?? parseDayCsv(parts[3])
     if (dayNum === null) {
@@ -847,12 +912,17 @@ function parseSimpleText(text: string, defaultTableId: number, defaultColor: str
     }
     const [sw, ew] = sortRange(weekRange)
     const type = parts[6] !== undefined ? parseType(parts[6]) : 3
+    // 类型列之后再跟钟点 = 该课程的自定义起止: "20:50 22:00" 两列或 "20:50-22:00" 一列
+    const clock1 = parts[7] ?? ''
+    const clock2 = parts[8] ?? ''
+    const own = (clock2 !== '' ? parseTimeRange(`${clock1}-${clock2}`) : null)
+      ?? (clock1.includes(':') ? parseTimeRange(clock1) : null)
 
     courses.push({
       groupId: '', tableId: defaultTableId, courseName: name, alias: '',
       teacher, room, note: '', day,
       startNode: ns, step, startWeek: sw, endWeek: ew, type, color: defaultColor,
-      ownTime: false, startTime: '', endTime: '',
+      ...ownTimeFields(own),
     })
   }
 
@@ -1013,8 +1083,9 @@ function parseCsvRows(text: string): string[][] {
   return rows
 }
 
-function parseCsv(text: string, defaultTableId: number, defaultColor: string): ParseResult {
+function parseCsv(text: string, defaultTableId: number, defaultColor: string, original = text): ParseResult {
   const rows = parseCsvRows(text)
+  const originalRows = parseCsvRows(original)
   if (rows.length < 2) throw new Error('CSV 至少需要表头 + 1 行数据')
 
   const header = rows[0].map((h) => h.trim().toLowerCase())
@@ -1030,8 +1101,9 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
   if (nameIdx === null) throw new Error('找不到课程名列')
   const teacherIdx = findCol('教师', '老师', 'teacher')
   const roomIdx = findCol('教室', '位置', '地点', 'room', 'position')
-  const timeStartIdx = findCol('开始时间', '上课时间', 'start time', 'starttime')
-  const timeEndIdx = findCol('结束时间', '下课时间', 'end time', 'endtime')
+  const timeStartIdx = findCol(...TIME_START_COLS)
+  const timeEndIdx = findCol(...TIME_END_COLS)
+  const ownTimeIdx = findCol(...OWN_TIME_COLS)
   const dayIdx = findCol('星期', '周几', 'day')
   if (dayIdx === null) throw new Error('找不到星期列')
   const nodeStartIdx = findCol('开始节数', '开始节次', '起节', '节次起', 'start node')
@@ -1049,36 +1121,53 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
   }
 
   const courses: ParsedCourse[] = []
+  const dropped: string[] = []
   const nodeTimes = new Map<number, [Clock, Clock]>()
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i]
     if (row.length === 0 || row.every((c) => c.trim() === '')) continue
     const cell = (idx: number | null): string => (idx === null ? '' : row[idx]?.trim() ?? '')
+    const textCell = (idx: number | null): string => (idx === null ? '' : (originalRows[i]?.[idx] ?? row[idx])?.trim() ?? '')
 
     const name = cell(nameIdx)
-    if (name === '') continue
+    const drop = () => dropped.push(row.join(',').slice(0, 40))
+    if (name === '') {
+      drop()
+      continue
+    }
 
     const day = parseDayCsv(cell(dayIdx))
-    if (day === null) continue
+    if (day === null) {
+      drop()
+      continue
+    }
 
     let nodeStart: number
     let nodeEnd: number
     if (nodeStartIdx !== null && nodeEndIdx !== null) {
       const s = strictInt(cell(nodeStartIdx))
       const e = strictInt(cell(nodeEndIdx))
-      if (s === null || e === null) continue
+      if (s === null || e === null) {
+        drop()
+        continue
+      }
       nodeStart = s
       nodeEnd = e
     } else {
       const r = parseRange(cell(nodeIdx))
-      if (r === null) continue
+      if (r === null) {
+        drop()
+        continue
+      }
       nodeStart = r[0]
       nodeEnd = r[1]
     }
     const step = Math.max(1, nodeEnd - nodeStart + 1)
 
-    // 时间列收割: 该行真实起止钟点 → 首末节边界作息
-    if (timeStartIdx !== null && timeEndIdx !== null) {
+    // 时间列收割: 该行真实起止钟点 → 首末节边界作息; 自定义时间行的钟点只属于本课程, 不进作息
+    const ownRow = ownTimeIdx !== null && isOwnTimeMark(cell(ownTimeIdx))
+    const own = ownRow ? parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`) : null
+    if (!ownRow && timeStartIdx !== null && timeEndIdx !== null) {
       const tr = parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`)
       if (tr !== null) {
         const [st, et] = tr
@@ -1092,19 +1181,22 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     }
 
     const weekRanges = parseWeekRanges(cell(weekIdx))
-    if (weekRanges.length === 0) continue
+    if (weekRanges.length === 0) {
+      drop()
+      continue
+    }
 
-    const teacher = cell(teacherIdx)
-    const room = cell(roomIdx)
-    const note = cell(noteIdx)
+    const teacher = textCell(teacherIdx)
+    const room = textCell(roomIdx)
+    const note = textCell(noteIdx)
     const type = parseType(cell(typeIdx))
 
     for (const [startWeek, endWeek] of weekRanges) {
       courses.push({
-        groupId: '', tableId: defaultTableId, courseName: name, alias: '',
+        groupId: '', tableId: defaultTableId, courseName: textCell(nameIdx), alias: '',
         teacher, room, note, day,
         startNode: nodeStart, step, startWeek, endWeek, type, color: defaultColor,
-        ownTime: false, startTime: '', endTime: '',
+        ...ownTimeFields(own),
       })
     }
   }
@@ -1119,12 +1211,27 @@ function parseCsv(text: string, defaultTableId: number, defaultColor: string): P
     courses,
     timeJson: buildTimeJson(nodeTimes),
     nodesPerDay,
-    droppedLines: [],
+    droppedLines: dropped,
     warnings: [],
     maxWeek: 0,
     groupIdsAuthoritative: false,
     periodTable: null,
   }
+}
+
+/** 表头里的"自定义时间"列别名, 与安卓一致 */
+const OWN_TIME_COLS = ['自定义时间', '非标准时间', '自訂時間', '非標準時間', '自定義時間', 'own time', 'owntime', 'custom time']
+const TIME_START_COLS = ['开始时间', '上课时间', '開始時間', 'start time', 'starttime', 'hora inicio']
+const TIME_END_COLS = ['结束时间', '下课时间', '結束時間', 'end time', 'endtime', 'hora fin']
+
+function isOwnTimeMark(cell: string): boolean {
+  return cell === '是' || cell === '1' || ['true', 'yes'].includes(cell.toLowerCase())
+}
+
+function ownTimeFields(range: [Clock, Clock] | null) {
+  return range === null
+    ? { ownTime: false, startTime: '', endTime: '' }
+    : { ownTime: true, startTime: fmtT(range[0]), endTime: fmtT(range[1]) }
 }
 
 /** "08:00-09:35" / "08:00~09:35" → Clock 对; 非法/逆序 null */
@@ -1139,14 +1246,15 @@ function parseTimeRange(s: string): [Clock, Clock] | null {
 
 // ---- HTML ----
 
-function parseHtml(text: string, defaultTableId: number, defaultColor: string): ParseResult {
+function parseHtml(text: string, defaultTableId: number, defaultColor: string, original = text): ParseResult {
   const tables = extractHtmlTables(text)
+  const originalTables = extractHtmlTables(original)
   if (tables.length === 0) throw new Error('HTML 中未找到表格')
 
   const courses: ParsedCourse[] = []
-  for (const rows of tables) {
+  for (const [index, rows] of tables.entries()) {
     if (rows.length === 0) continue
-    courses.push(...parseHtmlTableRows(rows, defaultTableId, defaultColor))
+    courses.push(...parseHtmlTableRows(rows, defaultTableId, defaultColor, originalTables[index] ?? rows))
   }
   if (courses.length === 0) throw new Error('HTML 中未能解析出任何课程')
   return lossless('导入的 HTML 课表', todayISO(), courses, '', 0, false)
@@ -1189,7 +1297,12 @@ function extractHtmlTables(html: string): string[][][] {
   return tables
 }
 
-function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultColor: string): ParsedCourse[] {
+function parseHtmlTableRows(
+  rows: string[][],
+  defaultTableId: number,
+  defaultColor: string,
+  originalRows: string[][],
+): ParsedCourse[] {
   // 表头行识别: 含 课程/course/name
   const headerIdx = rows.findIndex((row) => {
     const t = row.join(' ').toLowerCase()
@@ -1199,7 +1312,7 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
     // 退化: 按文本行走 parseSimpleText
     const text = rows.flat().join('\n')
     try {
-      return parseSimpleText(text, defaultTableId, defaultColor).courses
+      return parseSimpleText(text, defaultTableId, defaultColor, originalRows.flat().join('\n')).courses
     } catch {
       return []
     }
@@ -1225,6 +1338,9 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
   const weekIdx = findCol('周次', '周数', 'weeks', 'week')
   const typeIdx = findCol('类型', 'type')
   const noteIdx = findCol('备注', 'note')
+  const ownTimeIdx = findCol(...OWN_TIME_COLS)
+  const timeStartIdx = findCol(...TIME_START_COLS)
+  const timeEndIdx = findCol(...TIME_END_COLS)
 
   if (nodeStartIdx === null && nodeEndIdx === null && nodeIdx === null) return []
   if (weekIdx === null) return []
@@ -1234,6 +1350,7 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
     const row = rows[i]
     if (row.length === 0 || row.every((c) => c.trim() === '')) continue
     const cell = (idx: number | null): string => (idx === null ? '' : row[idx]?.trim() ?? '')
+    const textCell = (idx: number | null): string => (idx === null ? '' : (originalRows[i]?.[idx] ?? row[idx])?.trim() ?? '')
 
     const name = cell(nameIdx)
     if (name === '') continue
@@ -1259,16 +1376,19 @@ function parseHtmlTableRows(rows: string[][], defaultTableId: number, defaultCol
     const weekRanges = parseWeekRanges(cell(weekIdx))
     if (weekRanges.length === 0) continue
     const type = parseType(cell(typeIdx))
-    const teacher = cell(teacherIdx)
-    const room = cell(roomIdx)
-    const note = cell(noteIdx)
+    const teacher = textCell(teacherIdx)
+    const room = textCell(roomIdx)
+    const note = textCell(noteIdx)
+    const own = ownTimeIdx !== null && isOwnTimeMark(cell(ownTimeIdx))
+      ? parseTimeRange(`${cell(timeStartIdx)}-${cell(timeEndIdx)}`)
+      : null
 
     for (const [startWeek, endWeek] of weekRanges) {
       courses.push({
-        groupId: '', tableId: defaultTableId, courseName: name, alias: '',
+        groupId: '', tableId: defaultTableId, courseName: textCell(nameIdx), alias: '',
         teacher, room, note, day,
         startNode: nodeStart, step, startWeek, endWeek, type, color: defaultColor,
-        ownTime: false, startTime: '', endTime: '',
+        ...ownTimeFields(own),
       })
     }
   }

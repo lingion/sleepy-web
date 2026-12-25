@@ -1,10 +1,11 @@
 /**
  * 提醒引擎 — CourseNotificationScheduler.kt 的页内定时器对位 (定案: 前端定时器 + Web 通知)。
- * AlarmManager 在 web 无等价物 → setInterval 1min tick + 分钟粒度触发; fired-once 台账防重;
+ * AlarmManager 在 web 无等价物 → setInterval 1min tick + 回到前台时补扫; fired-once 台账防重;
  * 触发时数据现查 (Dexie/LiveQuery 同源), 不做整日预排, 天然对齐 Android scheduleToday 的按天重排。
  *
  * 与 Android 的差异 (平台限制, 均有说明):
- *  - 仅页面打开时工作 (无后台进程); 错过分钟点不回补；不能保证后台唤醒。
+ *  - 仅页面打开时工作 (无后台进程)，不能保证后台唤醒。后台标签页定时器会被降频,
+ *    错过分钟点后限时补发: 摘要 2 小时内，课前提醒到开课为止。
  *  - 流体云/进度条通知 (FluidCloudService) 不移植 — Web Notification 无法持续更新进度;
  *    fluid 开+banner 关时使用普通浏览器通知承接；两者全关不发。
  */
@@ -23,6 +24,7 @@ import { alreadyFired, markFired, toIsoDay } from './fireOnce'
 import { buildDailyAgenda, agendaNotificationLine, notificationSourceLabels, agendaHash } from './agenda'
 
 const TICK_MS = 60_000
+const SUMMARY_CATCH_UP_MS = 2 * 60 * 60_000
 
 let timer: ReturnType<typeof setInterval> | null = null
 
@@ -31,6 +33,7 @@ export function startReminderEngine(): void {
   stopReminderEngine()
   tick()
   timer = setInterval(tick, TICK_MS)
+  document.addEventListener('visibilitychange', tickWhenVisible)
 }
 
 export function stopReminderEngine(): void {
@@ -38,20 +41,28 @@ export function stopReminderEngine(): void {
     clearInterval(timer)
     timer = null
   }
+  document.removeEventListener('visibilitychange', tickWhenVisible)
+}
+
+function tickWhenVisible(): void {
+  if (document.visibilityState === 'visible') void tick()
 }
 
 export async function tick(): Promise<void> {
   const p = useReminderStore.getState().prefs
   if (!p.masterEnabled || !notifyGranted()) return
   const now = new Date()
-  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const due = (hhmm: string) => {
+    const at = timeOnDay(now.getTime(), hhmm)
+    return at != null && now.getTime() >= at && now.getTime() < at + SUMMARY_CATCH_UP_MS
+  }
   const today = now
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   try {
-    if (p.dailyEnabled && p.todayEnabled && hhmm === p.dailyTime) {
+    if (p.dailyEnabled && p.todayEnabled && due(p.dailyTime)) {
       await fireSummary(today, false)
     }
-    if (p.dailyEnabled && p.tomorrowEnabled && hhmm === p.tomorrowTime) {
+    if (p.dailyEnabled && p.tomorrowEnabled && due(p.tomorrowTime)) {
       await fireSummary(tomorrow, true)
     }
     if (p.beforeClassEnabled && (p.bannerEnabled || p.fluidEnabled)) {
@@ -94,6 +105,8 @@ export async function fireSummary(targetDay: Date, isTomorrow: boolean): Promise
     if (agenda.items.length > 6) lines.push(i18next.t('agenda_more', { v1: agenda.items.length - 6 }))
     body = lines.join('\n')
   }
+  // 读库期间另一次扫描 (定时器与回前台同时到) 可能已经发过
+  if (alreadyFired(key, dayIso)) return
   markFired(key, dayIso)
   postNotify({ tag: `sleepy-${key}-${dayIso}`, title, body, targetHash: agendaHash(date) })
 }
@@ -102,7 +115,7 @@ export async function fireSummary(targetDay: Date, isTomorrow: boolean): Promise
 
 /**
  * 每分钟窗口检测 (Android "每节课单独 alarm" 的轮询等价):
- * now ∈ [classStart − minutes, classStart − minutes + 60s) 即命中。
+ * now ∈ [classStart − minutes, classStart) 即命中, 提前量为 0 时保留 60s 窗口; 台账防重。
  * ref #143: 扫描所有开启表 (Android BeforeClassNotifyReceiver 只查 owner 表开关 →
  * reminderTables 过滤即等价; resync 收集全部开启表槽位 → web 每次现扫)。
  * 同刻多表命中逐项投递，各课程独立去重，不因首个命中丢掉其他提醒。
@@ -120,7 +133,7 @@ export async function fireBeforeClass(now: Date, p: ReminderPrefs): Promise<void
       const startAt = timeOnDay(nowMs, startStr)
       if (startAt == null) continue
       const notifyAt = startAt - p.beforeClassMinutes * 60_000
-      if (nowMs < notifyAt || nowMs >= notifyAt + 60_000) continue
+      if (nowMs < notifyAt || nowMs >= Math.max(startAt, notifyAt + TICK_MS)) continue
       hits.push({ table, course: c, startStr, startAt })
     }
   }

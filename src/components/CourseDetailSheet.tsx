@@ -6,23 +6,25 @@
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tr } from '../i18n/tr'
+import { courseTimeString } from '../domain/timeTable'
 import { usePrefsStore } from '../state/prefsStore'
 import { findClusters, chainGroups, conflictClusterKeyOf } from '../domain/conflictLayout'
 import { normalizeNode } from '../data/types'
 import type { Course } from '../data/types'
+import { useDialogFocus } from './useDialogFocus'
 
 export function shortNodeString(c: Course): string {
   if (c.ownTime && c.startTime.trim() !== '' && c.endTime.trim() !== '') {
     return `${c.startTime}-${c.endTime}`
   }
   return c.startNode === c.startNode + c.step - 1
-    ? `第${c.startNode}节`
-    : `第${c.startNode}-${c.startNode + c.step - 1}节`
+    ? tr('section_single', '第{{v1}}节', { v1: c.startNode })
+    : tr('section_node_format', '第{{v1}}-{{v2}}节', { v1: c.startNode, v2: c.startNode + c.step - 1 })
 }
 
 export function CourseDetailSheet({
   course,
-  timeString,
   allCourses,
   timeJson,
   onDismiss,
@@ -32,7 +34,6 @@ export function CourseDetailSheet({
   onDeleteOccurrence,
 }: {
   course: Course
-  timeString?: string
   allCourses: Course[]
   timeJson?: string | null
   onDismiss: () => void
@@ -42,8 +43,13 @@ export function CourseDetailSheet({
   /** v7.10.5 同 Android: 回调优先 — 同帧驱动网格换层(会话级 override); 无回调宿主退回纯持久化路径 */
   onDefaultTopChanged?: (clusterKey: string, layerRepId: number | null) => void
 }) {
+  const dialogRef = useDialogFocus(onDismiss)
   const { t } = useTranslation()
   const prefs = usePrefsStore((s) => s.prefs)
+  // 上课时间由弹层自己按节次表算, 各入口显示一致; 算不出钟点时退回节次
+  const timeString =
+    courseTimeString(course.startNode, course.step, timeJson ?? '', course.ownTime, course.startTime, course.endTime) ??
+    t('course_node_format', { v1: `${course.startNode}-${course.startNode + course.step - 1}` })
   const update = usePrefsStore((s) => s.update)
 
   // course 所在冲突簇 — 带 timeJson 走分钟域, ownTime 先归一化
@@ -78,24 +84,22 @@ export function CourseDetailSheet({
 
   // i18next 未 init 时 t() 返 undefined — 全部 key 带中文 defaultValue 兜底 (zh-CN 基准)
   return (
-    <div
+    <div className="m3-sheet-scrim"
       onClick={onDismiss}
       style={{
         position: 'fixed', inset: 0, zIndex: 1100,
-        // M3 ModalBottomSheet scrim = theme scrim 色 + alpha 0.32 (Compose 默认值)
-        background: 'color-mix(in srgb, var(--md-scrim) 32%, transparent)',
         display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
       }}
     >
       <div data-glass-role="menu" data-glass-motion="static"
-        role="dialog"
+        ref={dialogRef} tabIndex={-1} role="dialog"
         aria-modal="true"
         aria-label={t('course_detail_title', '课程详情')}
         onClick={(e) => e.stopPropagation()}
         className="m3-card"
         style={{
           width: '100%', maxWidth: 560, borderRadius: '28px 28px 0 0',
-          paddingBottom: 24, maxHeight: '85vh', overflow: 'auto',
+          paddingBottom: 'calc(24px + env(safe-area-inset-bottom))', maxHeight: '85vh', overflow: 'auto',
         }}
       >
         {/* Header */}
@@ -120,18 +124,16 @@ export function CourseDetailSheet({
         </div>
 
         <div style={{ padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {timeString && (
-            <span
-              className="m3-label-medium"
-              style={{
-                alignSelf: 'flex-start', background: 'var(--md-secondary-container)',
-                // SleepyTheme.shapes.medium = RoundedCornerShape(12.dp)
-                color: 'var(--md-on-secondary-container)', padding: '6px 12px', borderRadius: 12,
-              }}
-            >
-              {timeString}
-            </span>
-          )}
+          <span
+            className="m3-label-medium"
+            style={{
+              alignSelf: 'flex-start', background: 'var(--md-secondary-container)',
+              // SleepyTheme.shapes.medium = RoundedCornerShape(12.dp)
+              color: 'var(--md-on-secondary-container)', padding: '6px 12px', borderRadius: 12,
+            }}
+          >
+            {timeString}
+          </span>
 
           <DetailRow label={t('course_field_name', '课程')} value={course.courseName || '—'} />
           {course.teacher.trim() !== '' && <DetailRow label={t('course_field_teacher', '老师')} value={course.teacher} />}
@@ -177,8 +179,8 @@ export function CourseDetailSheet({
           )}
 
           {(onAdjustOccurrence || onDeleteOccurrence) && <div className="occurrence-inline">
-            {onAdjustOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" onClick={() => onAdjustOccurrence(course)}>调整本次</button>}
-            {onDeleteOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-error-container)" className="occurrence-danger" onClick={() => onDeleteOccurrence(course)}>删除本次</button>}
+            {onAdjustOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" className="occurrence-secondary" onClick={() => onAdjustOccurrence(course)}>{tr('occurrence_adjust', '调整本次')}</button>}
+            {onDeleteOccurrence && <button data-glass-role="tinted" data-glass-tint="var(--md-error-container)" className="occurrence-danger" onClick={() => onDeleteOccurrence(course)}>{tr('occurrence_delete', '删除本次')}</button>}
           </div>}
           {onEdit && (
             <button data-glass-role="tinted" data-glass-tint="var(--md-primary)"

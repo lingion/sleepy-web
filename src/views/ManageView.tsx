@@ -139,6 +139,9 @@ function ManageContent({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
       <ImportView
         addingCourses={importTargetId !== null} targetTableId={importTargetId ?? 0}
         onManualAdd={() => open('addCourse', () => setAddingCourse(true))}
+        onCreateBlank={() => {
+          void beginNewTable().then((newId) => { replace('editTable'); startTransition(() => { setImporting(false); setEditingId(newId) }) })
+        }}
         onDone={() => { leave(); setImporting(false) }}
         // 教务直连 — Android「关 sheet + startActivity」: 导入层原地换成教务层,
         // 历史条目不新增 → 教务页返回直达管理页 (不会退回导入页)。
