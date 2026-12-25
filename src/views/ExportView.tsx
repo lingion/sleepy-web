@@ -192,7 +192,7 @@ export function ExportView({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <SubPageHeader onBack={onBack} title={t('export_title')} />
 
       {/* 表选择卡 — Android clip(shapes.large=16dp) primaryContainer (ExportScreen.kt:153-158) */}
@@ -229,7 +229,8 @@ export function ExportView({ onBack }: { onBack: () => void }) {
           选中课表分「分享」与「日历与助手」两组, 组内顺序同 Android */}
       {selectedPeriodTable == null && <SectionHeader title={t('settings_export_sharing')} />}
       <div
-        style={{ padding: 0, overflow: 'hidden', borderRadius: 16, background: 'var(--md-surface-container)' }}
+        // 作息表模式没有分组标题, 卡片自己补足组间 24 (容器 gap 8 + 16)
+        style={{ marginTop: selectedPeriodTable != null ? 16 : 0, padding: 0, overflow: 'hidden', borderRadius: 16, background: 'var(--md-surface-container)' }}
       >
         {selectedPeriodTable != null ? (
           <>
