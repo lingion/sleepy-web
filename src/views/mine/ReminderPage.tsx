@@ -189,7 +189,7 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
             <>
               <SubDivider />
               {/* Free-input minutes field */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '12px 0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '12px 0 4px' }}>
                 <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)', flex: 1 }}>{t('reminder_before_minutes_label')}</span>
                 <label style={{ ...fieldStyle, width: 120, display: 'flex', alignItems: 'center', padding: '8px 12px' }}>
                   <input
@@ -328,14 +328,14 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setShowTimePicker('today')
                 }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
               >
-                <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_daily_time_label')}</span>
+                <span style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                  <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_daily_time_label')}</span>
+                  <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{todayPreviewText}</span>
+                </span>
                 <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.dailyTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
-                {todayPreviewText}
-              </p>
               <SubDivider />
               <ReminderToggleRow
                 title={t('reminder_tomorrow_toggle_title')}
@@ -351,14 +351,14 @@ export function ReminderPage({ onBack, onOpenHoliday = () => {} }: { onBack: () 
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setShowTimePicker('tomorrow')
                 }}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, padding: '12px 0', cursor: 'pointer' }}
               >
-                <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_tomorrow_time_label')}</span>
+                <span style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+                  <span className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{t('reminder_tomorrow_time_label')}</span>
+                  <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{tomorrowPreviewText}</span>
+                </span>
                 <span className="m3-body-medium" style={{ fontWeight: 500, color: 'var(--md-primary)' }}>{prefs.tomorrowTime}</span>
               </div>
-              <p className="m3-body-small" style={{ margin: '0 0 12px', color: 'var(--md-on-surface-variant)' }}>
-                {tomorrowPreviewText}
-              </p>
             </>
           )}
         </ReminderCard>
