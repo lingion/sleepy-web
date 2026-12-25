@@ -35,7 +35,7 @@ export function AlertDialog({ title, onDismiss, children, buttons, glassRole = '
           padding: 24, borderRadius: 28, background: 'var(--md-surface-container-high)',
         }}
       >
-        <div className="m3-headline-small" style={{ color: 'var(--md-on-surface)', paddingBottom: 16 }}>{title}</div>
+        <div className="m3-title-large" style={{ color: 'var(--md-on-surface)', paddingBottom: 16 }}>{title}</div>
         <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)', paddingBottom: 24 }}>{children}</div>
         {buttons !== undefined && (
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 8, rowGap: 12 }}>{buttons}</div>

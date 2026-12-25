@@ -83,9 +83,9 @@ export function PeriodHeaderSettingsPage({ onBack }: { onBack: () => void }) {
     prefs.periodHeaderLayout, style, hangingDraft, prefs.periodHeaderShowX,hideTime,prefs.periodHeaderTimeAlignment,
   ))
   const sharedFont = previewFontSize(Math.max(...widths))
-  return <SettingsScaffold title={t('appearance_period_header')} onBack={onBack} gap={12}>
+  return <SettingsScaffold title={t('appearance_period_header')} onBack={onBack}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="m3-title-small" style={{ color: 'var(--md-on-surface)' }}>{t('appearance_header_preview', '预览')}</div>
+      <div className="m3-section-title" style={{ paddingInline: 16 }}>{t('appearance_header_preview', '预览')}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {STYLES.map(([style, label], index) => {
           const selected = prefs.periodHeaderStyle === style
@@ -177,9 +177,9 @@ export function PeriodHeaderSettingsPage({ onBack }: { onBack: () => void }) {
       </div>
     </div>
 
-    {/* 布局: labelMedium 小标题 + SegmentedSwitcher 高40 surfaceContainerHighest */}
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+    {/* 布局: 行标题 + SegmentedSwitcher 高40 surfaceContainerHighest */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span className="m3-body-medium" style={{ paddingInline: 16 }}>
         {t('appearance_header_layout', '布局')}
       </span>
       <SegmentedSwitcher
@@ -187,17 +187,18 @@ export function PeriodHeaderSettingsPage({ onBack }: { onBack: () => void }) {
         selected={prefs.periodHeaderLayout === 'three_line' ? 1 : 0}
         onSelect={(i) => void update({ periodHeaderLayout: i === 1 ? 'three_line' : 'legacy' })}
         height={40}
+        onPage
         containerColor="var(--md-surface-container-highest)"
       />
     </div>
 
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingInline: 16 }}>
       <ToggleRow label={t('appearance_header_show_x', '显示“第 X 节”')} checked={prefs.periodHeaderShowX} onChange={(v) => void update({ periodHeaderShowX: v })} />
       {/* ref sleepy#259: 时间轴对齐仅适用旧式两行表头 (Android 同款 layout==legacy 门控) */}
       {prefs.periodHeaderLayout === 'legacy' && <ToggleRow label={t('appearance_header_hide_time','隐藏时间')} subtitle={t('appearance_header_hide_time_sub','旧式表头只显示节次，节次在卡片中居中。')} checked={hideTime} onChange={value=>void update({periodHeaderHideTime:value} as Partial<typeof prefs>)} />}
       {prefs.periodHeaderLayout === 'legacy' && !hideTime && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 4px 0' }}>
-          <span className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 0 0' }}>
+          <span className="m3-body-medium">
             {t('appearance_header_time_alignment', '时间对齐')}
           </span>
           <SegmentedSwitcher
@@ -210,7 +211,7 @@ export function PeriodHeaderSettingsPage({ onBack }: { onBack: () => void }) {
         </div>
       )}
       {prefs.periodHeaderLayout === 'three_line' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0 4px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
             {t('appearance_header_hanging', { v1: `${hangingDraft >= 0 ? '+' : ''}${hangingDraft.toFixed(1)}` })}
           </div>

@@ -23,7 +23,7 @@ import { SegmentedSwitcher } from '../../components/SegmentedSwitcher'
 const inputStyle: React.CSSProperties = {
   flex: 1,
   minWidth: 0,
-  padding: '8px 10px',
+  padding: '8px 12px',
   borderRadius: 8,
   border: '1px solid var(--md-outline)',
   background: 'var(--md-surface)',
@@ -88,7 +88,7 @@ function ManualPeriodEditor({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center' }}>
-        <span className="m3-title-small" style={{ flex: 1, fontWeight: 600 }}>
+        <span className="m3-card-title" style={{ flex: 1 }}>
           {t('n_periods', { v1: rows.length })}
         </span>
         <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)"
@@ -206,7 +206,7 @@ function SmartPeriodEditor({
       </div>
 
       {config.breaks.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
             {t('break_assign_hint')}
           </span>
@@ -245,7 +245,7 @@ function SmartPeriodEditor({
               </button>
             </div>
           ))}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {assigns.map((assigned, ti) => (
               <label key={ti} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <span className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
@@ -273,9 +273,9 @@ function SmartPeriodEditor({
         </div>
       )}
 
-      <div className="m3-card" style={{ padding: 10 }}>
-        <div className="m3-label-medium" style={{ marginBottom: 6 }}>{t('preview')}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div className="m3-card" style={{ padding: 12 }}>
+        <div className="m3-label-medium" style={{ marginBottom: 8 }}>{t('preview')}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {preview.map((r) => (
             <span key={r.node} className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
               {t('course_node_format', { v1: String(r.node) })} {r.start}-{r.end}

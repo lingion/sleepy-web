@@ -565,6 +565,7 @@ export function CourseOverlayCard({
               fontWeight: 600,
               fontSize: 10 * scale,
               lineHeight: `${13 * scale}px`,
+              letterSpacing: 0.5,
               color: fg,
               textAlign: 'center',
               display: '-webkit-box',

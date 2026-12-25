@@ -81,13 +81,13 @@ export function CourseListPage({ onBack }: { onBack: () => void }) {
             justifyContent: 'center',
           }}
         >
-          <span className="m3-body-large" style={{ color: 'var(--md-on-surface-variant)' }}>
+          <span className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
             {t('course_list_empty')}
           </span>
         </div>
       ) : (
         <>
-          <div className="m3-body-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
+          <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
             {t('course_list_subtitle')}
           </div>
           {groups.map((group) => (
@@ -120,12 +120,12 @@ function CourseGroupCard({ group, t }: { group: CourseGroup; t: TFunction }) {
       <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)' }}>
         {t('course_list_arrangements', { v1: group.rows.length })}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: group.hasSharedTeacherAndRoom ? 2 : 8 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: group.hasSharedTeacherAndRoom ? 4 : 8 }}>
         {group.rows.map((row) => (
-          <div key={row.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div key={row.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <ArrangementRow row={row} t={t} />
             {!group.hasSharedTeacherAndRoom && (
-              <div style={{ paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <TeacherAndRoom row={row} />
               </div>
             )}
@@ -148,7 +148,7 @@ function TeacherAndRoom({ row }: { row: Course }) {
 /** MetaRow: 14dp 图标 onSurfaceVariant + 6dp + bodySmall onSurface */
 function MetaRow({ icon: Icon, text }: { icon: (p: { size?: number; color?: string }) => JSX.Element; text: string }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <Icon size={14} color="var(--md-on-surface-variant)" />
       <span className="m3-body-small" style={{ color: 'var(--md-on-surface)' }}>
         {text}

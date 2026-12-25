@@ -202,18 +202,18 @@ export function ExportView({ onBack }: { onBack: () => void }) {
         style={{
           background: 'var(--md-primary-container)', color: 'var(--md-on-primary-container)',
           borderRadius: 16,
-          padding: 20, textAlign: 'left', cursor: 'pointer', border: 'none',
+          padding: 16, textAlign: 'left', cursor: 'pointer', border: 'none',
           display: 'flex', flexDirection: 'column', gap: 4,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <div className="m3-title-medium" style={{ fontWeight: 700, flex: 1 }}>
+          <div className="m3-title-medium" style={{ fontWeight: 600, flex: 1 }}>
             {selectedPeriodTable?.name ?? table!.name}
           </div>
           {/* Icons.Outlined.ExpandMore 1:1 (icons.tsx IconExpandMore) */}
           <IconExpandMore size={24} style={{ flexShrink: 0 }} />
         </div>
-        <div className="m3-body-medium">
+        <div className="m3-body-small">
           {selectedPeriodTable != null
             ? `${t('period_tables_title')} · ${t('period_table_nodes_count', { v1: selectedPeriodTable.nodesPerDay })}`
             : (
@@ -392,8 +392,8 @@ export function ShareScheduleSheetView({
         }}
       >
         <div
-          className="m3-title-medium"
-          style={{ fontWeight: 600, color: 'var(--md-on-surface)', padding: '12px 16px' }}
+          className="m3-title-large"
+          style={{ color: 'var(--md-on-surface)', padding: '12px 16px' }}
         >
           {t('share_sheet_title', '分享课表')}
         </div>
@@ -469,7 +469,7 @@ function IcsOptionsSheet({
       onClick={onClick}
       style={{
         display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-        padding: '10px 4px', background: 'transparent', border: 'none', cursor: 'pointer',
+        padding: '12px 4px', background: 'transparent', border: 'none', cursor: 'pointer',
         color: 'var(--md-on-surface)',
       }}
     >
@@ -490,10 +490,10 @@ function IcsOptionsSheet({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%', maxWidth: 520, background: 'var(--md-surface-container-low)',
-          borderRadius: '28px 28px 0 0', padding: '20px 20px calc(20px + env(safe-area-inset-bottom))',
+          borderRadius: '28px 28px 0 0', padding: '24px 16px calc(24px + env(safe-area-inset-bottom))',
         }}
       >
-        <div className="m3-title-medium" style={{ marginBottom: 8 }}>{t('ics_export_options_title')}</div>
+        <div className="m3-title-large" style={{ marginBottom: 8 }}>{t('ics_export_options_title')}</div>
         {optionRow(!dated, t('ics_recurring_label'), () => onDatedChange(false))}
         {optionRow(dated, t('ics_dated_label'), () => onDatedChange(true))}
         {dated && (
@@ -501,7 +501,7 @@ function IcsOptionsSheet({
             <div className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)', padding: '4px 0' }}>
               {t('calendar_range_label')}
             </div>
-            <div className="m3-label-small" style={{ color: 'var(--md-on-surface-variant)', padding: '0 0 4px' }}>
+            <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)', padding: '0 0 4px' }}>
               {t('ics_dated_note')}
             </div>
             {ranges.map(([r, label]) => (
@@ -517,7 +517,7 @@ function IcsOptionsSheet({
             onClick={onDismiss}
             className="m3-label-large"
             style={{
-              padding: '10px 20px', borderRadius: 20, border: 'none', cursor: 'pointer',
+              padding: '12px 24px', borderRadius: 20, border: 'none', cursor: 'pointer',
               background: 'transparent', color: 'var(--md-primary)',
             }}
           >
@@ -528,7 +528,7 @@ function IcsOptionsSheet({
             onClick={onExport}
             className="m3-label-large"
             style={{
-              padding: '10px 24px', borderRadius: 20, border: 'none', cursor: 'pointer',
+              padding: '12px 24px', borderRadius: 20, border: 'none', cursor: 'pointer',
               background: 'var(--md-primary)', color: 'var(--md-on-primary)',
             }}
           >
@@ -633,8 +633,8 @@ function ExportItem({ icon, title, subtitle, onClick }: { icon: React.ReactNode;
         {icon}
       </div>
       <div style={{ flex: 1 }}>
-        <div className="m3-title-small" style={{ color: 'var(--md-on-surface)', marginBottom: 2 }}>{title}</div>
-        <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)', marginBottom: 4 }}>{title}</div>
+        <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>
       </div>
     </button>
   )
@@ -679,7 +679,7 @@ function Picker({
         onClick={(e) => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, borderRadius: '28px 28px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', background: 'var(--md-surface)', color: 'var(--md-on-surface)' }}
       >
-        <div style={{ fontSize: 16, lineHeight: '24px', fontWeight: 500, color: 'var(--md-on-surface)', marginBottom: 12 }}>
+        <div className="m3-title-large" style={{ color: 'var(--md-on-surface)', marginBottom: 12 }}>
           {t('export_pick_table', '选择要导出的课表')}
         </div>
         <div style={{ maxHeight: 360, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -693,7 +693,7 @@ function Picker({
                 onClick={() => onPickTable(tb.id)}
                 style={{
                   display: 'flex', alignItems: 'center', width: '100%',
-                  borderRadius: 8, padding: '10px 8px', border: 'none', cursor: 'pointer', textAlign: 'left',
+                  borderRadius: 8, padding: '12px 8px', border: 'none', cursor: 'pointer', textAlign: 'left',
                   background: isSelected ? 'var(--md-primary-container)' : 'var(--md-surface-container)',
                   color: isSelected ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)',
                 }}
@@ -701,7 +701,7 @@ function Picker({
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
                     style={{
-                      fontSize: 14, lineHeight: '20px', fontWeight: 500,
+                      fontSize: 16, lineHeight: '24px', fontWeight: 600,
                       display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden',
                     }}
                   >
@@ -734,7 +734,7 @@ function Picker({
                 onClick={() => onPickPeriodTable(pt.id)}
                 style={{
                   display: 'flex', alignItems: 'center', width: '100%',
-                  borderRadius: 8, padding: '10px 8px', border: 'none', cursor: 'pointer', textAlign: 'left',
+                  borderRadius: 8, padding: '12px 8px', border: 'none', cursor: 'pointer', textAlign: 'left',
                   background: isSelected ? 'var(--md-primary-container)' : 'var(--md-surface-container)',
                   color: isSelected ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)',
                 }}
@@ -742,7 +742,7 @@ function Picker({
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
                     style={{
-                      fontSize: 14, lineHeight: '20px', fontWeight: 500,
+                      fontSize: 16, lineHeight: '24px', fontWeight: 600,
                       display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden',
                     }}
                   >

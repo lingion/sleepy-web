@@ -70,7 +70,7 @@ export function WidgetSettingsPage({ onBack, onOpenScheduleDisplay = () => {}, o
     <EntryRow title={t('web_widget_live_preview')} onClick={() => setGallery(!gallery)} />
     <p className="m3-body-small" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>{t('web_widget_settings_unavailable')}</p>
     {gallery && <section style={{ display: 'grid', gap: 12 }}>
-      <SegmentedSwitcher options={[t('tab_today'), t('settings_start_view_full'), t('settings_start_view_cards')]} selected={mode} onSelect={setMode} />
+      <SegmentedSwitcher options={[t('tab_today'), t('settings_start_view_full'), t('settings_start_view_cards')]} selected={mode} onSelect={setMode} onPage />
       {mode !== 0 && <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <button data-glass-role="tinted" data-glass-tint="var(--md-secondary-container)" type="button" className="m3-button-tonal" disabled={week <= 1} onClick={() => setOffset(offset - 1)} aria-label={t('schedule_prev_week')}><IconChevronLeft size={20} /></button>
         <span>{t('schedule_week_prefix', { v1: week })}</span>

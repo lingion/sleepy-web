@@ -80,7 +80,7 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
               if (!isCurrent) void setDefault(tb.id).then(() => setToast(t('all_tables_set_current_done', { v1: tb.name })))
             }}
             style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: 14, cursor: 'pointer', borderRadius: 16,
+              display: 'flex', alignItems: 'center', gap: 12, padding: 12, cursor: 'pointer', borderRadius: 16,
               background: isCurrent ? 'var(--md-primary-container)' : 'var(--md-surface-container)',
             }}
           >
@@ -91,7 +91,7 @@ export function AllTablesPage({ onBack }: { onBack: () => void }) {
                 <span style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--md-outline-variant)', flexShrink: 0 }} />
               )}
               <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
-                <span className="m3-title-small" style={{ display: 'block', fontWeight: 600, color: isCurrent ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)' }}>{tb.name}</span>
+                <span className="m3-title-medium" style={{ display: 'block', fontWeight: 600, color: isCurrent ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)' }}>{tb.name}</span>
                 <span className="m3-body-small" style={{ display: 'block', color: isCurrent ? 'color-mix(in srgb, var(--md-on-primary-container) 70%, transparent)' : 'var(--md-on-surface-variant)' }}>
                   {isCurrent ? formatWeekLine(tb) : startDateLine(tb)}
                 </span>

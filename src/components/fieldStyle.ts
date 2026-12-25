@@ -6,6 +6,6 @@ export const compactFieldStyle: CSSProperties = {
   color: 'var(--md-on-surface)',
   border: 'none',
   borderRadius: 12,
-  padding: '10px 12px',
+  padding: '12px',
   fontSize: 14,
 }

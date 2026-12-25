@@ -65,7 +65,7 @@ export function DatePickerDialog({ onConfirm, onDismiss }: { onConfirm: (iso: st
   }
   return (
     <AlertDialog title={t('select_date')} onDismiss={onDismiss}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <input
           type="date"
           aria-label={t('select_date')}

@@ -24,7 +24,7 @@ export function DailyAgendaPage({ date, onBack }: { date: string; onBack: () => 
       <p className="m3-body-medium">{t('agenda_count', { v1: result.agenda.items.length, v2: result.agenda.tableCount })}</p>
       {result.agenda.items.map((item, index) => <article key={index} style={{ padding: 16, borderRadius: 16, background: 'var(--md-surface-container)', display: 'grid', gap: 4 }}>
         <div className="m3-label-large">{item.sources[0].startTime ? `${item.sources[0].startTime}${item.endTime ? `–${item.endTime}` : ''}` : t('agenda_time_unknown')}</div>
-        <div className="m3-title-medium">{item.sources[0].course.courseName}</div>
+        <div className="m3-title-medium" style={{ fontWeight: 600 }}>{item.sources[0].course.courseName}</div>
         <div>{item.sources[0].course.room.trim() || t('notif_room_unknown')}</div>
         <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{item.sources.map(source => source.table.name.trim() || t('agenda_table_unknown')).join(' · ')}</div>
       </article>)}

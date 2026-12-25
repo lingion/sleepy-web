@@ -170,7 +170,7 @@ export function PeriodTableEditView({
   }
 
   return (
-    <SettingsScaffold title={t('period_tables_title')} onBack={handleBack} gap={14} actions={<TopBar
+    <SettingsScaffold title={t('period_tables_title')} onBack={handleBack} actions={<TopBar
         onShare={() => setShowShareSheet(true)}
         onCopy={handleCopy}
       />}>
@@ -409,12 +409,12 @@ function ShareSheet({ onSelect, onDismiss }: { onSelect: (kind: 'native' | 'json
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: 480, width: '100%', display: 'flex', flexDirection: 'column', gap: 8, padding: 12, marginBottom: 16, borderRadius: 28, background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)' }}
       >
-        <h3 className="m3-title-medium" style={{ margin: '4px 8px' }}>{t('period_table_share_sheet_title')}</h3>
+        <h3 className="m3-title-large" style={{ margin: '8px 8px' }}>{t('period_table_share_sheet_title')}</h3>
         <button data-glass-plain
           onClick={() => onSelect('native')}
           style={{
-            padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer', textAlign: 'left',
-            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 14, fontWeight: 500,
+            padding: '12px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', textAlign: 'left',
+            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 14,
           }}
         >
           <div>{t('period_table_share_native_title')}</div>
@@ -423,16 +423,16 @@ function ShareSheet({ onSelect, onDismiss }: { onSelect: (kind: 'native' | 'json
         <button data-glass-plain
           onClick={() => onSelect('json')}
           style={{
-            padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer', textAlign: 'left',
-            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 14, fontWeight: 500,
+            padding: '12px 16px', borderRadius: 12, border: 'none', cursor: 'pointer', textAlign: 'left',
+            background: 'var(--md-surface-container-high)', color: 'var(--md-on-surface)', fontSize: 14,
           }}
         >
           <div>{t('period_table_share_json_title')}</div>
           <div className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>{t('period_table_share_json_sub')}</div>
         </button>
         <button data-glass-plain onClick={onDismiss} style={{
-          padding: 10, borderRadius: 12, border: 'none', cursor: 'pointer',
-          background: 'transparent', color: 'var(--md-on-surface-variant)', fontSize: 13,
+          padding: 12, borderRadius: 12, border: 'none', cursor: 'pointer',
+          background: 'transparent', color: 'var(--md-on-surface-variant)', fontSize: 14,
         }}>{t('cancel')}</button>
       </div>
     </div>

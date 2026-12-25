@@ -32,7 +32,7 @@ export interface ConfirmResult {
 
 const fieldStyle: React.CSSProperties = {
   width: '100%',
-  padding: '10px 12px',
+  padding: '12px',
   borderRadius: 10,
   border: '1px solid var(--md-outline)',
   background: 'var(--md-surface)',
@@ -115,13 +115,13 @@ export function JwCourseConfirmPage({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* ── 课程预览 + 勾选 ── */}
       <div style={{ display: 'flex', alignItems: 'center' }}>
-        <span className="m3-title-small" style={{ flex: 1, fontWeight: 600 }}>
+        <span className="m3-card-title" style={{ flex: 1 }}>
           {t('jw_preview_title')}
-          <span className="m3-body-small" style={{ fontWeight: 400, color: 'var(--md-on-surface-variant)', marginLeft: 6 }}>
+          <span className="m3-body-small" style={{ fontWeight: 400, color: 'var(--md-on-surface-variant)', marginLeft: 8 }}>
             {t('jw_course_count', { v1: courses.length })}
           </span>
         </span>
-        <button data-glass-role="regular" type="button" className="m3-btn-regular" onClick={() => setExcluded(new Set())} style={{ marginRight: 6 }}>
+        <button data-glass-role="regular" type="button" className="m3-btn-regular" onClick={() => setExcluded(new Set())} style={{ marginRight: 8 }}>
           {t('jw_select_all')}
         </button>
         <button data-glass-role="regular" type="button" className="m3-btn-regular" onClick={() => setExcluded(new Set(groups.map((g) => g.key)))}>
@@ -138,10 +138,10 @@ export function JwCourseConfirmPage({
           return (
             <div key={g.key}>
               {gi > 0 && <HDiv />}
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', cursor: 'pointer' }}>
-                <input type="checkbox" checked={checked} onChange={() => toggle(g.key)} style={{ marginTop: 3 }} />
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 0', cursor: 'pointer' }}>
+                <input type="checkbox" checked={checked} onChange={() => toggle(g.key)} style={{ marginTop: 4 }} />
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="m3-body-medium" style={{ fontWeight: 500 }}>{g.name}</div>
+                  <div className="m3-body-medium">{g.name}</div>
                   {g.courses.map((c, ci) => (
                     <div key={ci} className="m3-body-small" style={{ color: 'var(--md-on-surface-variant)' }}>
                       {localizedDay(c.day, lang)} {t('course_node_format', { v1: `${c.startNode}-${c.endNode}` })}
@@ -160,7 +160,7 @@ export function JwCourseConfirmPage({
       <HDiv />
 
       {/* ── 导入目标 ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="m3-label-medium">{t('jw_dest_table_label')}</div>
         <select
           value={targetId === null ? '' : String(targetId)}

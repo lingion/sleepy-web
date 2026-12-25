@@ -140,13 +140,13 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
-            padding: '10px 14px',
-            borderRadius: 14,
+            padding: '8px 16px',
+            borderRadius: 16,
             background: 'var(--md-secondary-container)',
             color: 'var(--md-on-secondary-container)',
           }}
         >
-          <span className="m3-label-large" style={{ fontWeight: 500 }}>
+          <span className="m3-label-medium">
             {t('nearest_busy_day_banner', {
               date: bannerDate,
               defaultValue: `最近有课的一天 · ${bannerDate}`,
@@ -160,27 +160,27 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
               border: 'none',
               background: 'transparent',
               color: 'var(--md-primary)',
-              fontWeight: 600,
+              fontWeight: 500,
               cursor: 'pointer',
-              padding: '4px 6px',
+              padding: '8px',
             }}
           >
             {t('today_back_to_today', '回到今天')}
           </button>
         </div>
       )}
-      {periodValidation && periodValidation.kind!=='valid' && <div role="alert" style={{padding:14,borderRadius:16,background:'var(--md-error-container)',color:'var(--md-on-error-container)',display:'flex',gap:10,alignItems:'center'}}><IconSchedule size={20}/><span className="m3-body-small">{t('period_conflict_detected_banner',{v1:periodValidationMessage(periodValidation,(key,options)=>t(key,options)),defaultValue:`节次时间存在冲突：${periodValidationMessage(periodValidation,(key,options)=>t(key,options))}`})}</span></div>}
+      {periodValidation && periodValidation.kind!=='valid' && <div role="alert" style={{padding:16,borderRadius:16,background:'var(--md-error-container)',color:'var(--md-on-error-container)',display:'flex',gap:12,alignItems:'center'}}><IconSchedule size={20}/><span className="m3-body-small">{t('period_conflict_detected_banner',{v1:periodValidationMessage(periodValidation,(key,options)=>t(key,options)),defaultValue:`节次时间存在冲突：${periodValidationMessage(periodValidation,(key,options)=>t(key,options))}`})}</span></div>}
       {todayCourses.length === 0 ? (
         <EmptyToday semesterStatus={status} />
       ) : (
         <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="m3-title-medium" style={{ fontSize: 15, lineHeight: '22px', fontWeight: 500 }}>
+            <span className="m3-section-title" style={{ paddingInline: 16 }}>
               {t('widget_today_label')}
             </span>
             <span
               className="m3-label-medium"
-              style={{ fontSize: 10, lineHeight: '14px', fontWeight: 500, color: 'var(--md-primary)' }}
+              style={{ color: 'var(--md-primary)' }}
             >
               {t('n_periods', { v1: todayCourses.length })}
             </span>
@@ -199,9 +199,9 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
               )
             }
             return (
-              <div key={`rc-${ri}`} style={{ display: 'flex', gap: 6, alignItems: 'stretch' }}>
+              <div key={`rc-${ri}`} style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
                 {Array.from({ length: row.laneCount }, (_, li) => (
-                  <div key={li} style={{ display: 'flex', flex: 1, gap: 6 }}>
+                  <div key={li} style={{ display: 'flex', flex: 1, gap: 8 }}>
                     {li > 0 && (
                       <div
                         style={{
@@ -211,7 +211,7 @@ export function TodayView({ navExtraBottom = 0 }: { navExtraBottom?: number }) {
                         }}
                       />
                     )}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {row.courses
                         .filter((c) => row.laneOf.get(c.id) === li)
                         .map((c) => (
@@ -279,10 +279,10 @@ function TodayHeader({
       <span className="m3-label-medium" style={{ color: 'var(--md-on-surface-variant)' }}>
         {t('today_today')}
       </span>
-      <div style={{ height: 6 }} />
+      <div style={{ height: 4 }} />
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-        {/* 日期字号 — TodayScreen.kt:200 headlineMedium (Material 基准 28/36, global.css token 同值) */}
-        <span className="m3-headline-medium" style={{ fontWeight: 400 }}>
+        {/* 日期字号 — TodayScreen.kt headlineMedium 加粗 (主标签页大标题 28) */}
+        <span className="m3-headline-medium" style={{ fontWeight: 700 }}>
           {t('date_long_format', { v1: date.getMonth() + 1, v2: date.getDate() })}
         </span>
         <span
@@ -320,7 +320,7 @@ function Stat({ label, bg, fg }: { label: string; bg: string; fg: string }) {
         color: fg,
         background: bg,
         borderRadius: 12,
-        padding: '6px 12px',
+        padding: '8px 12px',
       }}
     >
       {label}
@@ -393,16 +393,17 @@ export function TodayCourseCard({
   const bg = pickCourseColorWithGroupRows(course, groupRows, isDark, tokens.neutral, prefs.courseColorless)
   const fgRgb = textColorOn(parseHex(bg) ?? [0, 0, 0], isDark, parseHex(tokens.onSurface) ?? [0, 0, 0])
   const fg = '#' + fgRgb.map((v) => v.toString(16).padStart(2, '0')).join('')
-  const time =
-    course.ownTime && course.startTime && course.endTime
-      ? `${course.startTime}-${course.endTime}`
-      : timeJson
-        ? courseTimeString(course.startNode, course.step, timeJson)
-        : null
-  const nodeLabel =
-    course.ownTime && course.startTime && course.endTime
-      ? `${course.startTime}-${course.endTime}`
-      : t('course_period_range', { v1: course.startNode, v2: course.startNode + course.step - 1 })
+  // 自定义时间的课上行开始、下行结束; 按节次的课上行节次、下行时间段
+  const ownRange = Boolean(course.ownTime && course.startTime && course.endTime)
+  const time = ownRange
+    ? course.endTime
+    : timeJson
+      ? courseTimeString(course.startNode, course.step, timeJson)
+      : null
+  const nodeLabel = ownRange
+    ? course.startTime
+    : t('course_period_range', { v1: course.startNode, v2: course.startNode + course.step - 1 })
+  const ariaTime = ownRange ? `${course.startTime}-${course.endTime}` : time ? `${nodeLabel} ${time}` : nodeLabel
 
   const meta = [course.teacher, course.room].filter(Boolean).join(' · ')
 
@@ -410,13 +411,13 @@ export function TodayCourseCard({
     <div
       onClick={onClick}
       {...(onClick ? courseButtonProps(
-        courseAriaLabel(course, course.courseName, i18n.language, time && time !== nodeLabel ? `${nodeLabel} ${time}` : nodeLabel),
+        courseAriaLabel(course, course.courseName, i18n.language, ariaTime),
         onClick,
       ) : {})}
       style={{
         borderRadius: 16,
         background: bg,
-        padding: 12,
+        padding: '12px 16px',
         display: 'flex',
         gap: 12,
         alignItems: 'flex-start',
@@ -425,7 +426,7 @@ export function TodayCourseCard({
     >
       {/* 时间槽 — 固定 76dp 避免截断 */}
       <div style={{ width: 76, flexShrink: 0 }}>
-        <div className="m3-title-medium" style={{ fontWeight: 700, color: fg }}>
+        <div className="m3-title-small" style={{ fontWeight: 600, color: fg }}>
           {nodeLabel}
         </div>
         {time && (
@@ -451,7 +452,7 @@ export function TodayCourseCard({
         {meta && (
           <>
             <div style={{ height: 4 }} />
-            <div className="m3-body-medium" style={{ color: fg, opacity: 0.8, fontSize: 12, lineHeight: '16px' }}>
+            <div className="m3-body-small" style={{ color: fg, opacity: 0.8 }}>
               {meta}
             </div>
           </>

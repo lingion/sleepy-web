@@ -30,8 +30,8 @@ function UndoDepthRow() {
   const [draft, setDraft] = useState(String(undoDepth))
   useEffect(() => setDraft(String(undoDepth)), [undoDepth])
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>
-      <span className="m3-body-large" style={{ flex: 1, color: 'var(--md-on-surface)' }}>{t('settings_undo_depth')}</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '12px 0' }}>
+      <span className="m3-body-medium" style={{ flex: 1, color: 'var(--md-on-surface)' }}>{t('settings_undo_depth')}</span>
       <input
         aria-label={t('settings_undo_depth')}
         inputMode="numeric"
@@ -128,10 +128,7 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
     <SettingsScaffold title={backupOnly ? t('settings_backup', '备份') : t('mine_general')} onBack={onBack} glassNavigation={!backupOnly}>
       {backupOnly ? <>
       {/* ── 分组⑥ 数据迁移 ── */}
-      <SectionHeader title={t('settings_migration')} />
-      <div className="m3-label-small" style={{ paddingBottom: 8, color: 'var(--md-on-surface-variant)' }}>
-        {t('settings_migration_sub')}
-      </div>
+      <SectionHeader title={t('settings_migration')} subtitle={t('settings_migration_sub')} />
       <div style={{ borderRadius: 16, overflow: 'hidden', background: 'var(--md-surface-container)' }}>
         <EntryRow
           grouped
@@ -167,8 +164,8 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
       <SectionHeader title={t('settings_performance', '性能')} />
       <SingleToggleCard title={t('settings_high_refresh')} subtitle={t('web_high_refresh_unavailable')} checked={prefs.highRefresh} onChange={(v) => void update({ highRefresh: v })} />
       <SectionHeader title={t('settings_editing', '编辑')} />
-      <div style={{ padding: 16, borderRadius: 16, background: 'var(--md-surface-container)' }}>
-        <FlatCard title={t('settings_undo_mode', '撤回模式')} options={[t('settings_undo_off', '关闭'), t('settings_undo_limited', '有限'), t('settings_undo_unlimited', '无限')]} selectedKey={prefs.undoDepth === 0 ? 0 : prefs.undoDepth < 0 ? 2 : 1} onSelect={(i) => void update({ undoDepth: i === 0 ? 0 : i === 2 ? -1 : 5 })} />
+      <div style={{ padding: '0 16px', borderRadius: 16, background: 'var(--md-surface-container)' }}>
+        <FlatCard embedded title={t('settings_undo_mode', '撤回模式')} options={[t('settings_undo_off', '关闭'), t('settings_undo_limited', '有限'), t('settings_undo_unlimited', '无限')]} selectedKey={prefs.undoDepth === 0 ? 0 : prefs.undoDepth < 0 ? 2 : 1} onSelect={(i) => void update({ undoDepth: i === 0 ? 0 : i === 2 ? -1 : 5 })} />
         {prefs.undoDepth > 0 && <UndoDepthRow />}
       </div>
       </>}
@@ -202,10 +199,10 @@ export function GeneralSettingsPage({ onBack, backupOnly = false }: { onBack: ()
 /** 单行开关卡 — Switch heightIn(max=32) 锁回本体高, 与折叠卡收起态等高 */
 export function SingleToggleCard({ title, subtitle, checked, onChange }: { title: string; subtitle?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 16, background: 'var(--md-surface-container)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, boxSizing: 'border-box', padding: '12px 16px', borderRadius: 16, background: 'var(--md-surface-container)' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="m3-title-small" style={{ fontWeight: 600, color: 'var(--md-on-surface)' }}>{title}</div>
-        {subtitle && <div className="m3-body-small" style={{ marginTop: 2, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
+        <div className="m3-body-medium" style={{ color: 'var(--md-on-surface)' }}>{title}</div>
+        {subtitle && <div className="m3-body-small" style={{ marginTop: 4, color: 'var(--md-on-surface-variant)' }}>{subtitle}</div>}
       </div>
       <Switch checked={checked} onChange={onChange} compact />
     </div>

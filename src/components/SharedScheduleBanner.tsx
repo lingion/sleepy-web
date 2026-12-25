@@ -24,7 +24,7 @@ export function SharedScheduleBanner({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-        padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))',
+        padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))',
         background: 'var(--md-secondary-container)',
         color: 'var(--md-on-secondary-container)',
         borderTop: '1px solid var(--md-outline-variant)',
@@ -35,7 +35,7 @@ export function SharedScheduleBanner({
         <span
           className="m3-label-small"
           style={{
-            padding: '2px 8px',
+            padding: '4px 8px',
             borderRadius: 999,
             background: 'var(--md-primary)',
             color: 'var(--md-on-primary)',
@@ -75,7 +75,7 @@ export function SharedScheduleBanner({
             minHeight: 34,
             padding: '0 12px',
             borderRadius: 999,
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: 600,
             whiteSpace: 'nowrap',
           }}
@@ -96,7 +96,7 @@ export function SharedScheduleBanner({
             background: 'transparent',
             color: 'var(--md-on-secondary-container)',
             cursor: 'pointer',
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: 500,
             whiteSpace: 'nowrap',
           }}
@@ -137,7 +137,7 @@ export function SharedScheduleErrorView({
           gap: 12,
         }}
       >
-        <h2 className="m3-headline-small" style={{ margin: 0 }}>
+        <h2 className="m3-title-large" style={{ margin: 0 }}>
           {t('shared_preview_error_title', '无法打开分享课表')}
         </h2>
         <p className="m3-body-medium" style={{ margin: 0, color: 'var(--md-on-surface-variant)' }}>

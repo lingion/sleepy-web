@@ -90,7 +90,7 @@ export function CityRecommendations({onPick}:{onPick:(s:SchoolInfo)=>void}) {
   return <section className="jw-possible-schools">
     <div className="jw-possible-schools-header">
       <div className="jw-possible-schools-copy">
-        <h2 className="m3-title-medium">{t('possible_schools')}</h2>
+        <h2 className="m3-card-title">{t('possible_schools')}</h2>
         <p role="status" className="m3-body-small">{status || t('school_location_hint')}{city ? ` · ${schools.length}` : ''}</p>
       </div>
       <button data-glass-role="regular" type="button" className="m3-button-text" disabled={loading} onClick={locate}>
