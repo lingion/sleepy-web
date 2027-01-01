@@ -51,7 +51,7 @@ const EditTableView = lazyPage(() => import('./EditTableView').then(module => ({
 import { normalizeNode } from '../data/types'
 import { createScheduleDataQuery, getInitialScheduleData } from '../startup/scheduleData'
 import type { Course, Table } from '../data/types'
-import { pagerTrackWeeks, PAGER_SETTLE_MS, useWeekPager } from '../components/schedule/useWeekSwipe'
+import { pagerTrackWeeks, useWeekPager } from '../components/schedule/useWeekSwipe'
 import { ScheduleInteractionLayer } from '../components/schedule/ScheduleInteractionLayer'
 import { useDeferredOccurrenceActions } from '../startup/useDeferredOccurrenceActions'
 import type { QuickAddSeed } from '../components/schedule/interactionTypes'
@@ -286,7 +286,6 @@ function ScheduleContent({
   // 轨道周次 — 邻接周与本周一起渲染 (HorizontalPager pageCount 同语义),
   // 三页并排整条平移 → 相邻两周视觉上连成一体
   const trackWeeks = useMemo(() => pagerTrackWeeks(currentWeek, maxWeek), [currentWeek, maxWeek])
-  const trackIndex = Math.max(0, trackWeeks.indexOf(currentWeek))
 
   // 节假日/周末灰显 (ScheduleScreen.kt:242-254 produceState 同构) — 按轨道三周并集取年份,
   // 邻页灰显才与本周同域 (跨年那一周不会邻页缺灰)
@@ -351,11 +350,10 @@ function ScheduleContent({
 
   // 主页左右滑动切换周次 + 连动翻页动画 (ScheduleScreen.kt HorizontalPager 同构):
   // pointermove 位移→轨道 transform 跟手; 松手 pagerTargetWeek (半页阈值+fling)→落定/回弹;
-  // 外部周次变化 (TopBar 箭头/跳周菜单/切表) → effect 清位移 (scrollToPage 同位)
+  // 外部周次变化 (TopBar 箭头/跳周菜单/切表) → 清位移 (scrollToPage 同位)
   const pager = useWeekPager((w) => setWeek(w), maxWeek, currentWeek, pageWidth)
-  // 只把事件处理器铺到滚动容器上 (offset/settling 是渲染状态, 不能当 DOM 属性;
-  // attachPager 走 ref 合并, 也不能当 DOM 属性)
-  const { offset: pagerOffsetPx, settling: pagerSettling, attachPager, ...pagerHandlers } = pager
+  // 只把事件处理器铺到滚动容器上 (attachPager/attachTrack 走 ref, 不能当 DOM 属性)
+  const { attachPager, attachTrack, ...pagerHandlers } = pager
   const scrollElement = useRef<HTMLDivElement | null>(null)
   const attachScheduleScroll = useCallback((el: HTMLDivElement | null) => {
     scrollElement.current = el
@@ -705,14 +703,11 @@ function ScheduleContent({
           />
         ) : defaultTable && pageWidth > 0 ? (
           <div
+            ref={attachTrack}
+            // transform/transition 由 useWeekPager 直接写, 这里不能声明, 否则重渲染会盖掉跟手位移
             style={{
               display: 'flex',
               width: `${trackWeeks.length * 100}%`,
-              // 基准 = 把"本周"那一槽推到视口, 再叠加跟手位移
-              transform: `translate3d(calc(${(-trackIndex * (100 / trackWeeks.length)).toFixed(4)}% + ${pagerOffsetPx}px), 0, 0)`,
-              transition: pagerSettling
-                ? `transform ${PAGER_SETTLE_MS}ms cubic-bezier(0.2, 0, 0, 1)`
-                : 'none',
               willChange: 'transform',
             }}
           >
