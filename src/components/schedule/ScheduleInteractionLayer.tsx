@@ -102,7 +102,7 @@ export function ScheduleInteractionLayer({ rootRef, table, courses, week, readOn
       const seed: FloatState = { course:projected,sourceWeek,target,...box,original:box,valid:true,background:paint?.backgroundColor,color:paint?.color,dragging:false,resized:false,busy:false }
       drag.current={ pointer:e.pointerId,x:e.clientX,y:e.clientY,offsetX:e.clientX-box.x,offsetY:e.clientY-box.y,active:false,resize:null,seed }
       lastPointer.current={x:e.clientX,y:e.clientY}
-      timer=setTimeout(() => { if (!drag.current) return; ignoreClicks.current=performance.now()+700; haptic(); if(card && !grid) { latest.current.onEdit(projected!,sourceWeek); drag.current=null;return }; drag.current.active=true; root.setPointerCapture?.(e.pointerId); set(seed) },400)
+      timer=setTimeout(() => { if (!drag.current) return; if (latest.current.week!==sourceWeek) { drag.current=null; return } /* 按住期间翻了页, 手下已不是这张卡 */ ignoreClicks.current=performance.now()+700; haptic(); if(card && !grid) { latest.current.onEdit(projected!,sourceWeek); drag.current=null;return }; drag.current.active=true; root.setPointerCapture?.(e.pointerId); set(seed) },400)
     }
     const move = (e: PointerEvent) => {
       const pointer=drag.current

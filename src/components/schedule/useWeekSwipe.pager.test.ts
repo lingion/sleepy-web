@@ -9,6 +9,7 @@ import {
   pagerTargetWeek,
   pagerTrackWeeks,
   lockDirection,
+  releaseVelocity,
   wheelTargetWeek,
   WHEEL_PAGE_DELTA_PX,
   WHEEL_COOLDOWN_MS,
@@ -68,6 +69,15 @@ describe('pagerTargetWeek — 松手翻页落点 (半页 positional + fling)', (
     expect(pagerTargetWeek(-3, -3, PAGE, 3, 20)).toBeNull()
   })
 
+  it('往回甩 = 回弹, 即使位移已过半页', () => {
+    expect(pagerTargetWeek(-PAGE * 0.7, 0.8, PAGE, 3, 20)).toBeNull()
+    expect(pagerTargetWeek(PAGE * 0.7, -0.8, PAGE, 3, 20)).toBeNull()
+  })
+
+  it('接管动画时页面带偏移, 甩动方向按手指位移判断', () => {
+    expect(pagerTargetWeek(300, -0.8, PAGE, 4, 20, -40)).toBe(5)
+  })
+
   it('慢且短 = 回弹', () => {
     expect(pagerTargetWeek(-40, 0.05, PAGE, 3, 20)).toBeNull()
   })
@@ -102,6 +112,27 @@ describe('pagerTargetWeek — 松手翻页落点 (半页 positional + fling)', (
     expect(pagerTargetWeek(50, 0.4, PAGE, 3, 20)).toBe(2)
     // 200px/s 慢甩仍不够 (低于 300px/s)
     expect(pagerTargetWeek(-50, -0.2, PAGE, 3, 20)).toBeNull()
+  })
+})
+
+describe('releaseVelocity — 最近窗口的松手速度', () => {
+  const samples = [{ t: 0, x: 300 }, { t: 30, x: 280 }, { t: 60, x: 260 }]
+
+  it('抬手坐标与最后一次 move 相同也有速度', () => {
+    expect(releaseVelocity(samples, 62)).toBeCloseTo(-40 / 60)
+  })
+
+  it('停住超过 80ms = 0', () => {
+    expect(releaseVelocity(samples, 141)).toBe(0)
+  })
+
+  it('只看最近 100ms: 早先的快速移动不算', () => {
+    expect(releaseVelocity([{ t: 0, x: 0 }, { t: 20, x: 200 }, { t: 300, x: 201 }, { t: 350, x: 202 }], 350)).toBeCloseTo(0.02)
+  })
+
+  it('采样稀疏时用前一个样本; 单样本 = 0', () => {
+    expect(releaseVelocity([{ t: 0, x: 100 }, { t: 125, x: 50 }], 125)).toBeCloseTo(-0.4)
+    expect(releaseVelocity([{ t: 0, x: 100 }], 10)).toBe(0)
   })
 })
 

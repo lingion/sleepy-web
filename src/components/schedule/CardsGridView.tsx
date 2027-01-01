@@ -235,7 +235,8 @@ export function CardsGridView(props: CardsGridViewProps) {
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchEnd}
       style={{
-        touchAction: prefs.gridPinchZoom ? 'pan-x pan-y' : undefined,
+        // 横向手势留给翻页, 捏合由上面的 touch 处理
+        touchAction: prefs.gridPinchZoom ? 'pan-y' : undefined,
         background: 'var(--md-surface-container-high)',
         // Android: SleepyTheme.shapes.large = 固定 16dp (Theme.kt:286), 不乘 scale;
         // 旧值 28 * gridScale 是错的 (审计 medium #17)
